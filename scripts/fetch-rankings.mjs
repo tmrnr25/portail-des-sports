@@ -42,7 +42,11 @@ try {
     const j = await get(`${API}/rankings?per_page=100${cursor ? `&cursor=${cursor}` : ""}`);
     for (const r of j.data || []) {
       const p = r.player || {};
-      rows.push({ rank: r.rank, points: r.points, movement: r.movement || 0, name: p.full_name || `${p.first_name || ""} ${p.last_name || ""}`.trim(), country: p.country_code || null, date: r.ranking_date });
+      rows.push({
+        rank: r.rank, points: r.points, movement: r.movement || 0, name: p.full_name || `${p.first_name || ""} ${p.last_name || ""}`.trim(), country: p.country_code || null, date: r.ranking_date,
+        // Profil (fourni avec le classement, sans requête de plus)
+        profile: { age: p.age ?? null, height: p.height_cm ?? null, weight: p.weight_kg ?? null, plays: p.plays ?? null, turnedPro: p.turned_pro ?? null, birthPlace: p.birth_place ?? null, countryName: p.country ?? null },
+      });
     }
     cursor = j.meta?.next_cursor;
     if (!cursor) break;

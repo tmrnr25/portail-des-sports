@@ -1,6 +1,6 @@
 ---
 import Base from "../../../layouts/Base.astro";
-import { players, statsById, compById, playerById, slams, surf, catLabel, isGC, initials, url, ROLES, plural, featsByPlayer, streaksByPlayer, catHistoryText, surfaceRecord, h2hByPlayer, SURFACES, fsInfo, rankByPlayer, ranking, frShortDate } from "../../../lib/tennis.js";
+import { players, statsById, compById, playerById, slams, surf, catLabel, isGC, initials, url, ROLES, plural, featsByPlayer, streaksByPlayer, catHistoryText, surfaceRecord, h2hByPlayer, SURFACES, fsInfo, rankByPlayer, ranking, frShortDate, profileOf } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return players.map((p) => ({ params: { slug: p.slug }, props: { p } }));
 }
@@ -65,6 +65,7 @@ const SUBNAV = [
   ["resultats", "Résultats", true],
 ].filter((x) => x[2]);
 const rk = rankByPlayer.get(p.id); // classement ATP actuel, si le joueur est dans le top 500
+const prof = profileOf(p.id); // âge, taille, poids, main… (joueurs du top 500 seulement)
 ---
 <Base title={p.name} nav="joueurs" description={`Palmarès de ${p.name}.`}>
   <header class="band hero" style="background:var(--nuit)">
@@ -79,6 +80,11 @@ const rk = rankByPlayer.get(p.id); // classement ATP actuel, si le joueur est da
           {p.best && <span>Meilleur classement : n° {p.best}</span>}
           <span>{p.retired ? "Retraité" : "En activité"}</span>
         </div>
+        {prof && (
+          <dl class="profile" title={`Source : BALLDONTLIE, au ${frShortDate(ranking.date)}`}>
+            {prof.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+          </dl>
+        )}
       </div>
     </div>
   </header>

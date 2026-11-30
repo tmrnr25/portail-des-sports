@@ -277,3 +277,28 @@ export function surfaceRecord(pid) {
   }
   return by;
 }
+
+// ---------- Profil des joueurs classés (BALLDONTLIE) ----------
+// « Right-Handed, Two-Handed Backhand » -> « Droitier · revers à deux mains »
+function playsFr(s) {
+  if (!s) return null;
+  const out = [];
+  if (/right/i.test(s)) out.push("Droitier");
+  else if (/left/i.test(s)) out.push("Gaucher");
+  if (/two[- ]?handed backhand/i.test(s)) out.push("revers à deux mains");
+  else if (/one[- ]?handed backhand/i.test(s)) out.push("revers à une main");
+  return out.length ? out.join(" · ") : s;
+}
+export function profileOf(pid) {
+  const r = rankByPlayer.get(pid);
+  const x = r?.profile;
+  if (!x) return null;
+  const items = [];
+  if (x.age) items.push(["Âge", `${x.age} ans`]);
+  if (x.height) items.push(["Taille", `${(x.height / 100).toFixed(2).replace(".", ",")} m`]);
+  if (x.weight) items.push(["Poids", `${x.weight} kg`]);
+  if (playsFr(x.plays)) items.push(["Jeu", playsFr(x.plays)]);
+  if (x.turnedPro) items.push(["Passage pro", String(x.turnedPro)]);
+  if (x.birthPlace && x.birthPlace !== x.countryName) items.push(["Lieu de naissance", x.birthPlace]);
+  return items.length ? items : null;
+}
