@@ -1,11 +1,11 @@
-# Relance la construction du site sur Cloudflare chaque lundi après-midi,
+# Relance la construction du site sur Cloudflare chaque lundi soir,
 # pour récupérer le nouveau classement ATP (publié le lundi) et les dernières modifications de Notion.
 # On peut aussi la lancer à la main : onglet « Actions » > « Mise à jour hebdomadaire » > « Run workflow ».
 name: Mise à jour hebdomadaire
 
 on:
   schedule:
-    - cron: "23 12 * * 1" # chaque lundi à 12 h 23 UTC (13 h 23 à Paris l'hiver, 14 h 23 l'été)
+    - cron: "41 19 * * 1" # chaque lundi à 19 h 41 UTC (20 h 41 à Paris l'hiver, 21 h 41 l'été), pour laisser à l'API le temps de publier le classement du jour
   workflow_dispatch: {}
 
 permissions:

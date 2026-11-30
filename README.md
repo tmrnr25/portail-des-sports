@@ -25,7 +25,7 @@ Chaque envoi de code sur la branche `main` reconstruit le site.
 
 ## Mise à jour
 
-Le site se met à jour **automatiquement chaque lundi après-midi** (`.github/workflows/maj-hebdo.yml`) : il relit Notion et récupère le nouveau classement ATP.
+Le site se met à jour **automatiquement chaque lundi soir** (`.github/workflows/maj-hebdo.yml`) : il relit Notion et récupère le nouveau classement ATP.
 Tu peux aussi lancer une mise à jour à la main : onglet **Actions → Mise à jour hebdomadaire → Run workflow** sur GitHub, ou depuis Cloudflare (Worker → Deployments → relancer la dernière construction).
 
 Sans réglage supplémentaire, la tâche du lundi crée un commit vide que Cloudflare reconstruit. Pour éviter ces commits, on peut enregistrer un « deploy hook » :
