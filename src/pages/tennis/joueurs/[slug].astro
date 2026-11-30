@@ -1,5 +1,6 @@
 ---
 import Base from "../../../layouts/Base.astro";
+import SubNav from "../../../components/SubNav.astro";
 import { players, statsById, compById, playerById, slams, surf, catLabel, isGC, initials, url, ROLES, plural, featsByPlayer, streaksByPlayer, catHistoryText, surfaceRecord, h2hByPlayer, SURFACES, fsInfo, rankByPlayer, ranking, frShortDate, profileOf, countryOf, yearEndOf } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return players.map((p) => ({ params: { slug: p.slug }, props: { p } }));
@@ -94,11 +95,7 @@ const prof = profileOf(p); // BALLDONTLIE d'abord, complété par Notion (naissa
     </div>
   </header>
 
-  <nav class="subnav" aria-label="Sections de la fiche">
-    <div class="wrap">
-      {SUBNAV.map(([id, l]) => <a href={`#${id}`}>{l}</a>)}
-    </div>
-  </nav>
+  <SubNav items={SUBNAV} label="Sections de la fiche" />
 
   <section class="band" id="chiffres">
     <div class="wrap kpis">
@@ -252,15 +249,6 @@ const prof = profileOf(p); // BALLDONTLIE d'abord, complété par Notion (naissa
         else document.querySelectorAll('#h2h details[data-extra]').forEach((d) => { d.hidden = true; d.open = false; });
         more.textContent = open ? "Voir moins" : `Voir plus (${more.dataset.n} autres adversaires)`;
       });
-      // Sous-menu : collé sous la barre du site (dont la hauteur varie sur téléphone), surligne la section visible
-      const sub = document.querySelector(".subnav"), top = document.querySelector("nav.top");
-      const place = () => { if (sub && top) sub.style.top = top.offsetHeight + "px"; };
-      place(); addEventListener("resize", place);
-      const links = [...document.querySelectorAll(".subnav a")];
-      const io = new IntersectionObserver((entries) => {
-        for (const en of entries) if (en.isIntersecting) links.forEach((a) => { const on = a.hash === "#" + en.target.id; a.toggleAttribute("aria-current", on); if (on) a.parentElement.scrollTo({ left: a.offsetLeft - 16, behavior: "smooth" }); });
-      }, { rootMargin: "-120px 0px -60% 0px" });
-      links.forEach((a) => { const s = document.querySelector(a.hash); if (s) io.observe(s); });
       const seg = document.getElementById("seg");
       if (seg) {
         const cat = document.getElementById("cat"), rows = [...document.querySelectorAll("#res tbody tr")], ct = document.getElementById("count"), none = document.getElementById("none");

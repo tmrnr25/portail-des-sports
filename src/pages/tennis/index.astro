@@ -1,10 +1,20 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { compColor, competitions, editions, players, groupCompetitions, statsById, compById, playerById, surf, initials, url, plural, fsInfo, ranking, frShortDate } from "../../lib/tennis.js";
+import SubNav from "../../components/SubNav.astro";
+import { compColor, competitions, editions, players, groupCompetitions, statsById, compById, playerById, surf, initials, url, plural, fsInfo, ranking, frShortDate, countries, yearEnd, yearEndByPlayer } from "../../lib/tennis.js";
 const groups = groupCompetitions();
 const top = players.map((p) => ({ p, s: statsById.get(p.id) })).filter((x) => x.s.titles).sort((a, b) => b.s.gc - a.s.gc || b.s.titles - a.s.titles).slice(0, 10);
 const recent = editions.filter((e) => e.v.length).slice(0, 8);
 const maxT = Math.max(1, ...top.map((x) => x.s.titles));
+// Pays : les 10 plus titrés (Grands Chelems puis titres)
+const topC = countries.filter((c) => c.tot.titles).slice(0, 10);
+const maxC = Math.max(1, ...topC.map((c) => c.tot.titles));
+// Fin de saison : le plus de saisons terminées n° 1, et les derniers n° 1
+const no1 = [...yearEndByPlayer].map(([pid, l]) => ({ p: playerById.get(pid), n: l.filter((x) => x.rank === 1).length })).filter((x) => x.p && x.n).sort((a, b) => b.n - a.n).slice(0, 8);
+const maxN = Math.max(1, ...no1.map((x) => x.n));
+const lastNo1 = yearEnd.slice(0, 6).map((y) => ({ year: y.year, who: y.top[0] || [] }));
+// Sous-menu
+const SUBNAV = [["palmares", "Palmarès"], ...(ranking ? [["classement", "Classement ATP"]] : []), ["pays", "Pays"], ...(yearEnd.length ? [["fin-de-saison", "Fin de saison"]] : []), ["tournois", "Tournois"]];
 ---
 <Base title="Tennis" nav="tennis">
   <header class="band hero noart" style="background:#24476b">
@@ -18,7 +28,9 @@ const maxT = Math.max(1, ...top.map((x) => x.s.titles));
     </div>
   </header>
 
-  <section class="band">
+  <SubNav items={SUBNAV} label="Sections de la page Tennis" />
+
+  <section class="band" id="palmares">
     <div class="wrap cols">
       <div>
         <h2>Dernières éditions</h2>
@@ -45,7 +57,7 @@ const maxT = Math.max(1, ...top.map((x) => x.s.titles));
           ))}
         </div>
         <div class="legend" style="margin-top:12px"><span><i style="background:var(--or)"></i>Grands Chelems</span><span><i style="background:light-dark(var(--nuit),#5b78c2)"></i>Autres titres</span></div>
-        <p><a href={url.players}>Tous les joueurs ›</a> · <a href={url.countries}>Pays ›</a> · <a href={url.rankings}>Classements historiques ›</a> · <a href={url.yearEnd}>Fin de saison ›</a> · <a href={url.records}>Records et exploits ›</a></p>
+        <p><a href={url.players}>Tous les joueurs ›</a> · <a href={url.rankings}>Classements historiques ›</a> · <a href={url.records}>Records et exploits ›</a></p>
       </div>
     </div>
   </section>
@@ -68,6 +80,37 @@ const maxT = Math.max(1, ...top.map((x) => x.s.titles));
       </div>
     </section>
   )}
+
+  <section class="band flush">
+    <div class="wrap cols">
+      <div id="pays" class="anchor">
+        <h2>Pays</h2>
+        <p class="sub">Les pays les plus titrés, classés par titres du Grand Chelem puis par titres au total.</p>
+        <div class="rows">
+          {topC.map((c) => (
+            <div class="r"><span><a href={url.country(c)}>{c.emoji} {c.name}</a></span><div class="bar"><i style={`width:${(c.tot.gc / maxC) * 100}%;background:var(--or)`}></i><i style={`width:${((c.tot.titles - c.tot.gc) / maxC) * 100}%;background:light-dark(var(--nuit),#5b78c2)`}></i></div><b>{c.tot.titles}</b></div>
+          ))}
+        </div>
+        <div class="legend" style="margin-top:12px"><span><i style="background:var(--or)"></i>Grands Chelems</span><span><i style="background:light-dark(var(--nuit),#5b78c2)"></i>Autres titres</span></div>
+        <p><a href={url.countries}>Tous les pays ›</a></p>
+      </div>
+      {yearEnd.length > 0 && (
+        <div id="fin-de-saison" class="anchor">
+          <h2>Fin de saison</h2>
+          <p class="sub">Le plus de saisons terminées n° 1 mondial.</p>
+          <div class="rows">
+            {no1.map(({ p, n }) => (
+              <div class="r"><span><a href={url.player(p)}>{p.name}</a></span><div class="bar"><i style={`width:${(n / maxN) * 100}%;background:var(--or)`}></i></div><b>{n}</b></div>
+            ))}
+          </div>
+          <div class="ye-strip">
+            {lastNo1.map((y) => <div><small>{y.year}</small><b>{y.who.map(({ pid, name }, k) => <>{k > 0 && " / "}{pid ? <a href={url.player(playerById.get(pid))}>{playerById.get(pid).name}</a> : name}</>)}</b></div>)}
+          </div>
+          <p><a href={url.yearEnd}>Tout le top 10 de fin de saison ›</a></p>
+        </div>
+      )}
+    </div>
+  </section>
 
   <section class="band flush" id="tournois">
     <div class="wrap">

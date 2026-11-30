@@ -257,3 +257,9 @@ table.ye td.y{font:700 16px "Barlow Condensed",sans-serif;position:sticky;left:0
 table.ye td.first{background:color-mix(in srgb,var(--or) 14%,var(--card));font-weight:700}
 p.note{font-size:13px;color:var(--mute);margin:-4px 0 14px}
 table.ye sup{margin-left:2px;color:var(--mute);font-weight:600}
+.anchor{scroll-margin-top:130px}
+.ye-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 4px}
+.ye-strip div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ye-strip small{color:var(--mute);font-size:12px;font-weight:600}
+.ye-strip b{font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+.ye-strip div:first-child{border-color:color-mix(in srgb,var(--or) 55%,var(--line));background:color-mix(in srgb,var(--or) 10%,var(--card))}
