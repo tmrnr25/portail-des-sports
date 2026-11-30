@@ -165,6 +165,8 @@ export const url = {
   player: (p) => `/tennis/joueurs/${p.slug}/`,
   players: "/tennis/joueurs/",
   records: "/tennis/records/",
+  countries: "/tennis/pays/",
+  country: (c) => `/tennis/pays/${c.slug}/`,
 };
 
 // ---------- Records et exploits ----------
@@ -332,3 +334,25 @@ export function profileOf(p) {
   if (bc) items.push(["Pays de naissance", bc]);
   return items.length ? items : null;
 }
+
+// ---------- Pays ----------
+const slugifyFr = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const SUMS = ["titles", "gc", "finals", "jo", "m1000", "a500", "a250", "superS", "regularS", "other", "lostFinals"];
+export const countries = (() => {
+  const m = new Map();
+  for (const p of players) {
+    if (!p.nat?.name) continue;
+    const k = p.nat.name;
+    if (!m.has(k)) m.set(k, { name: k, emoji: p.nat.emoji || "", slug: slugifyFr(k), players: [], tot: Object.fromEntries(SUMS.map((x) => [x, 0])) });
+    const c = m.get(k);
+    c.players.push(p);
+    const s = statsById.get(p.id);
+    for (const x of SUMS) c.tot[x] += s[x] || 0;
+  }
+  for (const c of m.values()) {
+    c.ranked = c.players.map((p) => rankByPlayer.get(p.id)).filter(Boolean).sort((a, b) => a.rank - b.rank);
+    c.gcWinners = c.players.filter((p) => statsById.get(p.id).gc > 0).length;
+  }
+  return [...m.values()].sort((a, b) => b.tot.gc - a.tot.gc || b.tot.titles - a.tot.titles || a.name.localeCompare(b.name, "fr"));
+})();
+export const countryOf = (p) => (p?.nat?.name ? countries.find((c) => c.name === p.nat.name) : null);

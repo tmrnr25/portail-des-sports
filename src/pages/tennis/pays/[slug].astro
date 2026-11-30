@@ -1,0 +1,122 @@
+---
+import Base from "../../../layouts/Base.astro";
+import { countries, statsById, editions, slams, isGC, compById, playerById, rankByPlayer, ranking, frShortDate, url, plural } from "../../../lib/tennis.js";
+export function getStaticPaths() {
+  return countries.map((c) => ({ params: { slug: c.slug }, props: { c } }));
+}
+const { c } = Astro.props;
+const T = c.tot;
+const ids = new Set(c.players.map((p) => p.id));
+const kpis = [
+  [T.titles, T.titles > 1 ? "titres" : "titre", "gold"],
+  [T.gc, T.gc > 1 ? "Grands Chelems" : "Grand Chelem", "gold"],
+  [T.finals, "ATP Finals", ""],
+  [T.jo, T.jo > 1 ? "médailles d'or olympiques" : "médaille d'or olympique", ""],
+  [T.m1000, "Masters 1000", ""],
+  [T.a500, "ATP 500", ""],
+  [T.a250, "ATP 250", ""],
+  [T.superS, "Super Series", ""],
+  [T.regularS, "Regular Series", ""],
+  [T.other, T.other > 1 ? "autres titres" : "autre titre", ""],
+].filter(([n], i) => i < 2 || n > 0);
+
+// Grand Chelem : titres par tournoi, et vainqueurs
+const gcWins = editions.filter((e) => isGC(e) && e.v.some((id) => ids.has(id)));
+const bySlam = slams.map((s) => {
+  const w = gcWins.filter((e) => e.compId === s.id).sort((a, b) => b.year - a.year);
+  return { s, n: w.length, last: w[0] };
+}).filter((x) => x.n > 0);
+const gcWinners = c.players
+  .map((p) => ({ p, n: statsById.get(p.id).gc, years: gcWins.filter((e) => e.v.includes(p.id)).map((e) => e.year).sort((a, b) => a - b) }))
+  .filter((x) => x.n > 0)
+  .sort((a, b) => b.n - a.n || a.years[0] - b.years[0]);
+const span = (ys) => (ys[0] === ys.at(-1) ? `${ys[0]}` : `${ys[0]}–${ys.at(-1)}`);
+
+// Joueurs
+const rows = c.players
+  .map((p) => ({ p, s: statsById.get(p.id), rk: rankByPlayer.get(p.id) }))
+  .sort((a, b) => b.s.gc - a.s.gc || b.s.titles - a.s.titles || b.s.lostFinals - a.s.lostFinals || (a.rk?.rank ?? 9999) - (b.rk?.rank ?? 9999) || a.p.name.localeCompare(b.p.name, "fr"));
+const rank = countries.indexOf(c) + 1;
+---
+<Base title={`${c.name} : tennis`} nav="joueurs" description={`Le tennis masculin en ${c.name} : titres, vainqueurs en Grand Chelem, joueurs.`}>
+  <header class="band hero" style="background:var(--nuit)">
+    <div class="wrap">
+      <div class="art round flag">{c.emoji || c.name.slice(0, 2)}</div>
+      <div>
+        <div class="crumb"><a href={url.tennis}>Tennis</a> › <a href={url.countries}>Pays</a> › {c.name}</div>
+        <h1>{c.name}</h1>
+        <div class="tags">
+          <span>{rank}<sup>{rank === 1 ? "er" : "e"}</sup> pays au palmarès</span>
+          <span>{plural(c.players.filter((p) => !p.retired).length, "joueur en activité", "joueurs en activité")}</span>
+          {c.ranked.length > 0 && <span>{plural(c.ranked.length, "joueur", "joueurs")} dans le top {ranking.rows.length}</span>}
+          <a href={url.countries}>Tous les pays</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="band">
+    <div class="wrap kpis">
+      {kpis.map(([n, l, cl]) => <div class={`kpi ${cl}`}><b>{n}</b><span>{l}</span></div>)}
+    </div>
+  </section>
+
+  {gcWinners.length > 0 && (
+    <section class="band flush">
+      <div class="wrap cols wide">
+        <div>
+          <h2>Vainqueurs en Grand Chelem</h2>
+          <p class="sub">{plural(gcWinners.length, "joueur", "joueurs")}, {plural(T.gc, "titre", "titres")}.</p>
+          <ul class="feats">
+            {gcWinners.map(({ p, n, years }) => <li class="feat gold"><b><a href={url.player(p)}>{p.name}</a> · {n}</b><span>{years.length > 4 ? span(years) : years.join(", ")}</span></li>)}
+          </ul>
+        </div>
+        <div>
+          <h2>Par tournoi</h2>
+          <p class="sub">Titres et dernier vainqueur.</p>
+          <table class="stack">
+            <thead><tr><th>Tournoi</th><th class="num">Titres</th><th>Dernier titre</th></tr></thead>
+            <tbody>{bySlam.map(({ s, n, last }) => <tr><td><a href={url.comp(s)}>{s.name}</a></td><td class="num"><b>{n}</b></td><td><a href={url.edition(last)}>{last.year}</a> · {last.v.map((id) => playerById.get(id)?.name).join(", ")}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {c.ranked.length > 0 && (
+    <section class="band flush">
+      <div class="wrap">
+        <h2>Classement ATP actuel</h2>
+        <p class="sub">Ses joueurs dans le top {ranking.rows.length}, au {frShortDate(ranking.date)}.</p>
+        <ol class="atp-top" style={`grid-template-rows:repeat(${Math.ceil(Math.min(c.ranked.length, 20) / 2)},auto)`}>
+          {c.ranked.slice(0, 20).map((r) => { const p = playerById.get(r.pid); return (
+            <li><span class="rk">{r.rank}</span><span class="nm"><a href={url.player(p)}>{p.name}</a></span><span class="mv">{r.movement > 0 ? <small class="up">▲{r.movement}</small> : r.movement < 0 ? <small class="down">▼{-r.movement}</small> : ""}</span><b>{r.points.toLocaleString("fr-FR")}</b></li>
+          ); })}
+        </ol>
+      </div>
+    </section>
+  )}
+
+  <section class="band flush">
+    <div class="wrap">
+      <h2>Joueurs</h2>
+      <p class="sub">Tous les joueurs de ce pays dans la base, classés par titres du Grand Chelem puis par titres au total.</p>
+      <table class="stack">
+        <thead><tr><th>Joueur</th><th class="num">Grands Chelems</th><th class="num">Titres</th><th class="num">Finales perdues</th><th class="num">Meilleur classement</th><th class="num">Classement actuel</th><th>Statut</th></tr></thead>
+        <tbody>
+          {rows.map(({ p, s, rk }) => (
+            <tr>
+              <td><a href={url.player(p)}>{p.name}</a></td>
+              <td class="num">{s.gc || ""}</td>
+              <td class="num">{s.titles || ""}</td>
+              <td class="num">{s.lostFinals || ""}</td>
+              <td class="num">{p.best ? `n° ${p.best}` : ""}</td>
+              <td class="num">{rk ? `n° ${rk.rank}` : ""}</td>
+              <td>{p.retired ? <span class="muted">Retraité</span> : "En activité"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Base>

@@ -1,6 +1,6 @@
 ---
 import Base from "../../../layouts/Base.astro";
-import { players, statsById, url, plural } from "../../../lib/tennis.js";
+import { players, statsById, url, plural, countryOf } from "../../../lib/tennis.js";
 const rows = players
   .map((p) => ({ p, s: statsById.get(p.id) }))
   .sort((a, b) => b.s.gc - a.s.gc || b.s.titles - a.s.titles || b.s.lostFinals - a.s.lostFinals || a.p.name.localeCompare(b.p.name, "fr"));
@@ -32,7 +32,7 @@ const rows = players
           {rows.map(({ p, s }) => (
             <tr data-s={`${p.name} ${p.nat?.name || ""}`.toLowerCase()} data-f={p.retired ? "retraite" : "actif"}>
               <td><a href={url.player(p)}>{p.name}</a></td>
-              <td>{p.nat ? `${p.nat.emoji} ${p.nat.name}` : <span class="muted">—</span>}</td>
+              <td>{p.nat ? (countryOf(p) ? <a href={url.country(countryOf(p))}>{p.nat.emoji} {p.nat.name}</a> : `${p.nat.emoji} ${p.nat.name}`) : <span class="muted">—</span>}</td>
               <td class="num">{s.gc || ""}</td>
               <td class="num">{s.titles || ""}</td>
               <td class="num">{s.lostFinals || ""}</td>
