@@ -282,12 +282,18 @@ export function surfaceRecord(pid) {
 // Notion d'abord (date de naissance, taille, main, revers, début en pro), BALLDONTLIE pour compléter (top 500).
 const handFr = (s) => (!s ? null : /left/i.test(s) ? "Gaucher" : /right/i.test(s) ? "Droitier" : null);
 const backhandFr = (s) => (!s ? null : /two/i.test(s) || /deux/i.test(s) ? "deux mains" : /one/i.test(s) || /une/i.test(s) ? "une main" : null);
-// Taille saisie librement dans Notion : « 185 », « 1.85 », « 1,85 m »…
+// Taille saisie librement dans Notion : « 1m91 », « 1 m 91 », « 1,91 m », « 1.91 », « 191 cm », « 191 »…
 function heightFr(v) {
   if (v == null || v === "") return null;
-  const n = parseFloat(String(v).replace(",", "."));
-  if (!isFinite(n)) return String(v);
-  const m = n > 3 ? n / 100 : n;
+  const s = String(v).toLowerCase().replace(/,/g, ".");
+  let m = null;
+  const mx = s.match(/(\d)\s*m\s*(\d{1,2})\b/);
+  if (mx) m = Number(mx[1]) + Number(mx[2].padEnd(2, "0")) / 100;
+  else {
+    const n = parseFloat(s.match(/\d+(\.\d+)?/)?.[0]);
+    if (isFinite(n)) m = n > 3 ? n / 100 : n;
+  }
+  if (!m || m < 1.4 || m > 2.4) return String(v); // valeur inattendue : affichée telle quelle
   return `${m.toFixed(2).replace(".", ",")} m`;
 }
 // Pays de naissance : l'API donne le nom anglais (« Germany », « Hamburg, Germany ») -> nom français
