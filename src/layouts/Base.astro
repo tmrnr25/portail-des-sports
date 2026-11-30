@@ -29,7 +29,7 @@ const cur = (k) => (active === k ? "page" : undefined);
     </div>
   </nav>
   <main><slot /></main>
-  <footer class="band site"><div class="wrap">Données issues de la base Notion « Portail des sports », mises à jour le {dataDate}.{meta.source !== "notion" && " (Données d'exemple : la clé Notion n'est pas encore branchée.)"} · <a href="/etat/">État des données</a></div></footer>
+  <footer class="band site"><div class="wrap">Données mises à jour le {dataDate}.{meta.source !== "notion" && " (Données d'exemple.)"} · <a href="/etat/">État des données</a></div></footer>
   <script is:inline>
     // Étiquettes des cellules pour l'affichage des tableaux sur téléphone
     for (const t of document.querySelectorAll("table.stack")) {

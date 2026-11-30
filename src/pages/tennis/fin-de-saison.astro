@@ -49,14 +49,14 @@ const years = yearEnd.length ? `${yearEnd.at(-1).year} à ${yearEnd[0].year}` : 
         <div class="wrap">
           <h2>Saison par saison</h2>
           <p class="sub">Les dix premiers du classement mondial à la fin de chaque année.</p>
-          <p class="note">* Le classement ATP officiel n'existe que depuis le 23 août 1973 : pour les saisons précédentes, le top 10 vient d'un classement non officiel de l'époque.{yearEnd.some((y) => y.source === "api") && <> ◆ Saison ajoutée automatiquement depuis le classement ATP, en attendant qu'elle soit saisie dans Notion.</>}</p>
+          <p class="note">* Le classement ATP officiel n'existe que depuis le 23 août 1973 : pour les saisons précédentes, le top 10 vient d'un classement non officiel de l'époque.</p>
           <div class="scroll-x">
             <table class="ye">
               <thead><tr><th>Année</th>{Array.from({ length: 10 }, (_, i) => <th>{i + 1}</th>)}</tr></thead>
               <tbody>
                 {yearEnd.map((y) => (
                   <tr>
-                    <td class="y">{y.year}{y.year < 1973 && <sup title="Avant le classement ATP officiel">*</sup>}{y.source === "api" && <sup title="Ajoutée automatiquement depuis le classement ATP (BALLDONTLIE)">◆</sup>}</td>
+                    <td class="y">{y.year}{y.year < 1973 && <sup title="Avant le classement ATP officiel">*</sup>}</td>
                     {y.top.map((slot, i) => <td class={i === 0 ? "first" : ""}>{slot.map(({ pid, name }, k) => <>{k > 0 && <br />}{pid ? <a href={url.player(P(pid))}>{P(pid).name}</a> : name}</>)}</td>)}
                   </tr>
                 ))}

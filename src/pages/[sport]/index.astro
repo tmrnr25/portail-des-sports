@@ -36,7 +36,7 @@ const cats = groupComps(s.comps);
   </header>
 
   {s.empty ? (
-    <section class="band"><div class="wrap"><h2>Bientôt</h2><p class="sub">Aucune édition n'est encore reliée dans Notion pour ce sport. Les pages apparaîtront dès que les données seront renseignées.</p></div></section>
+    <section class="band"><div class="wrap"><h2>Bientôt</h2><p class="sub">Aucune édition n'est encore disponible pour ce sport. Les pages apparaîtront dès que les données seront renseignées.</p></div></section>
   ) : (
     <>
       <section class="band">
@@ -80,7 +80,7 @@ const cats = groupComps(s.comps);
       <section class="band flush" id="competitions">
         <div class="wrap">
           <h2>{cfg.compWord.many[0].toUpperCase() + cfg.compWord.many.slice(1)}</h2>
-          <p class="sub">Classées par type, comme dans ta base Notion.</p>
+          <p class="sub">Classées par type.</p>
           {cats.map((g) => (
             <>
               <h3 class="cat-title" style={`--cat:${s.compTheme({ category: g.items[0].category }).color}`}>{g.title}</h3>
