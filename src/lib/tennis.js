@@ -314,17 +314,19 @@ const countryFr = (s) => { if (!s) return null; const last = s.split(",").pop().
 const ageAt = (birth, when = new Date()) => { const b = new Date(birth + "T12:00:00Z"); let a = when.getUTCFullYear() - b.getUTCFullYear(); const m = when.getUTCMonth() - b.getUTCMonth(); if (m < 0 || (m === 0 && when.getUTCDate() < b.getUTCDate())) a--; return a; };
 
 export function profileOf(p) {
+  // BALLDONTLIE d'abord (joueurs du top 500), Notion pour compléter ce que l'API ne donne pas
   const x = rankByPlayer.get(p.id)?.profile || {};
   const items = [];
-  if (p.birth) items.push(["Naissance", `${frShortDate(p.birth)}${p.retired ? "" : ` (${ageAt(p.birth)} ans)`}`]);
-  else if (x.age) items.push(["Âge", `${x.age} ans`]);
-  const h = heightFr(p.height) || heightFr(x.height);
+  const age = x.age || (p.birth && !p.retired ? ageAt(p.birth) : null);
+  if (p.birth) items.push(["Naissance", `${frShortDate(p.birth)}${age ? ` (${age} ans)` : ""}`]);
+  else if (age) items.push(["Âge", `${age} ans`]);
+  const h = heightFr(x.height) || heightFr(p.height);
   if (h) items.push(["Taille", h]);
   if (x.weight) items.push(["Poids", `${x.weight} kg`]);
-  const hand = p.hand || handFr(x.plays);
-  const bh = backhandFr(p.backhand) || backhandFr(x.plays);
-  if (hand || bh) items.push(["Jeu", [hand, bh && `revers à ${bh}`].filter(Boolean).join(" · ").replace(/^r/, (c) => (hand ? c : "R"))]);
-  const pro = p.pro || x.turnedPro;
+  const hand = handFr(x.plays) || p.hand;
+  const bh = backhandFr(x.plays) || backhandFr(p.backhand);
+  if (hand || bh) items.push(["Jeu", hand ? [hand, bh && `revers à ${bh}`].filter(Boolean).join(" · ") : `Revers à ${bh}`]);
+  const pro = x.turnedPro || p.pro;
   if (pro) items.push(["Passage pro", String(pro)]);
   const bc = countryFr(x.birthPlace);
   if (bc) items.push(["Pays de naissance", bc]);
