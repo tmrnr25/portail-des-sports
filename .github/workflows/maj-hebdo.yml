@@ -1,14 +1,15 @@
-# Relance la construction du site sur Cloudflare chaque semaine,
-# pour récupérer les dernières modifications de Notion.
+# Relance la construction du site sur Cloudflare chaque lundi après-midi,
+# pour récupérer le nouveau classement ATP (publié le lundi) et les dernières modifications de Notion.
+# On peut aussi la lancer à la main : onglet « Actions » > « Mise à jour hebdomadaire » > « Run workflow ».
 name: Mise à jour hebdomadaire
 
 on:
-  # Mise à jour automatique désactivée pour l'instant.
-  # Pour l'activer chaque lundi, retirer le « # » des deux lignes suivantes
-  # et ajouter le secret CLOUDFLARE_DEPLOY_HOOK (voir README).
-  # schedule:
-  #   - cron: "0 3 * * 1"
+  schedule:
+    - cron: "23 12 * * 1" # chaque lundi à 12 h 23 UTC (13 h 23 à Paris l'hiver, 14 h 23 l'été)
   workflow_dispatch: {}
+
+permissions:
+  contents: write
 
 jobs:
   reconstruire:
@@ -18,5 +19,17 @@ jobs:
         env:
           HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
         run: |
-          if [ -z "$HOOK" ]; then echo "Secret CLOUDFLARE_DEPLOY_HOOK manquant"; exit 1; fi
-          curl -fsS -X POST "$HOOK"
+          if [ -n "$HOOK" ]; then
+            # Méthode 1 : le « deploy hook » de Cloudflare, s'il a été enregistré dans les secrets GitHub
+            curl -fsS -X POST "$HOOK"
+            echo "Construction demandée via le deploy hook."
+          else
+            # Méthode 2 : un commit vide sur main, que Cloudflare reconstruit comme n'importe quel envoi
+            git clone --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" depot
+            cd depot
+            git config user.name "Mise à jour automatique"
+            git config user.email "actions@users.noreply.github.com"
+            git commit --allow-empty -m "Mise à jour hebdomadaire (classement ATP)"
+            git push
+            echo "Construction demandée via un commit vide."
+          fi

@@ -1,6 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { compColor, competitions, editions, players, groupCompetitions, statsById, compById, playerById, surf, initials, url, plural, fsInfo } from "../../lib/tennis.js";
+import { compColor, competitions, editions, players, groupCompetitions, statsById, compById, playerById, surf, initials, url, plural, fsInfo, ranking, frShortDate } from "../../lib/tennis.js";
 const groups = groupCompetitions();
 const top = players.map((p) => ({ p, s: statsById.get(p.id) })).filter((x) => x.s.titles).sort((a, b) => b.s.gc - a.s.gc || b.s.titles - a.s.titles).slice(0, 10);
 const recent = editions.filter((e) => e.v.length).slice(0, 8);
@@ -49,6 +49,25 @@ const maxT = Math.max(1, ...top.map((x) => x.s.titles));
       </div>
     </div>
   </section>
+
+  {ranking && (
+    <section class="band flush" id="classement">
+      <div class="wrap">
+        <h2>Classement ATP</h2>
+        <p class="sub">Le top 20 au {frShortDate(ranking.date)}, mis à jour chaque lundi. Source : BALLDONTLIE.</p>
+        <ol class="atp-top">
+          {ranking.rows.slice(0, 20).map((r) => { const p = r.pid && playerById.get(r.pid); return (
+            <li>
+              <span class="rk">{r.rank}</span>
+              <span class="nm">{p && p.hasPage !== false ? <a href={url.player(p)}>{r.name}</a> : r.name}{r.country && <small> {r.country}</small>}</span>
+              <span class="mv">{r.movement > 0 ? <small class="up">▲{r.movement}</small> : r.movement < 0 ? <small class="down">▼{-r.movement}</small> : ""}</span>
+              <b>{r.points.toLocaleString("fr-FR")}</b>
+            </li>
+          ); })}
+        </ol>
+      </div>
+    </section>
+  )}
 
   <section class="band flush" id="tournois">
     <div class="wrap">

@@ -25,15 +25,16 @@ Chaque envoi de code sur la branche `main` reconstruit le site.
 
 ## Mise à jour
 
-Pour l'instant, la mise à jour se lance à la main depuis Cloudflare (Worker → Deployments → relancer la dernière construction).
+Le site se met à jour **automatiquement chaque lundi après-midi** (`.github/workflows/maj-hebdo.yml`) : il relit Notion et récupère le nouveau classement ATP.
+Tu peux aussi lancer une mise à jour à la main : onglet **Actions → Mise à jour hebdomadaire → Run workflow** sur GitHub, ou depuis Cloudflare (Worker → Deployments → relancer la dernière construction).
 
-### Activer la mise à jour automatique chaque semaine (plus tard)
-
-0. Dans `.github/workflows/maj-hebdo.yml`, retirer le `#` devant les lignes `schedule` et `cron`.
-
+Sans réglage supplémentaire, la tâche du lundi crée un commit vide que Cloudflare reconstruit. Pour éviter ces commits, on peut enregistrer un « deploy hook » :
 1. Dans Cloudflare : Worker `portail-des-sports` → **Settings → Builds → Deploy Hooks**, créer un hook (branche `main`) et copier son adresse.
 2. Dans GitHub : dépôt → **Settings → Secrets and variables → Actions → New repository secret**, nom `CLOUDFLARE_DEPLOY_HOOK`, valeur = l'adresse du hook.
-3. Pour lancer une mise à jour à la main : onglet **Actions → Mise à jour hebdomadaire → Run workflow**.
+
+### Classement ATP
+
+Le classement vient de l'API BALLDONTLIE (offre gratuite), lu par `scripts/fetch-rankings.mjs` pendant la construction ; la clé est dans la variable de build Cloudflare `BALLDONTLIE_API_KEY`. Si la lecture échoue, le site se construit quand même, sans classement, et l'erreur s'affiche sur `/etat/`. Un joueur non retrouvé à cause de l'orthographe de son nom s'ajoute dans `scripts/classement-noms.mjs`.
 
 GitHub met en pause les tâches planifiées d'un dépôt public sans activité depuis 60 jours ; il prévient par e-mail, et un clic dans l'onglet Actions les relance.
 

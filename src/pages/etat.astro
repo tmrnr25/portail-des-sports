@@ -32,8 +32,8 @@ const date = (iso) => (iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: 
   {R && (
     <section class="band" id="classement">
       <div class="wrap">
-        <h2>Classement ATP : essai</h2>
-        <p class="sub">Source : BALLDONTLIE (offre gratuite) · Essai du {date(R.generatedAt)} · {R.requests} requêtes. Rien n'est encore affiché sur les fiches joueurs.</p>
+        <h2>Classement ATP</h2>
+        <p class="sub">Source : BALLDONTLIE (offre gratuite) · Lu le {date(R.generatedAt)} · {R.requests} requêtes. Un nom manquant se corrige dans scripts/classement-noms.mjs.</p>
         {R.errors.length > 0 && <div style="border:2px solid #c0392b;border-radius:10px;padding:12px 16px;margin-bottom:12px">{R.errors.map((e) => <p style="margin:4px 0">{e}</p>)}</div>}
         {R.ok && (
           <>
@@ -45,18 +45,14 @@ const date = (iso) => (iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: 
             </div>
             <h3>Top 10 lu</h3>
             <ol>{R.rows.slice(0, 10).map((r) => <li>{r.name} ({r.country}) : {r.points} pts{r.movement ? `, ${r.movement > 0 ? "+" : ""}${r.movement}` : ""}</li>)}</ol>
-            <h3>Historique</h3>
-            <ul>{R.history.map((h) => <li><b>{h.date}</b> : {h.ok ? (h.top.length ? h.top.join(" · ") : "aucune donnée") : h.error}</li>)}</ul>
             {R.match && (
               <>
                 <h3>Top 100 non retrouvés dans la base ({R.match.unmatchedTop100.length})</h3>
                 <p>{R.match.unmatchedTop100.join(" · ") || "Aucun."}</p>
-                <h3>Joueurs « en activité » de la base absents du top {R.rows.length} ({R.match.activeNotFound.length}{R.match.activeNotFound.length >= 60 ? "+" : ""})</h3>
+                <h3>Joueurs « en activité » de la base absents du top {R.rows.length} ({R.match.activeNotFound.length})</h3>
                 <p>{R.match.activeNotFound.join(" · ") || "Aucun."}</p>
               </>
             )}
-            <h3>Ligne brute (pour vérifier le format)</h3>
-            <pre style="white-space:pre-wrap;font-size:12px">{JSON.stringify(R.sample, null, 1)}</pre>
           </>
         )}
       </div>

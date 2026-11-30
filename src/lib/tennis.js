@@ -2,6 +2,12 @@
 import data from "../data/tennis.json";
 
 export const meta = data.meta;
+
+// Classement ATP actuel (scripts/fetch-rankings.mjs) : absent ou vide si la lecture a échoué
+const rk = Object.values(import.meta.glob("../data/classement.json", { eager: true, import: "default" }))[0];
+export const ranking = rk?.ok ? { date: rk.rankingDate, rows: rk.rows } : null;
+export const rankByPlayer = new Map((ranking?.rows || []).filter((r) => r.pid).map((r) => [r.pid, r]));
+export const frShortDate = (iso) => (iso ? new Date(iso + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "");
 export const competitions = data.competitions;
 export const editions = data.editions.map((e) => Object.assign(e, { r16: e.r16 || [], b: e.b || [] })); // triées de la plus récente à la plus ancienne
 export const players = data.players;

@@ -1,6 +1,6 @@
 ---
 import Base from "../../../layouts/Base.astro";
-import { players, statsById, compById, playerById, slams, surf, catLabel, isGC, initials, url, ROLES, plural, featsByPlayer, streaksByPlayer, catHistoryText, surfaceRecord, h2hByPlayer, SURFACES, fsInfo } from "../../../lib/tennis.js";
+import { players, statsById, compById, playerById, slams, surf, catLabel, isGC, initials, url, ROLES, plural, featsByPlayer, streaksByPlayer, catHistoryText, surfaceRecord, h2hByPlayer, SURFACES, fsInfo, rankByPlayer, ranking, frShortDate } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return players.map((p) => ({ params: { slug: p.slug }, props: { p } }));
 }
@@ -64,6 +64,7 @@ const SUBNAV = [
   ["face-a-face", "Face-à-face", h2h.length > 0],
   ["resultats", "Résultats", true],
 ].filter((x) => x[2]);
+const rk = rankByPlayer.get(p.id); // classement ATP actuel, si le joueur est dans le top 500
 ---
 <Base title={p.name} nav="joueurs" description={`Palmarès de ${p.name}.`}>
   <header class="band hero" style="background:var(--nuit)">
@@ -73,6 +74,7 @@ const SUBNAV = [
         <div class="crumb"><a href="/tennis/">Tennis</a> › <a href={url.players}>Joueurs</a> › {p.name}</div>
         <h1>{p.name}</h1>
         <div class="tags">
+          {rk && <span class="rank-tag" title={`Classement ATP du ${frShortDate(ranking.date)}`}>Classement ATP : <b>n° {rk.rank}</b> · {rk.points.toLocaleString("fr-FR")} pts{rk.movement ? <small class={rk.movement > 0 ? "up" : "down"}> {rk.movement > 0 ? "▲" : "▼"}{Math.abs(rk.movement)}</small> : null}</span>}
           {p.nat && <span>{p.nat.emoji} {p.nat.name}</span>}
           {p.best && <span>Meilleur classement : n° {p.best}</span>}
           <span>{p.retired ? "Retraité" : "En activité"}</span>
