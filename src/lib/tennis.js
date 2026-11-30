@@ -166,6 +166,7 @@ export const url = {
   players: "/tennis/joueurs/",
   records: "/tennis/records/",
   countries: "/tennis/pays/",
+  rankings: "/tennis/classements/",
   country: (c) => `/tennis/pays/${c.slug}/`,
 };
 

@@ -1,0 +1,124 @@
+---
+// Classements historiques tous tournois confondus, calculés à partir des éditions de la base.
+import Base from "../../layouts/Base.astro";
+import { players, resultsByPlayer, surfaceOf, surf, SURFACES, url, plural } from "../../lib/tennis.js";
+
+const TOP = 25;
+const per = players.map((p) => {
+  const res = resultsByPlayer.get(p.id) || [];
+  const c = { V: 0, F: 0, SF: 0, QF: 0, R16: 0 };
+  for (const { r } of res) c[r]++;
+  const won = res.filter((x) => x.r === "V").map((x) => x.e);
+  const years = [...new Set(won.map((e) => e.year))].sort((a, b) => a - b);
+  const byYear = {};
+  won.forEach((e) => (byYear[e.year] = (byYear[e.year] || 0) + 1));
+  const bestYear = Object.entries(byYear).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+  const bySurf = {};
+  won.forEach((e) => { const k = surfaceOf(e); if (k) bySurf[k] = (bySurf[k] || 0) + 1; });
+  return {
+    p,
+    titles: c.V,
+    finals: c.V + c.F,
+    semis: c.V + c.F + c.SF,
+    quarters: c.V + c.F + c.SF + c.QF,
+    finalPct: c.V + c.F >= 10 ? c.V / (c.V + c.F) : null,
+    distinct: new Set(won.map((e) => e.compId)).size,
+    seasons: years.length,
+    bestYear: bestYear ? { y: +bestYear[0], n: bestYear[1] } : null,
+    span: years.length ? years.at(-1) - years[0] + 1 : 0,
+    first: years[0], last: years.at(-1),
+    bySurf,
+  };
+});
+
+// Chaque classement : clé, titre, explication, valeur, affichage, détail
+const pct = (x) => `${Math.round(x * 100)} %`;
+const boards = [
+  { k: "titles", t: "Titres", d: "Tournois remportés.", v: (x) => x.titles, det: (x) => x.first ? `${x.first}–${x.last}` : "" },
+  { k: "finals", t: "Finales", d: "Finales jouées, titres compris.", v: (x) => x.finals, det: (x) => `${x.titles} gagnée${x.titles > 1 ? "s" : ""}` },
+  { k: "semis", t: "Demi-finales", d: "Demi-finales atteintes (finales et titres compris).", v: (x) => x.semis },
+  { k: "quarters", t: "Quarts de finale", d: "Quarts atteints, tous tournois où les quarts sont renseignés.", v: (x) => x.quarters },
+  { k: "pct", t: "Réussite en finale", d: "Part des finales gagnées, à partir de 10 finales jouées.", v: (x) => x.finalPct, f: pct, det: (x) => `${x.titles}/${x.finals}` },
+  { k: "distinct", t: "Tournois différents", d: "Nombre de tournois différents remportés au moins une fois.", v: (x) => x.distinct },
+  { k: "seasons", t: "Saisons titrées", d: "Saisons avec au moins un titre.", v: (x) => x.seasons, det: (x) => x.first ? `${x.first}–${x.last}` : "" },
+  { k: "bestYear", t: "Meilleure saison", d: "Le plus de titres en une seule saison.", v: (x) => x.bestYear?.n, det: (x) => x.bestYear ? `en ${x.bestYear.y}` : "" },
+  { k: "span", t: "Longévité", d: "Années entre le premier et le dernier titre (incluses).", v: (x) => (x.titles >= 2 ? x.span : 0), f: (n) => `${n} ans`, det: (x) => `${x.first}–${x.last}` },
+  ...Object.keys(SURFACES).map((s) => ({ k: `surf-${s}`, t: `Titres sur ${surf(s).label.toLowerCase()}`, d: `Titres remportés sur ${surf(s).label.toLowerCase()}, selon la surface de chaque édition.`, v: (x) => x.bySurf[s] || 0, color: surf(s).color })),
+].map((b) => {
+  const all = per.filter((x) => (b.v(x) ?? 0) > 0).sort((a, z) => b.v(z) - b.v(a) || z.titles - a.titles || a.p.name.localeCompare(z.p.name, "fr"));
+  // ex æquo : même rang
+  let prev = null, rank = 0;
+  const rows = all.map((x, i) => { const val = b.v(x); if (val !== prev) { rank = i + 1; prev = val; } return { x, val, rank }; });
+  const cut = rows[TOP - 1]?.val;
+  return { ...b, rows: rows.filter((r, i) => i < TOP || r.val === cut) };
+}).filter((b) => b.rows.length);
+---
+<Base title="Classements historiques" nav="joueurs" description="Classements historiques du tennis masculin, tous tournois confondus : titres, finales, demi-finales, réussite en finale, saisons, surfaces.">
+  <header class="band hero noart" style="background:var(--nuit)">
+    <div class="wrap">
+      <div>
+        <div class="crumb"><a href={url.tennis}>Tennis</a> › Classements historiques</div>
+        <h1>Classements historiques</h1>
+        <p>Tous tournois confondus, calculés à partir des éditions de la base. Les {TOP} premiers, ex æquo compris.</p>
+      </div>
+    </div>
+  </header>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="tools">
+        <label class="sel">Classement
+          <select id="board" aria-label="Choisir un classement">
+            {boards.map((b) => <option value={b.k}>{b.t}</option>)}
+          </select>
+        </label>
+        <div class="seg" id="seg">
+          <button data-f="all" aria-pressed="true">Tous</button>
+          <button data-f="actif" aria-pressed="false">En activité</button>
+        </div>
+      </div>
+      <nav class="board-chips" aria-label="Classements">
+        {boards.map((b, i) => <a href={`#${b.k}`} data-k={b.k} aria-current={i === 0 ? "true" : undefined}>{b.t}</a>)}
+      </nav>
+      {boards.map((b, i) => (
+        <div class="board" id={b.k} hidden={i > 0}>
+          <h2>{b.t}</h2>
+          <p class="sub">{b.d}</p>
+          <ol class="lb">
+            {b.rows.map(({ x, val, rank }) => (
+              <li data-f={x.p.retired ? "retraite" : "actif"}>
+                <span class="rk">{rank}</span>
+                <span class="nm"><a href={url.player(x.p)}>{x.p.name}</a>{x.p.nat && <small> {x.p.nat.emoji}</small>}{!x.p.retired && <small class="actif">en activité</small>}</span>
+                <span class="bar"><i style={`width:${(val / b.rows[0].val) * 100}%${b.color ? `;background:${b.color}` : ""}`}></i></span>
+                <b>{b.f ? b.f(val) : val}</b>
+                <small class="det">{b.det ? b.det(x) : ""}</small>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <script is:inline>
+    {
+      const sel = document.getElementById("board"), chips = [...document.querySelectorAll(".board-chips a")], boards = [...document.querySelectorAll(".board")];
+      let only = false;
+      const show = (k) => {
+        if (!boards.some((b) => b.id === k)) k = boards[0].id;
+        boards.forEach((b) => (b.hidden = b.id !== k));
+        chips.forEach((a) => a.toggleAttribute("aria-current", a.dataset.k === k));
+        sel.value = k;
+      };
+      const filt = () => document.querySelectorAll(".lb li").forEach((li) => (li.hidden = only && li.dataset.f !== "actif"));
+      sel.addEventListener("change", () => { history.replaceState(null, "", "#" + sel.value); show(sel.value); });
+      chips.forEach((a) => a.addEventListener("click", (ev) => { ev.preventDefault(); history.replaceState(null, "", a.hash); show(a.dataset.k); }));
+      document.getElementById("seg").addEventListener("click", (ev) => {
+        const b = ev.target.closest("button"); if (!b) return;
+        document.querySelectorAll("#seg button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+        only = b.dataset.f === "actif"; filt();
+      });
+      show(location.hash.slice(1));
+    }
+  </script>
+</Base>
