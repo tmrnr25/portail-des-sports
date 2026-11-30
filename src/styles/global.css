@@ -249,3 +249,9 @@ label.sel{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut
 .lb .det{color:var(--mute);font-size:12.5px}
 @media (max-width:720px){.lb li{grid-template-columns:28px minmax(0,1fr) 60px}.lb .bar,.lb .det,.lb .nm .actif{display:none}.board-chips{display:none}}
 @media (min-width:721px){label.sel{display:none}}
+/* Top 10 de fin de saison */
+.scroll-x{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table.ye{border:0;min-width:1100px;font-size:13.5px}
+table.ye th,table.ye td{padding:7px 8px;white-space:nowrap}
+table.ye td.y{font:700 16px "Barlow Condensed",sans-serif;position:sticky;left:0;background:var(--card)}
+table.ye td.first{background:color-mix(in srgb,var(--or) 14%,var(--card));font-weight:700}

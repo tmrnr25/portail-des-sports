@@ -1,6 +1,6 @@
 ---
 import Base from "../../../layouts/Base.astro";
-import { players, statsById, compById, playerById, slams, surf, catLabel, isGC, initials, url, ROLES, plural, featsByPlayer, streaksByPlayer, catHistoryText, surfaceRecord, h2hByPlayer, SURFACES, fsInfo, rankByPlayer, ranking, frShortDate, profileOf, countryOf } from "../../../lib/tennis.js";
+import { players, statsById, compById, playerById, slams, surf, catLabel, isGC, initials, url, ROLES, plural, featsByPlayer, streaksByPlayer, catHistoryText, surfaceRecord, h2hByPlayer, SURFACES, fsInfo, rankByPlayer, ranking, frShortDate, profileOf, countryOf, yearEndOf } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return players.map((p) => ({ params: { slug: p.slug }, props: { p } }));
 }
@@ -55,10 +55,15 @@ const kpis = [
 // Exploits et séries
 const feats = featsByPlayer.get(p.id) || [];
 const myStreaks = (streaksByPlayer.get(p.id) || []).filter((x) => x.n >= 3);
+const ye = yearEndOf(p.id); // top 10 de fin de saison
+const yeFeats = [
+  ...(ye.no1.length ? [{ gold: true, label: ye.no1.length > 1 ? `${ye.no1.length} fois n° 1 mondial en fin d'année` : "N° 1 mondial en fin d'année", detail: ye.no1.join(", ") }] : []),
+  ...(ye.top10.length ? [{ gold: false, label: `${ye.top10.length} saison${ye.top10.length > 1 ? "s" : ""} dans le top 10 de fin d'année`, detail: ye.top10.length > 5 ? `${ye.top10[0]}–${ye.top10.at(-1)}, meilleur rang : n° ${ye.best}` : `${ye.top10.join(", ")} · meilleur rang : n° ${ye.best}` }] : []),
+];
 // Sous-menu : seulement les sections présentes sur la fiche
 const SUBNAV = [
   ["chiffres", "Chiffres", true],
-  ["exploits", "Exploits", feats.length > 0 || myStreaks.length > 0],
+  ["exploits", "Exploits", feats.length > 0 || myStreaks.length > 0 || yeFeats.length > 0],
   ["grands-chelems", "Grands Chelems", years.length > 0],
   ["surfaces", "Surfaces et saisons", surfRows.length > 0 || V.length > 0],
   ["face-a-face", "Face-à-face", h2h.length > 0],
@@ -102,12 +107,13 @@ const prof = profileOf(p); // BALLDONTLIE d'abord, complété par Notion (naissa
     <p class="wrap kpi-note">Titres comptés selon la catégorie de l'édition l'année où elle s'est jouée. Les noms Masters 1000, ATP 500 et ATP 250 datent de 2009 et sont utilisés pour toutes les années : <a href={`${url.records}#categories`}>voir les anciens noms</a>.</p>
   </section>
 
-  {(feats.length > 0 || myStreaks.length > 0) && (
+  {(feats.length > 0 || myStreaks.length > 0 || yeFeats.length > 0) && (
     <section class="band flush" id="exploits">
       <div class="wrap">
         <h2>Exploits et séries</h2>
         <p class="sub">Calculés à partir des éditions de la base. <a href={url.records}>Tous les records</a></p>
         <ul class="feats">
+          {yeFeats.map((f) => <li class={`feat${f.gold ? " gold" : ""}`}><b><a href={url.yearEnd}>{f.label}</a></b><span>{f.detail}</span></li>)}
           {feats.map((f) => <li class="feat gold"><b>{f.label}</b><span>{f.detail}</span></li>)}
           {myStreaks.map((x) => <li class="feat"><b>{x.n} titres d'affilée à <a href={url.comp(compById.get(x.compId))}>{compById.get(x.compId).name}</a></b><span>de {x.from.year} à {x.to.year}</span></li>)}
         </ul>

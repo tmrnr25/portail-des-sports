@@ -1,0 +1,69 @@
+---
+// Top 10 mondial de fin de saison, année par année (base Notion « Classement fin de saison »).
+import Base from "../../layouts/Base.astro";
+import { yearEnd, yearEndByPlayer, playerById, url, plural } from "../../lib/tennis.js";
+const P = (id) => playerById.get(id);
+// Qui a fini le plus souvent n° 1, et dans le top 10
+const tally = [...yearEndByPlayer].map(([pid, l]) => ({ p: P(pid), no1: l.filter((x) => x.rank === 1).map((x) => x.year), top10: l.length })).filter((x) => x.p);
+const no1 = tally.filter((x) => x.no1.length).sort((a, b) => b.no1.length - a.no1.length || a.no1[0] - b.no1[0]);
+const top10 = tally.slice().sort((a, b) => b.top10 - a.top10 || b.no1.length - a.no1.length).filter((x, i, arr) => i < 15 || x.top10 === arr[14]?.top10);
+const years = yearEnd.length ? `${yearEnd.at(-1).year} à ${yearEnd[0].year}` : "";
+---
+<Base title="N° 1 mondial et top 10 de fin de saison" nav="joueurs" description="Le top 10 mondial à la fin de chaque saison et les joueurs qui ont fini l'année n° 1.">
+  <header class="band hero noart" style="background:var(--nuit)">
+    <div class="wrap">
+      <div>
+        <div class="crumb"><a href={url.tennis}>Tennis</a> › Fin de saison</div>
+        <h1>Le top 10 de fin de saison</h1>
+        <p>{yearEnd.length ? `${plural(yearEnd.length, "saison")}, de ${years}.` : "Aucune saison renseignée pour le moment."}</p>
+      </div>
+    </div>
+  </header>
+
+  {yearEnd.length > 0 && (
+    <>
+      <section class="band">
+        <div class="wrap cols">
+          <div>
+            <h2>N° 1 mondial en fin d'année</h2>
+            <p class="sub">{plural(no1.length, "joueur", "joueurs")}, classés par nombre de saisons terminées en tête.</p>
+            <ol class="lb">
+              {no1.map((x, i) => (
+                <li><span class="rk">{i + 1}</span><span class="nm"><a href={url.player(x.p)}>{x.p.name}</a>{x.p.nat && <small> {x.p.nat.emoji}</small>}</span><span class="bar"><i style={`width:${(x.no1.length / no1[0].no1.length) * 100}%`}></i></span><b>{x.no1.length}</b><small class="det">{x.no1.join(", ")}</small></li>
+              ))}
+            </ol>
+          </div>
+          <div>
+            <h2>Le plus de saisons dans le top 10</h2>
+            <p class="sub">Saisons terminées dans les dix premiers.</p>
+            <ol class="lb">
+              {top10.map((x, i) => (
+                <li><span class="rk">{i + 1}</span><span class="nm"><a href={url.player(x.p)}>{x.p.name}</a>{x.p.nat && <small> {x.p.nat.emoji}</small>}</span><span class="bar"><i style={`width:${(x.top10 / top10[0].top10) * 100}%;background:light-dark(var(--nuit),#5b78c2)`}></i></span><b>{x.top10}</b><small class="det">{x.no1.length ? `dont ${x.no1.length} n° 1` : ""}</small></li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="band flush">
+        <div class="wrap">
+          <h2>Saison par saison</h2>
+          <p class="sub">Les dix premiers du classement mondial à la fin de chaque année.</p>
+          <div class="scroll-x">
+            <table class="ye">
+              <thead><tr><th>Année</th>{Array.from({ length: 10 }, (_, i) => <th>{i + 1}</th>)}</tr></thead>
+              <tbody>
+                {yearEnd.map((y) => (
+                  <tr>
+                    <td class="y">{y.year}</td>
+                    {y.top.map((ids, i) => <td class={i === 0 ? "first" : ""}>{ids.map((id, k) => <>{k > 0 && <br />}<a href={url.player(P(id))}>{P(id).name}</a></>)}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </>
+  )}
+</Base>

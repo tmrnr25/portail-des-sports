@@ -117,6 +117,21 @@ const zones = rawZ.map((pg) => ({ id: pg.id, name: txt(prop(pg, COLS.zone.name))
     })).filter((p) => p.name),
     zones,
   }, { source: "notion" });
+  // Top 10 de fin de saison (facultatif : une erreur ici n'empêche pas la mise à jour)
+  try {
+    const known = new Set(dataset.players.map((p) => p.id));
+    const rawY = await readAll(TENNIS.yearEnd, "Tennis · top 10 de fin de saison");
+    dataset.yearEnd = rawY.map((pg) => {
+      const year = parseInt(txt(prop(pg, c.yearEnd.year)), 10);
+      const top = c.yearEnd.ranks.map((col) => rl(prop(pg, col)));
+      top.flat().filter((id) => !known.has(id)).forEach(() => dataset.warnings.push(`Top 10 de fin de saison ${year} : un joueur lié est introuvable dans la base des joueurs.`));
+      return { year, top: top.map((ids) => ids.filter((id) => known.has(id))) };
+    }).filter((y) => y.year).sort((a, b) => b.year - a.year);
+  } catch (e) {
+    dataset.yearEnd = [];
+    (dataset.meta.errors ||= []).push(`Top 10 de fin de saison illisible : ${e.message}. Vérifie que la base « Classement fin de saison » est partagée avec l'intégration.`);
+    console.log("⚠ Top 10 de fin de saison illisible :", e.message);
+  }
   await processImages(tennisJobs(dataset));
   await write("tennis", dataset);
   console.log(`✓ Tennis : ${dataset.competitions.length} compétitions, ${dataset.editions.length} éditions, ${dataset.players.length} joueurs`);

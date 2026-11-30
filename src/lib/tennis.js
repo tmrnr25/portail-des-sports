@@ -167,6 +167,7 @@ export const url = {
   records: "/tennis/records/",
   countries: "/tennis/pays/",
   rankings: "/tennis/classements/",
+  yearEnd: "/tennis/fin-de-saison/",
   country: (c) => `/tennis/pays/${c.slug}/`,
 };
 
@@ -357,3 +358,16 @@ export const countries = (() => {
   return [...m.values()].sort((a, b) => b.tot.gc - a.tot.gc || b.tot.titles - a.tot.titles || a.name.localeCompare(b.name, "fr"));
 })();
 export const countryOf = (p) => (p?.nat?.name ? countries.find((c) => c.name === p.nat.name) : null);
+
+// ---------- Top 10 de fin de saison (base « Classement fin de saison ») ----------
+export const yearEnd = (data.yearEnd || []).slice().sort((a, b) => b.year - a.year);
+export const yearEndByPlayer = new Map(); // pid -> [{ year, rank }]
+for (const y of yearEnd) y.top.forEach((ids, i) => ids.forEach((pid) => {
+  if (!yearEndByPlayer.has(pid)) yearEndByPlayer.set(pid, []);
+  yearEndByPlayer.get(pid).push({ year: y.year, rank: i + 1 });
+}));
+for (const l of yearEndByPlayer.values()) l.sort((a, b) => a.year - b.year);
+export const yearEndOf = (pid) => {
+  const l = yearEndByPlayer.get(pid) || [];
+  return { no1: l.filter((x) => x.rank === 1).map((x) => x.year), top10: l.map((x) => x.year), best: l.length ? Math.min(...l.map((x) => x.rank)) : null };
+};

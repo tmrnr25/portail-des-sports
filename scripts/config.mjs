@@ -5,6 +5,7 @@ export const TENNIS = {
   editions: "3100d481-baea-8109-9f60-000bfb4f59aa",     // Editions Tennis
   players: "3100d481-baea-8001-8c3b-000b8acb2f65",      // 🏆 Classement (joueurs)
   zones: "2a70d481-baea-8039-8001-000b130252c8",        // Zones Géographiques (pays)
+  yearEnd: "33f0d481-baea-8010-a768-000b7a39f98b",      // Classement fin de saison (Archives — Top 10 de fin de saison)
 };
 
 // Noms des colonnes Notion utilisées. À modifier ici si une colonne est renommée.
@@ -25,4 +26,5 @@ export const COLS = {
     birth: "Date de naissance", height: "Taille", hand: "Main forte", backhand: "Revers", pro: "Début en pro",
   },
   zone: { name: "Nom" },
+  yearEnd: { year: "Année", ranks: ["Premier", "Deuxième", "Troisième", "Quatrième", "Cinquième", "Sixième", "Septième", "Huitième", "Neuvième", "Dixième"] },
 };
