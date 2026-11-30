@@ -359,10 +359,17 @@ export const countries = (() => {
 })();
 export const countryOf = (p) => (p?.nat?.name ? countries.find((c) => c.name === p.nat.name) : null);
 
-// ---------- Top 10 de fin de saison (base « Classement fin de saison ») ----------
-export const yearEnd = (data.yearEnd || []).slice().sort((a, b) => b.year - a.year);
+// ---------- Top 10 de fin de saison ----------
+// Notion (base « Classement fin de saison ») d'abord ; l'API complète les saisons qui n'y sont pas encore.
+// Chaque place est une liste de { pid, name } (pid null : joueur sans fiche dans la base).
+const yeNotion = (data.yearEnd || []).map((y) => ({ year: y.year, source: "notion", top: y.top.map((ids) => ids.map((pid) => ({ pid, name: playerById.get(pid)?.name || "" }))) }));
+const yeApi = (rk?.yearEnd || [])
+  .filter((y) => !yeNotion.some((n) => n.year === y.year))
+  .map((y) => ({ year: y.year, source: "api", date: y.date, top: Array.from({ length: 10 }, (_, i) => y.top.filter((r) => r.rank === i + 1).map((r) => ({ pid: r.pid && playerById.has(r.pid) ? r.pid : null, name: r.name }))) }));
+export const yearEnd = [...yeNotion, ...yeApi].sort((a, b) => b.year - a.year);
 export const yearEndByPlayer = new Map(); // pid -> [{ year, rank }]
-for (const y of yearEnd) y.top.forEach((ids, i) => ids.forEach((pid) => {
+for (const y of yearEnd) y.top.forEach((slot, i) => slot.forEach(({ pid }) => {
+  if (!pid) return;
   if (!yearEndByPlayer.has(pid)) yearEndByPlayer.set(pid, []);
   yearEndByPlayer.get(pid).push({ year: y.year, rank: i + 1 });
 }));

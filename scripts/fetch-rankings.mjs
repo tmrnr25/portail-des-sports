@@ -54,22 +54,40 @@ try {
   if (!rows.length) throw new Error("Classement vide.");
   out.rankingDate = rows[0].date;
 
+  // Top 10 de fin de saison : l'année passée (classement en vigueur au 31 décembre)
+  // et l'année en cours une fois la saison terminée (classement daté d'après le 15 novembre).
+  out.yearEnd = [];
+  const thisYear = new Date().getUTCFullYear();
+  try {
+    const j = await get(`${API}/rankings?per_page=10&date=${thisYear - 1}-12-31`);
+    const top = (j.data || []).map((r) => ({ rank: r.rank, name: r.player?.full_name || `${r.player?.first_name || ""} ${r.player?.last_name || ""}`.trim(), date: r.ranking_date }));
+    if (top.length) out.yearEnd.push({ year: thisYear - 1, date: top[0].date, top });
+  } catch (e) {
+    out.errors.push(`Top 10 de fin de saison ${thisYear - 1} illisible : ${e.message}`);
+  }
+  const d = rows[0]?.date;
+  if (d && d.startsWith(String(thisYear)) && d.slice(5) >= "11-15") out.yearEnd.push({ year: thisYear, date: d, top: rows.filter((r) => r.rank <= 10).map((r) => ({ rank: r.rank, name: r.name })) });
+
   // Correspondance avec les fiches de la base tennis
   const t = JSON.parse(await fs.readFile(path.join(ROOT, "src/data/tennis.json"), "utf8"));
   const idx = (fn, list = t.players) => { const m = new Map(); for (const p of list) { const k = fn(p.name); m.set(k, m.has(k) ? null : p.id); } return m; }; // null = ambigu
   const byNorm = idx(norm), bySorted = idx(sorted), byLoose = idx(loose);
   const byInitial = idx((n) => { const w = norm(n).split(" "); return `${w.at(-1)} ${w[0]?.[0] || ""}`; }, t.players.filter((p) => !p.retired)); // nom + initiale : joueurs en activité seulement
   const byManual = new Map(Object.entries(NOMS).map(([api, base]) => [norm(api), norm(base)]));
-  for (const r of rows) {
-    const manual = byManual.get(norm(r.name));
-    const w = norm(r.name).split(" ");
-    r.pid = (manual && byNorm.get(manual)) || byNorm.get(norm(r.name)) || bySorted.get(sorted(r.name)) || byLoose.get(loose(r.name)) || byInitial.get(`${w.at(-1)} ${w[0]?.[0] || ""}`) || null;
-  }
+  const findPid = (name, withInitial = true) => {
+    const manual = byManual.get(norm(name));
+    const w = norm(name).split(" ");
+    return (manual && byNorm.get(manual)) || byNorm.get(norm(name)) || bySorted.get(sorted(name)) || byLoose.get(loose(name)) || (withInitial && byInitial.get(`${w.at(-1)} ${w[0]?.[0] || ""}`)) || null;
+  };
+  for (const r of rows) r.pid = findPid(r.name);
+  for (const y of out.yearEnd) for (const r of y.top) r.pid = findPid(r.name);
   // Un même joueur de la base ne doit correspondre qu'à une seule ligne
   const seen = new Set();
   for (const r of rows) { if (r.pid && seen.has(r.pid)) r.pid = null; else if (r.pid) seen.add(r.pid); }
 
   out.rows = rows;
+
+
   out.match = {
     top100: rows.filter((r) => r.rank <= 100).length,
     top100Matched: rows.filter((r) => r.rank <= 100 && r.pid).length,

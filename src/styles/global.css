@@ -255,3 +255,5 @@ table.ye{border:0;min-width:1100px;font-size:13.5px}
 table.ye th,table.ye td{padding:7px 8px;white-space:nowrap}
 table.ye td.y{font:700 16px "Barlow Condensed",sans-serif;position:sticky;left:0;background:var(--card)}
 table.ye td.first{background:color-mix(in srgb,var(--or) 14%,var(--card));font-weight:700}
+p.note{font-size:13px;color:var(--mute);margin:-4px 0 14px}
+table.ye sup{margin-left:2px;color:var(--mute);font-weight:600}

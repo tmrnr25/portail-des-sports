@@ -26,7 +26,7 @@ const years = yearEnd.length ? `${yearEnd.at(-1).year} à ${yearEnd[0].year}` : 
         <div class="wrap cols">
           <div>
             <h2>N° 1 mondial en fin d'année</h2>
-            <p class="sub">{plural(no1.length, "joueur", "joueurs")}, classés par nombre de saisons terminées en tête.</p>
+            <p class="sub">{plural(no1.length, "joueur", "joueurs")}, classés par nombre de saisons terminées en tête. Avant 1973, classement non officiel.</p>
             <ol class="lb">
               {no1.map((x, i) => (
                 <li><span class="rk">{i + 1}</span><span class="nm"><a href={url.player(x.p)}>{x.p.name}</a>{x.p.nat && <small> {x.p.nat.emoji}</small>}</span><span class="bar"><i style={`width:${(x.no1.length / no1[0].no1.length) * 100}%`}></i></span><b>{x.no1.length}</b><small class="det">{x.no1.join(", ")}</small></li>
@@ -49,14 +49,15 @@ const years = yearEnd.length ? `${yearEnd.at(-1).year} à ${yearEnd[0].year}` : 
         <div class="wrap">
           <h2>Saison par saison</h2>
           <p class="sub">Les dix premiers du classement mondial à la fin de chaque année.</p>
+          <p class="note">* Le classement ATP officiel n'existe que depuis le 23 août 1973 : pour les saisons précédentes, le top 10 vient d'un classement non officiel de l'époque.{yearEnd.some((y) => y.source === "api") && <> ◆ Saison ajoutée automatiquement depuis le classement ATP, en attendant qu'elle soit saisie dans Notion.</>}</p>
           <div class="scroll-x">
             <table class="ye">
               <thead><tr><th>Année</th>{Array.from({ length: 10 }, (_, i) => <th>{i + 1}</th>)}</tr></thead>
               <tbody>
                 {yearEnd.map((y) => (
                   <tr>
-                    <td class="y">{y.year}</td>
-                    {y.top.map((ids, i) => <td class={i === 0 ? "first" : ""}>{ids.map((id, k) => <>{k > 0 && <br />}<a href={url.player(P(id))}>{P(id).name}</a></>)}</td>)}
+                    <td class="y">{y.year}{y.year < 1973 && <sup title="Avant le classement ATP officiel">*</sup>}{y.source === "api" && <sup title="Ajoutée automatiquement depuis le classement ATP (BALLDONTLIE)">◆</sup>}</td>
+                    {y.top.map((slot, i) => <td class={i === 0 ? "first" : ""}>{slot.map(({ pid, name }, k) => <>{k > 0 && <br />}{pid ? <a href={url.player(P(pid))}>{P(pid).name}</a> : name}</>)}</td>)}
                   </tr>
                 ))}
               </tbody>
