@@ -65,7 +65,7 @@ const SUBNAV = [
   ["resultats", "Résultats", true],
 ].filter((x) => x[2]);
 const rk = rankByPlayer.get(p.id); // classement ATP actuel, si le joueur est dans le top 500
-const prof = profileOf(p.id); // âge, taille, poids, main… (joueurs du top 500 seulement)
+const prof = profileOf(p); // Notion (naissance, taille, main, revers, début pro) complété par BALLDONTLIE
 ---
 <Base title={p.name} nav="joueurs" description={`Palmarès de ${p.name}.`}>
   <header class="band hero" style="background:var(--nuit)">
@@ -81,7 +81,7 @@ const prof = profileOf(p.id); // âge, taille, poids, main… (joueurs du top 50
           <span>{p.retired ? "Retraité" : "En activité"}</span>
         </div>
         {prof && (
-          <dl class="profile" title={`Source : BALLDONTLIE, au ${frShortDate(ranking.date)}`}>
+          <dl class="profile">
             {prof.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
           </dl>
         )}

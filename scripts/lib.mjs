@@ -51,6 +51,7 @@ export function buildDataset({ competitions, editions, players, zones }, meta) {
         id: p.id, slug: uniqueSlug(slugify(p.name), usedP), name: p.name,
         best: p.best ?? null, retired: !!p.retired, photo: p.photo || null,
         nat: z ? { name: z.name, emoji: z.emoji || "" } : null,
+        birth: p.birth || null, height: p.height || null, hand: p.hand || null, backhand: p.backhand || null, pro: p.pro ?? null,
       };
     });
 

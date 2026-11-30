@@ -21,6 +21,8 @@ export const COLS = {
   },
   player: {
     name: "Joueurs", best: "Meilleur classement", retired: "Retraité", photo: "Photo", nationality: "Nationalité",
+    // Profil (facultatif)
+    birth: "Date de naissance", height: "Taille", hand: "Main forte", backhand: "Revers", pro: "Début en pro",
   },
   zone: { name: "Nom" },
 };

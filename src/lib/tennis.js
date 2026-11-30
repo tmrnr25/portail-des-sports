@@ -278,27 +278,49 @@ export function surfaceRecord(pid) {
   return by;
 }
 
-// ---------- Profil des joueurs classés (BALLDONTLIE) ----------
-// « Right-Handed, Two-Handed Backhand » -> « Droitier · revers à deux mains »
-function playsFr(s) {
-  if (!s) return null;
-  const out = [];
-  if (/right/i.test(s)) out.push("Droitier");
-  else if (/left/i.test(s)) out.push("Gaucher");
-  if (/two[- ]?handed backhand/i.test(s)) out.push("revers à deux mains");
-  else if (/one[- ]?handed backhand/i.test(s)) out.push("revers à une main");
-  return out.length ? out.join(" · ") : s;
+// ---------- Profil des joueurs ----------
+// Notion d'abord (date de naissance, taille, main, revers, début en pro), BALLDONTLIE pour compléter (top 500).
+const handFr = (s) => (!s ? null : /left/i.test(s) ? "Gaucher" : /right/i.test(s) ? "Droitier" : null);
+const backhandFr = (s) => (!s ? null : /two/i.test(s) || /deux/i.test(s) ? "deux mains" : /one/i.test(s) || /une/i.test(s) ? "une main" : null);
+// Taille saisie librement dans Notion : « 185 », « 1.85 », « 1,85 m »…
+function heightFr(v) {
+  if (v == null || v === "") return null;
+  const n = parseFloat(String(v).replace(",", "."));
+  if (!isFinite(n)) return String(v);
+  const m = n > 3 ? n / 100 : n;
+  return `${m.toFixed(2).replace(".", ",")} m`;
 }
-export function profileOf(pid) {
-  const r = rankByPlayer.get(pid);
-  const x = r?.profile;
-  if (!x) return null;
+// Pays de naissance : l'API donne le nom anglais (« Germany », « Hamburg, Germany ») -> nom français
+const COUNTRY_FR = (() => {
+  const m = new Map();
+  try {
+    const en = new Intl.DisplayNames(["en"], { type: "region" }), fr = new Intl.DisplayNames(["fr"], { type: "region" });
+    for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
+      const code = String.fromCharCode(a, b);
+      const n = en.of(code);
+      if (n && n !== code) m.set(n.toLowerCase(), fr.of(code));
+    }
+    for (const [k, v] of [["usa", "États-Unis"], ["united states of america", "États-Unis"], ["great britain", "Royaume-Uni"], ["russia", "Russie"], ["czech republic", "Tchéquie"], ["korea, republic of", "Corée du Sud"], ["chinese taipei", "Taïwan"]]) m.set(k, v);
+  } catch {}
+  return m;
+})();
+const countryFr = (s) => { if (!s) return null; const last = s.split(",").pop().trim(); return COUNTRY_FR.get(last.toLowerCase()) || last; };
+const ageAt = (birth, when = new Date()) => { const b = new Date(birth + "T12:00:00Z"); let a = when.getUTCFullYear() - b.getUTCFullYear(); const m = when.getUTCMonth() - b.getUTCMonth(); if (m < 0 || (m === 0 && when.getUTCDate() < b.getUTCDate())) a--; return a; };
+
+export function profileOf(p) {
+  const x = rankByPlayer.get(p.id)?.profile || {};
   const items = [];
-  if (x.age) items.push(["Âge", `${x.age} ans`]);
-  if (x.height) items.push(["Taille", `${(x.height / 100).toFixed(2).replace(".", ",")} m`]);
+  if (p.birth) items.push(["Naissance", `${frShortDate(p.birth)}${p.retired ? "" : ` (${ageAt(p.birth)} ans)`}`]);
+  else if (x.age) items.push(["Âge", `${x.age} ans`]);
+  const h = heightFr(p.height) || heightFr(x.height);
+  if (h) items.push(["Taille", h]);
   if (x.weight) items.push(["Poids", `${x.weight} kg`]);
-  if (playsFr(x.plays)) items.push(["Jeu", playsFr(x.plays)]);
-  if (x.turnedPro) items.push(["Passage pro", String(x.turnedPro)]);
-  if (x.birthPlace && x.birthPlace !== x.countryName) items.push(["Lieu de naissance", x.birthPlace]);
+  const hand = p.hand || handFr(x.plays);
+  const bh = backhandFr(p.backhand) || backhandFr(x.plays);
+  if (hand || bh) items.push(["Jeu", [hand, bh && `revers à ${bh}`].filter(Boolean).join(" · ").replace(/^r/, (c) => (hand ? c : "R"))]);
+  const pro = p.pro || x.turnedPro;
+  if (pro) items.push(["Passage pro", String(pro)]);
+  const bc = countryFr(x.birthPlace);
+  if (bc) items.push(["Pays de naissance", bc]);
   return items.length ? items : null;
 }
