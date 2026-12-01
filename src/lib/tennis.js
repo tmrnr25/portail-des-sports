@@ -378,3 +378,24 @@ export const yearEndOf = (pid) => {
   const l = yearEndByPlayer.get(pid) || [];
   return { no1: l.filter((x) => x.rank === 1).map((x) => x.year), top10: l.map((x) => x.year), best: l.length ? Math.min(...l.map((x) => x.rank)) : null };
 };
+
+// ---------- Âge des vainqueurs ----------
+// Âge le jour de la finale (date de fin de l'édition, sinon date de début), en années et jours.
+export function ageOn(birth, iso) {
+  if (!birth || !iso) return null;
+  const b = new Date(birth + "T12:00:00Z"), d = new Date(iso + "T12:00:00Z");
+  let y = d.getUTCFullYear() - b.getUTCFullYear();
+  let last = new Date(Date.UTC(b.getUTCFullYear() + y, b.getUTCMonth(), b.getUTCDate(), 12));
+  if (last > d) { y--; last = new Date(Date.UTC(b.getUTCFullYear() + y, b.getUTCMonth(), b.getUTCDate(), 12)); }
+  const days = Math.round((d - last) / 86400000);
+  return y >= 0 ? { y, d: days, total: (d - b) / 86400000 } : null;
+}
+export const winnerAge = (e, pid) => ageOn(playerById.get(pid)?.birth, e.end || e.start);
+export const ageLabel = (a, long = false) => (!a ? "" : long ? `${a.y} ans${a.d ? ` et ${a.d} jour${a.d > 1 ? "s" : ""}` : ""}` : `${a.y} ans`);
+// Tous les titres dont l'âge du vainqueur est connu
+export const titleAges = editions.flatMap((e) => e.v.map((pid) => ({ e, pid, a: winnerAge(e, pid) }))).filter((x) => x.a);
+// Plus jeune et plus âgé vainqueur d'un tournoi
+export function ageExtremes(compId) {
+  const l = titleAges.filter((x) => x.e.compId === compId).sort((a, b) => a.a.total - b.a.total);
+  return l.length ? { young: l[0], old: l.at(-1) } : null;
+}

@@ -1,6 +1,6 @@
 ---
 import Base from "../../../layouts/Base.astro";
-import { roundLabels, isOlympic, isGroupStage, heroBg, editions, editionsByComp, compById, playerById, surf, catLabel, initials, url, frDate, fsInfo } from "../../../lib/tennis.js";
+import { roundLabels, isOlympic, isGroupStage, heroBg, editions, editionsByComp, compById, playerById, surf, catLabel, initials, url, frDate, fsInfo, winnerAge, ageLabel } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return editions.map((e) => ({ params: { slug: e.slug }, props: { e } }));
 }
@@ -53,6 +53,7 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
               </div>
             ))}
             {win && FS && <p class="fs-note">{FS.text}.</p>}
+            {win && e.v.length === 1 && winnerAge(e, e.v[0]) && <p class="fs-note">Vainqueur à {ageLabel(winnerAge(e, e.v[0]), true)}.</p>}
           </div>
         ))}
       </div>

@@ -1,6 +1,6 @@
 ---
 import Base from "../../../layouts/Base.astro";
-import { roundLabels, isOlympic, heroBg, competitions, editionsByComp, streaksByComp, fsInfo, playerById, surf, initials, url, plural } from "../../../lib/tennis.js";
+import { roundLabels, isOlympic, heroBg, competitions, editionsByComp, streaksByComp, fsInfo, ageExtremes, ageLabel, playerById, surf, initials, url, plural } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return competitions.map((c) => ({ params: { slug: c.slug }, props: { c } }));
 }
@@ -20,6 +20,7 @@ const holders = Object.keys(W).filter((id) => W[id] === recordMax)
 // Plus longue série de titres consécutifs (au moins 2)
 const st = streaksByComp.get(c.id) || [];
 const bestRun = st.filter((x) => x.n === st[0]?.n);
+const ages = ageExtremes(c.id); // plus jeune et plus âgé vainqueur
 const neverWon = Object.keys(F).filter((p) => !W[p]).length;
 const first = eds.at(-1), last = eds[0];
 const mx = Math.max(1, ...top.map((p) => W[p] + (F[p] || 0)));
@@ -78,6 +79,14 @@ const search = (e) => [e.year, ...[...e.v, ...e.f, ...e.sf, ...e.qf, ...e.r16].m
             <div class="streak">
               <small>Plus longue série : {bestRun[0].n} titres d'affilée</small>
               {bestRun.map((x) => <span><a href={url.player(P(x.pid))}>{P(x.pid).name}</a> <small>{x.from.year}–{x.to.year}</small></span>)}
+            </div>
+          )}
+          {ages && ages.young !== ages.old && (
+            <div class="streak">
+              <small>Plus jeune vainqueur</small>
+              <span><a href={url.player(P(ages.young.pid))}>{P(ages.young.pid).name}</a> <small>{ageLabel(ages.young.a)} en {ages.young.e.year}</small></span>
+              <small>Plus âgé</small>
+              <span><a href={url.player(P(ages.old.pid))}>{P(ages.old.pid).name}</a> <small>{ageLabel(ages.old.a)} en {ages.old.e.year}</small></span>
             </div>
           )}
         </div>

@@ -1,6 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { players, playerById, compById, statsById, featsByPlayer, streaks, url, plural, CAT_HISTORY, rivalries } from "../../lib/tennis.js";
+import { players, playerById, compById, statsById, featsByPlayer, streaks, url, plural, CAT_HISTORY, rivalries, titleAges, ageLabel, isGC } from "../../lib/tennis.js";
 const P = (id) => playerById.get(id);
 // Exploits en Grand Chelem, du plus rare au plus courant
 const FEATS = [
@@ -15,6 +15,18 @@ const featRows = FEATS.map(([key, title, sub]) => ({
   rows: [...featsByPlayer].flatMap(([pid, fs]) => fs.filter((f) => f.key === key).map((f) => ({ p: P(pid), f }))).sort((a, b) => a.f.year - b.f.year),
 }));
 const topRiv = rivalries.filter((r) => P(r.a) && P(r.b)).slice(0, 15).map((r) => (r.w >= r.l ? r : { ...r, a: r.b, b: r.a, w: r.l, l: r.w }));
+// Plus jeunes et plus âgés vainqueurs (chaque joueur une seule fois)
+const ageList = (filter, oldest) => {
+  const l = titleAges.filter((x) => filter(x.e)).sort((a, b) => (oldest ? b.a.total - a.a.total : a.a.total - b.a.total));
+  const seen = new Set();
+  return l.filter((x) => (seen.has(x.pid) ? false : seen.add(x.pid))).slice(0, 10);
+};
+const AGES = [
+  ["Plus jeunes vainqueurs en Grand Chelem", ageList(isGC, false)],
+  ["Plus âgés vainqueurs en Grand Chelem", ageList(isGC, true)],
+  ["Plus jeunes vainqueurs d'un titre", ageList(() => true, false)],
+  ["Plus âgés vainqueurs d'un titre", ageList(() => true, true)],
+].filter(([, l]) => l.length);
 const longStreaks = streaks.filter((x) => x.n >= 4).slice(0, 25);
 // Titres par catégorie : les 10 premiers dans chacune
 const CATS = [["gc", "Grands Chelems"], ["finals", "ATP Finals"], ["m1000", "Masters 1000"], ["a500", "ATP 500"], ["a250", "ATP 250"], ["superS", "Super Series"], ["regularS", "Regular Series"], ["titles", "Tous titres"]];
@@ -73,6 +85,23 @@ const leaders = CATS.map(([k, label]) => {
       </table>
     </div>
   </section>
+
+  {AGES.length > 0 && (
+    <section class="band flush" id="ages">
+      <div class="wrap">
+        <h2>Plus jeunes et plus âgés vainqueurs</h2>
+        <p class="sub">Âge le jour de la finale. Chaque joueur n'apparaît qu'une fois, avec son titre le plus précoce ou le plus tardif.</p>
+        <div class="leaders ages">
+          {AGES.map(([title, l]) => (
+            <div>
+              <h3>{title}</h3>
+              <ol>{l.map((x) => <li><a href={url.player(P(x.pid))}>{P(x.pid).name}</a> <small class="muted">· <a href={url.edition(x.e)}>{compById.get(x.e.compId)?.name} {x.e.year}</a></small><b>{ageLabel(x.a, true)}</b></li>)}</ol>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
 
   <section class="band flush">
     <div class="wrap">

@@ -263,3 +263,5 @@ table.ye sup{margin-left:2px;color:var(--mute);font-weight:600}
 .ye-strip small{color:var(--mute);font-size:12px;font-weight:600}
 .ye-strip b{font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
 .ye-strip div:first-child{border-color:color-mix(in srgb,var(--or) 55%,var(--line));background:color-mix(in srgb,var(--or) 10%,var(--card))}
+.leaders.ages{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.leaders.ages li b{font-size:13.5px;font-weight:700;white-space:nowrap;margin-left:8px}
