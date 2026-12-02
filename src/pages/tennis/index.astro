@@ -57,7 +57,7 @@ const SUBNAV = [["palmares", "Palmarès"], ...(ranking ? [["classement", "Classe
           ))}
         </div>
         <div class="legend" style="margin-top:12px"><span><i style="background:var(--or)"></i>Grands Chelems</span><span><i style="background:light-dark(var(--nuit),#5b78c2)"></i>Autres titres</span></div>
-        <p><a href={url.players}>Tous les joueurs ›</a> · <a href={url.rankings}>Classements historiques ›</a> · <a href={url.records}>Records et exploits ›</a></p>
+        <p><a href={url.players}>Tous les joueurs ›</a> · <a href={url.rankings}>Classements historiques ›</a> · <a href={url.records}>Records et exploits ›</a> · <a href={url.coverage}>Couverture des données ›</a></p>
       </div>
     </div>
   </section>
@@ -115,7 +115,7 @@ const SUBNAV = [["palmares", "Palmarès"], ...(ranking ? [["classement", "Classe
   <section class="band flush" id="tournois">
     <div class="wrap">
       <h2>Tournois</h2>
-      <p class="sub">Classés par catégorie.</p>
+      <p class="sub">Classés par catégorie. <a href={url.coverage}>Années et tours couverts ›</a></p>
       <div class="tools">
         <input type="search" id="qt" placeholder="Chercher un tournoi ou une ville" aria-label="Chercher un tournoi ou une ville" />
         <span class="count" id="ct">{competitions.length} tournois</span>

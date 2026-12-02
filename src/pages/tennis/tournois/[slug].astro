@@ -1,6 +1,6 @@
 ---
 import Base from "../../../layouts/Base.astro";
-import { roundLabels, isOlympic, heroBg, competitions, editionsByComp, streaksByComp, fsInfo, ageExtremes, ageLabel, playerById, surf, initials, url, plural } from "../../../lib/tennis.js";
+import { roundLabels, isOlympic, heroBg, competitions, editionsByComp, streaksByComp, fsInfo, ageExtremes, ageLabel, coverage, coverageText, playerById, surf, initials, url, plural } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return competitions.map((c) => ({ params: { slug: c.slug }, props: { c } }));
 }
@@ -20,6 +20,7 @@ const holders = Object.keys(W).filter((id) => W[id] === recordMax)
 // Plus longue série de titres consécutifs (au moins 2)
 const st = streaksByComp.get(c.id) || [];
 const bestRun = st.filter((x) => x.n === st[0]?.n);
+const cov = coverage(eds); // tours renseignés
 const ages = ageExtremes(c.id); // plus jeune et plus âgé vainqueur
 const neverWon = Object.keys(F).filter((p) => !W[p]).length;
 const first = eds.at(-1), last = eds[0];
@@ -133,6 +134,7 @@ const search = (e) => [e.year, ...[...e.v, ...e.f, ...e.sf, ...e.qf, ...e.r16].m
     <div class="wrap">
       <h2>Toutes les éditions</h2>
       <p class="sub">L'année ouvre le tableau final de l'édition, chaque nom la fiche du joueur.</p>
+      {cov && <p class="cov-line">Tours renseignés : {cov.rounds.map((r, i) => <>{i > 0 && " · "}{r.label.toLowerCase()} <span class={`cov ${r.state}`}>{coverageText(r, cov)}</span></>)} · <a href={`${url.coverage}#tournois`}>Couverture des données</a></p>}
       <div class="tools">
         <input type="search" id="q" placeholder="Chercher un joueur ou une année" aria-label="Chercher un joueur ou une année" />
         <span class="count" id="count">{plural(eds.length, "édition")}</span>

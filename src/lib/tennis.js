@@ -168,6 +168,7 @@ export const url = {
   countries: "/tennis/pays/",
   rankings: "/tennis/classements/",
   yearEnd: "/tennis/fin-de-saison/",
+  coverage: "/tennis/couverture/",
   country: (c) => `/tennis/pays/${c.slug}/`,
 };
 
@@ -397,3 +398,25 @@ export function ageExtremes(compId) {
   const l = titleAges.filter((x) => x.e.compId === compId).sort((a, b) => a.a.total - b.a.total);
   return l.length ? { young: l[0], old: l.at(-1) } : null;
 }
+
+// ---------- Couverture des données ----------
+// Pour un ensemble d'éditions : années couvertes et, pour chaque tour, depuis quand il est renseigné sans trou.
+export const ROUNDS = [["v", "Vainqueur"], ["f", "Finaliste"], ["sf", "Demi-finales"], ["qf", "Quarts de finale"], ["r16", "Huitièmes de finale"]];
+export function coverage(list) {
+  const eds = list.filter((e) => e.year).slice().sort((a, b) => a.year - b.year);
+  if (!eds.length) return null;
+  const rounds = ROUNDS.map(([k, label]) => {
+    const has = (e) => (e[k] || []).length > 0;
+    const n = eds.filter(has).length;
+    // depuis quand c'est complet : on remonte depuis la plus récente tant que le tour est renseigné
+    let i = eds.length;
+    while (i > 0 && has(eds[i - 1])) i--;
+    const since = i < eds.length ? eds[i].year : null;
+    const tail = eds.length - i; // éditions renseignées d'affilée jusqu'à la plus récente
+    const state = n === 0 ? "none" : n === eds.length ? "full" : tail >= 3 ? "since" : "partial";
+    return { k, label, n, since, state, pct: n / eds.length };
+  });
+  return { from: eds[0].year, to: eds.at(-1).year, count: eds.length, rounds };
+}
+export const coverageText = (r, cov) =>
+  r.state === "full" ? `${cov.from}–${cov.to}` : r.state === "since" ? `depuis ${r.since}` : r.state === "partial" ? `partiel (${Math.round(r.pct * 100)} %)` : "non renseigné";

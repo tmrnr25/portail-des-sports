@@ -265,3 +265,17 @@ table.ye sup{margin-left:2px;color:var(--mute);font-weight:600}
 .ye-strip div:first-child{border-color:color-mix(in srgb,var(--or) 55%,var(--line));background:color-mix(in srgb,var(--or) 10%,var(--card))}
 .leaders.ages{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
 .leaders.ages li b{font-size:13.5px;font-weight:700;white-space:nowrap;margin-left:8px}
+/* Couverture des données */
+table.covt{border:0;min-width:980px;font-size:14px}
+table.covt td,table.covt th{white-space:nowrap}
+.cov{font-size:13px}
+td.cov,span.cov{border-radius:6px}
+span.cov{display:inline-block;padding:2px 8px;margin-right:6px}
+.cov.full{background:color-mix(in srgb,#2e9d5b 16%,transparent);color:light-dark(#1f6e3f,#8fe0b0)}
+.cov.since{background:color-mix(in srgb,#2e9d5b 8%,transparent);color:light-dark(#2e6e47,#b6e8c9)}
+.cov.partial{background:color-mix(in srgb,var(--or) 16%,transparent);color:light-dark(#8a6414,#f0cf80)}
+.cov.none{color:var(--mute)}
+.cov-legend{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:14px;color:var(--mute)}
+p.cov-line{font-size:13.5px;color:var(--mute);margin:-8px 0 16px;line-height:2}
+p.cov-line span.cov{margin:0 2px 0 4px}
+p.cov-line a{font-weight:600}

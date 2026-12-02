@@ -1,0 +1,73 @@
+---
+// Ce que couvrent les données : années et tours renseignés, par catégorie et par tournoi.
+import Base from "../../layouts/Base.astro";
+import { editions, competitions, editionsByComp, coverage, coverageText, ROUNDS, catLabel, url, plural, yearEnd } from "../../lib/tennis.js";
+const ORDER = ["Grand Chelem", "Masters", "JO", "Masters 1000", "ATP 500", "ATP 250", "Super Series", "Regular Series", "Masters Next Gen"];
+const cats = [...new Set(editions.map((e) => e.category).filter(Boolean))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b));
+const byCat = cats.map((cat) => ({ cat, cov: coverage(editions.filter((e) => e.category === cat)) })).filter((x) => x.cov);
+const all = coverage(editions);
+const byComp = competitions.map((c) => ({ c, cov: coverage(editionsByComp.get(c.id) || []) })).filter((x) => x.cov).sort((a, b) => (ORDER.indexOf(a.c.category) + 1 || 99) - (ORDER.indexOf(b.c.category) + 1 || 99) || a.c.name.localeCompare(b.c.name, "fr"));
+---
+<Base title="Couverture des données" nav="tennis" description="Années, catégories et tours couverts par le site, pour savoir si une case vide veut dire « pas de résultat » ou « non renseigné ».">
+  <header class="band hero noart" style="background:var(--nuit)">
+    <div class="wrap">
+      <div>
+        <div class="crumb"><a href={url.tennis}>Tennis</a> › Couverture des données</div>
+        <h1>Couverture des données</h1>
+        <p>Ce que contient le site, année par année et tour par tour. Une case vide n'indique pas forcément « aucun résultat » : elle peut aussi correspondre à un tour qui n'est pas encore renseigné.</p>
+      </div>
+    </div>
+  </header>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>En résumé</h2>
+      <div class="kpis" style="margin-bottom:16px">
+        <div class="kpi"><b>{all.from}–{all.to}</b><span>années couvertes</span></div>
+        <div class="kpi"><b>{plural(competitions.length, "tournoi")}</b><span>dans {plural(byCat.length, "catégorie")}</span></div>
+        <div class="kpi"><b>{all.count.toLocaleString("fr-FR")}</b><span>éditions</span></div>
+        {yearEnd.length > 0 && <div class="kpi"><b>{yearEnd.at(-1).year}–{yearEnd[0].year}</b><span>top 10 de fin de saison</span></div>}
+      </div>
+      <ul class="cov-legend">
+        <li><span class="cov full">1968–2026</span> renseigné pour toutes les éditions</li>
+        <li><span class="cov since">depuis 1990</span> renseigné sans interruption depuis cette année (parfois aussi pour quelques éditions plus anciennes)</li>
+        <li><span class="cov partial">partiel (40 %)</span> renseigné pour une partie des éditions seulement</li>
+        <li><span class="cov none">non renseigné</span> jamais renseigné : les cases vides ne veulent rien dire</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band flush" id="categories">
+    <div class="wrap">
+      <h2>Par catégorie</h2>
+      <p class="sub">Catégorie de chaque édition, l'année où elle s'est jouée. Le survol d'une case donne le nombre d'éditions renseignées.</p>
+      <div class="scroll-x">
+        <table class="covt">
+          <thead><tr><th>Catégorie</th><th>Années</th><th class="num">Éditions</th>{ROUNDS.map(([, l]) => <th>{l}</th>)}</tr></thead>
+          <tbody>{byCat.map(({ cat, cov }) => <tr><td><b>{catLabel(cat)}</b></td><td>{cov.from}–{cov.to}</td><td class="num">{cov.count}</td>{cov.rounds.map((r) => <td class={`cov ${r.state}`} title={`${r.n} édition${r.n > 1 ? "s" : ""} sur ${cov.count}`}>{coverageText(r, cov)}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="band flush" id="tournois">
+    <div class="wrap">
+      <h2>Par tournoi</h2>
+      <p class="sub">Les éditions présentes et les tours renseignés pour chaque tournoi.</p>
+      <div class="tools"><input type="search" id="q" placeholder="Chercher un tournoi" aria-label="Chercher un tournoi" /></div>
+      <div class="scroll-x">
+        <table class="covt" id="covc">
+          <thead><tr><th>Tournoi</th><th>Années</th><th class="num">Éditions</th>{ROUNDS.map(([, l]) => <th>{l}</th>)}</tr></thead>
+          <tbody>{byComp.map(({ c, cov }) => <tr data-s={c.name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")}><td><a href={url.comp(c)}>{c.name}</a> <small class="muted">{catLabel(c.category)}</small></td><td>{cov.from}–{cov.to}</td><td class="num">{cov.count}</td>{cov.rounds.map((r) => <td class={`cov ${r.state}`} title={`${r.n} édition${r.n > 1 ? "s" : ""} sur ${cov.count}`}>{coverageText(r, cov)}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  <script is:inline>
+    {
+      const q = document.getElementById("q"), rows = [...document.querySelectorAll("#covc tbody tr")];
+      const n = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      q.addEventListener("input", () => { const v = n(q.value.trim()); rows.forEach((r) => (r.hidden = v && !r.dataset.s.includes(v))); });
+    }
+  </script>
+</Base>

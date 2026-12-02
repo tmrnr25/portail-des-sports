@@ -122,7 +122,7 @@ const prof = profileOf(p); // BALLDONTLIE d'abord, complété par Notion (naissa
     <section class="band flush" id="grands-chelems">
       <div class="wrap">
         <h2>Grands Chelems, année par année</h2>
-        <p class="sub">Le tour atteint, à partir des quarts (des huitièmes quand ils sont renseignés). Chaque case ouvre l'édition.</p>
+        <p class="sub">Le tour atteint, à partir des quarts (des huitièmes quand ils sont renseignés). Chaque case ouvre l'édition. Une case vide veut dire qu'il n'a pas atteint ces tours, n'a pas joué, ou que le tour n'est pas renseigné : <a href={url.coverage}>voir les tours renseignés</a>.</p>
         <div class="legend"><span><i style="background:var(--or)"></i>Titre</span><span><i style="background:var(--argent)"></i>Finale</span><span><i style="background:var(--bronze)"></i>Demi-finale</span><span><i style="background:var(--qf)"></i>Quart de finale</span>{gsRes.some((x) => x.r === "R16") && <span><i style="background:var(--r16)"></i>Huitième de finale</span>}</div>
         <div class="gs">
           <table>
@@ -203,7 +203,7 @@ const prof = profileOf(p); // BALLDONTLIE d'abord, complété par Notion (naissa
   <section class="band flush" id="resultats">
     <div class="wrap">
       <h2>Tous ses résultats</h2>
-      <p class="sub">Chaque tournoi où il figure au tableau final renseigné dans la base{res.some((x) => x.r === "R16") ? " (à partir des huitièmes quand ils sont renseignés)" : ""}.</p>
+      <p class="sub">Chaque tournoi où il a atteint au moins les quarts de finale{res.some((x) => x.r === "R16") ? " (les huitièmes quand ils sont renseignés)" : ""}. Selon les tournois et les années, certains tours ne sont pas renseignés : <a href={url.coverage}>voir la couverture des données</a>.</p>
       {res.length === 0 ? <p class="muted">Aucun résultat relié dans la base.</p> : (
         <>
           <div class="tools">
