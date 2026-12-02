@@ -332,8 +332,6 @@ export function profileOf(p) {
   if (hand || bh) items.push(["Jeu", hand ? [hand, bh && `revers à ${bh}`].filter(Boolean).join(" · ") : `Revers à ${bh}`]);
   const pro = x.turnedPro || p.pro;
   if (pro) items.push(["Passage pro", String(pro)]);
-  const bc = countryFr(x.birthPlace);
-  if (bc) items.push(["Pays de naissance", bc]);
   return items.length ? items : null;
 }
 
