@@ -1,6 +1,6 @@
 ---
 import Base from "../../../layouts/Base.astro";
-import { countries, statsById, editions, slams, isGC, compById, playerById, rankByPlayer, ranking, frShortDate, url, plural } from "../../../lib/tennis.js";
+import { countries, statsById, editions, slams, isGC, compById, playerById, rankByPlayer, ranking, frShortDate, url, plural, yearEnd, yearEndOf } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return countries.map((c) => ({ params: { slug: c.slug }, props: { c } }));
 }
@@ -19,6 +19,13 @@ const kpis = [
   [T.regularS, "Regular Series", ""],
   [T.other, T.other > 1 ? "autres titres" : "autre titre", ""],
 ].filter(([n], i) => i < 2 || n > 0);
+// Top 10 de fin de saison
+if (c.yeNo1.length) kpis.splice(2, 0, [c.yeNo1.length, c.yeNo1.length > 1 ? "saisons terminées n° 1 mondial" : "saison terminée n° 1 mondial", "gold"]);
+if (c.yePlayers) kpis.push([c.yePlayers, c.yePlayers > 1 ? "joueurs dans un top 10 de fin de saison" : "joueur dans un top 10 de fin de saison", ""]);
+const yeRows = c.players.map((p) => ({ p, ye: yearEndOf(p.id) })).filter((x) => x.ye.top10.length)
+  .sort((a, b) => b.ye.no1.length - a.ye.no1.length || b.ye.top10.length - a.ye.top10.length || a.ye.best - b.ye.best || a.ye.top10[0] - b.ye.top10[0]);
+const yeYears = yearEnd.slice().sort((a, b) => a.year - b.year).map((y) => ({ year: y.year, ...(() => { const r = c.ye.find((z) => z.year === y.year); return { n: r?.slots.length || 0, no1: r?.slots.some((s) => s.rank === 1) }; })() }));
+const yeMax = Math.max(1, ...yeYears.map((y) => y.n));
 
 // Grand Chelem : titres par tournoi, et vainqueurs
 const gcWins = editions.filter((e) => isGC(e) && e.v.some((id) => ids.has(id)));
@@ -78,6 +85,32 @@ const rank = countries.indexOf(c) + 1;
             <thead><tr><th>Tournoi</th><th class="num">Titres</th><th>Dernier titre</th></tr></thead>
             <tbody>{bySlam.map(({ s, n, last }) => <tr><td><a href={url.comp(s)}>{s.name}</a></td><td class="num"><b>{n}</b></td><td><a href={url.edition(last)}>{last.year}</a> · {last.v.map((id) => playerById.get(id)?.name).join(", ")}</td></tr>)}</tbody>
           </table>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {yeRows.length > 0 && (
+    <section class="band flush" id="top10">
+      <div class="wrap cols wide">
+        <div>
+          <h2>Dans le top 10 de fin de saison</h2>
+          <p class="sub">{plural(yeRows.length, "joueur", "joueurs")} ont terminé au moins une saison dans les dix premiers mondiaux.</p>
+          <ol class="lb">
+            {yeRows.map(({ p, ye }, i) => (
+              <li><span class="rk">{i + 1}</span><span class="nm"><a href={url.player(p)}>{p.name}</a></span><span class="bar"><i style={`width:${(ye.top10.length / yeRows[0].ye.top10.length) * 100}%${ye.no1.length ? "" : ";background:light-dark(var(--nuit),#5b78c2)"}`}></i></span><b>{ye.top10.length}</b><small class="det">{ye.no1.length ? `${ye.no1.length} fois n° 1` : `meilleur : n° ${ye.best}`}</small></li>
+            ))}
+          </ol>
+          <div class="legend" style="margin-top:10px"><span><i style="background:var(--or)"></i>A fini au moins une saison n° 1</span><span><i style="background:light-dark(var(--nuit),#5b78c2)"></i>Saisons dans le top 10</span></div>
+        </div>
+        <div>
+          <h2>Saison par saison</h2>
+          <p class="sub">Nombre de ses joueurs dans le top 10 de fin d'année. En or, les saisons terminées par un n° 1 de ce pays.</p>
+          <div class="yrs">
+            {yeYears.map((y) => <div title={`${y.year} : ${plural(y.n, "joueur", "joueurs")} dans le top 10${y.no1 ? " dont le n° 1" : ""}`}><span>{y.n || ""}</span><i class={y.no1 ? "g" : ""} style={`height:${(y.n / yeMax) * 85}%`}></i></div>)}
+          </div>
+          <div class="yl">{yeYears.map((y) => <span>{y.year % 10 === 0 || y === yeYears[0] || y === yeYears.at(-1) ? String(y.year).slice(2) : ""}</span>)}</div>
+          <p><a href={url.yearEnd}>Tout le top 10 de fin de saison ›</a></p>
         </div>
       </div>
     </section>

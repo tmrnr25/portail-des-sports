@@ -18,7 +18,7 @@ import { countries, url, plural } from "../../../lib/tennis.js";
         <input type="search" id="q" placeholder="Chercher un pays" aria-label="Chercher un pays" />
       </div>
       <table class="stack" id="pays">
-        <thead><tr><th>Pays</th><th class="num">Grands Chelems</th><th class="num">Titres</th><th class="num">Vainqueurs en GC</th><th class="num">Joueurs</th><th class="num">Classés aujourd'hui</th><th>Meilleur classé</th></tr></thead>
+        <thead><tr><th>Pays</th><th class="num">Grands Chelems</th><th class="num">Titres</th><th class="num">Vainqueurs en GC</th><th class="num">N° 1 fin d'année</th><th class="num">Joueurs top 10</th><th class="num">Joueurs</th><th class="num">Classés aujourd'hui</th><th>Meilleur classé</th></tr></thead>
         <tbody>
           {countries.map((c) => (
             <tr data-s={c.name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")}>
@@ -26,6 +26,8 @@ import { countries, url, plural } from "../../../lib/tennis.js";
               <td class="num">{c.tot.gc || ""}</td>
               <td class="num">{c.tot.titles || ""}</td>
               <td class="num">{c.gcWinners || ""}</td>
+              <td class="num">{c.yeNo1.length || ""}</td>
+              <td class="num">{c.yePlayers || ""}</td>
               <td class="num">{c.players.length}</td>
               <td class="num">{c.ranked.length || ""}</td>
               <td>{c.ranked[0] ? <>{c.ranked[0].name} <small class="muted">n° {c.ranked[0].rank}</small></> : ""}</td>

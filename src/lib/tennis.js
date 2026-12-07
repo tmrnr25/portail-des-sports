@@ -420,3 +420,13 @@ export function coverage(list) {
 }
 export const coverageText = (r, cov) =>
   r.state === "full" ? `${cov.from}–${cov.to}` : r.state === "since" ? `depuis ${r.since}` : r.state === "partial" ? `partiel (${Math.round(r.pct * 100)} %)` : "non renseigné";
+
+// ---------- Pays et top 10 de fin de saison ----------
+// (calculé ici, après le top 10 de fin de saison, défini plus haut dans ce fichier)
+for (const c of countries) {
+  const ids = new Set(c.players.map((p) => p.id));
+  c.ye = yearEnd.map((y) => ({ year: y.year, slots: y.top.flatMap((slot, i) => slot.filter((x) => x.pid && ids.has(x.pid)).map((x) => ({ pid: x.pid, rank: i + 1 }))) }));
+  c.yeNo1 = c.ye.filter((y) => y.slots.some((s) => s.rank === 1)).map((y) => y.year).sort((a, b) => a - b);
+  c.yeSeasons = c.ye.reduce((n, y) => n + y.slots.length, 0); // places occupées dans les top 10
+  c.yePlayers = c.players.filter((p) => yearEndByPlayer.has(p.id)).length;
+}
