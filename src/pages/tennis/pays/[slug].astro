@@ -96,11 +96,12 @@ const rank = countries.indexOf(c) + 1;
         <div>
           <h2>Dans le top 10 de fin de saison</h2>
           <p class="sub">{plural(yeRows.length, "joueur", "joueurs")} ont terminé au moins une saison dans les dix premiers mondiaux.</p>
-          <ol class="lb">
+          <ol class="lb" id="ye-list">
             {yeRows.map(({ p, ye }, i) => (
-              <li><span class="rk">{i + 1}</span><span class="nm"><a href={url.player(p)}>{p.name}</a></span><span class="bar"><i style={`width:${(ye.top10.length / yeRows[0].ye.top10.length) * 100}%${ye.no1.length ? "" : ";background:light-dark(var(--nuit),#5b78c2)"}`}></i></span><b>{ye.top10.length}</b><small class="det">{ye.no1.length ? `${ye.no1.length} fois n° 1` : `meilleur : n° ${ye.best}`}</small></li>
+              <li hidden={i >= 10}><span class="rk">{i + 1}</span><span class="nm"><a href={url.player(p)}>{p.name}</a></span><span class="bar"><i style={`width:${(ye.top10.length / yeRows[0].ye.top10.length) * 100}%${ye.no1.length ? "" : ";background:light-dark(var(--nuit),#5b78c2)"}`}></i></span><b>{ye.top10.length}</b><small class="det">{ye.no1.length ? `${ye.no1.length} fois n° 1` : `meilleur : n° ${ye.best}`}</small></li>
             ))}
           </ol>
+          {yeRows.length > 10 && <button class="more" id="ye-more" type="button" data-n={yeRows.length - 10}>Voir plus ({yeRows.length - 10} autres joueurs)</button>}
           <div class="legend" style="margin-top:10px"><span><i style="background:var(--or)"></i>A fini au moins une saison n° 1</span><span><i style="background:light-dark(var(--nuit),#5b78c2)"></i>Saisons dans le top 10</span></div>
         </div>
         <div>
@@ -152,4 +153,16 @@ const rank = countries.indexOf(c) + 1;
       </table>
     </div>
   </section>
+  <script is:inline>
+    {
+      // « Voir plus » du top 10 de fin de saison
+      const more = document.getElementById("ye-more");
+      if (more) more.addEventListener("click", () => {
+        const extra = [...document.querySelectorAll("#ye-list li")].slice(10);
+        const open = extra.some((li) => li.hidden);
+        extra.forEach((li) => (li.hidden = !open));
+        more.textContent = open ? "Voir moins" : `Voir plus (${more.dataset.n} autres joueurs)`;
+      });
+    }
+  </script>
 </Base>
