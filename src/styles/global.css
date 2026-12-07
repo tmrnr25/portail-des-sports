@@ -279,3 +279,9 @@ span.cov{display:inline-block;padding:2px 8px;margin-right:6px}
 p.cov-line{font-size:13.5px;color:var(--mute);margin:-8px 0 16px;line-height:2}
 p.cov-line span.cov{margin:0 2px 0 4px}
 p.cov-line a{font-weight:600}
+/* Grille Masters : années où le tournoi n'était pas un Masters */
+.gs td.na,.legend i.na{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--line) 4px 6px);box-shadow:none}
+.legend i.na{display:inline-block}
+.gs th.tot{padding-left:10px}
+.gs td.tot{background:none;font:800 15px "Barlow Condensed",sans-serif;color:var(--ink);padding-left:10px;width:auto}
+.gs th.slam{vertical-align:middle}

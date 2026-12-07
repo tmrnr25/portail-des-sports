@@ -1,7 +1,7 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import SubNav from "../../../components/SubNav.astro";
-import { players, statsById, compById, playerById, slams, surf, catLabel, isGC, initials, url, ROLES, plural, featsByPlayer, streaksByPlayer, catHistoryText, surfaceRecord, h2hByPlayer, SURFACES, fsInfo, rankByPlayer, ranking, frShortDate, profileOf, countryOf, yearEndOf } from "../../../lib/tennis.js";
+import { players, statsById, compById, playerById, slams, surf, catLabel, isGC, initials, url, ROLES, plural, featsByPlayer, streaksByPlayer, catHistoryText, surfaceRecord, h2hByPlayer, SURFACES, fsInfo, rankByPlayer, ranking, frShortDate, profileOf, countryOf, yearEndOf, editionsByComp } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return players.map((p) => ({ params: { slug: p.slug }, props: { p } }));
 }
@@ -16,6 +16,18 @@ const years = [];
 if (gsYears.length) for (let y = Math.min(...gsYears); y <= Math.max(...gsYears); y++) years.push(y);
 const gsCell = (c, y) => gsRes.find((x) => x.e.compId === c.id && x.e.year === y);
 const AB = { V: "V", F: "F", SF: "½", QF: "¼", R16: "⅛" };
+// Masters 1000 (et Super Series, leur équivalent avant 1990), année par année
+const MCATS = ["Masters 1000", "Super Series"];
+const isM = (e) => MCATS.includes(e.category);
+const mRes = res.filter((x) => isM(x.e));
+const mYears = [];
+if (mRes.length) { const ys = mRes.map((x) => x.e.year); for (let y = Math.min(...ys); y <= Math.max(...ys); y++) mYears.push(y); }
+// Les tournois qui ont été un Masters / Super Series pendant ces années, dans l'ordre du calendrier
+const mComps = mYears.length ? [...editionsByComp].map(([cid, eds]) => ({ c: compById.get(cid), eds: eds.filter((e) => isM(e) && e.year >= mYears[0] && e.year <= mYears.at(-1)) }))
+  .filter((x) => x.c && x.eds.length)
+  .map((x) => ({ ...x, md: Math.min(...x.eds.map((e) => (e.start ? +e.start.slice(5, 7) * 100 + +e.start.slice(8, 10) : 1300))), byYear: new Map(x.eds.map((e) => [e.year, e])), titles: mRes.filter((r) => r.r === "V" && r.e.compId === x.c.id).length }))
+  .sort((a, b) => a.md - b.md || a.c.name.localeCompare(b.c.name, "fr")) : [];
+const mCell = (cid, y) => mRes.find((x) => x.e.compId === cid && x.e.year === y);
 // Bilan par surface : titres, finales jouées (et bilan), demi-finales atteintes
 const sr = surfaceRecord(p.id);
 const SORD = Object.keys(SURFACES);
@@ -66,6 +78,7 @@ const SUBNAV = [
   ["chiffres", "Chiffres", true],
   ["exploits", "Exploits", feats.length > 0 || myStreaks.length > 0 || yeFeats.length > 0],
   ["grands-chelems", "Grands Chelems", years.length > 0],
+  ["masters", "Masters 1000", mComps.length > 0],
   ["surfaces", "Surfaces et saisons", surfRows.length > 0 || V.length > 0],
   ["face-a-face", "Face-à-face", h2h.length > 0],
   ["resultats", "Résultats", true],
@@ -132,6 +145,30 @@ const prof = profileOf(p); // BALLDONTLIE d'abord, complété par Notion (naissa
                 <tr>
                   <th class="slam"><a href={url.comp(c)}>{c.name}</a></th>
                   {years.map((y) => { const x = gsCell(c, y); return x ? <td class={x.r}><a href={url.edition(x.e)} title={`${c.name} ${y} : ${ROLES[x.r]}`}>{AB[x.r]}</a></td> : <td></td>; })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {mComps.length > 0 && (
+    <section class="band flush" id="masters">
+      <div class="wrap">
+        <h2>Masters 1000, année par année</h2>
+        <p class="sub">Le tour atteint dans chaque Masters 1000, et dans les Super Series qui les précédaient avant 1990. Une case hachurée : le tournoi n'était pas de cette catégorie cette année-là, ou ne s'est pas joué. Une case vide : il n'a pas atteint les tours renseignés, n'a pas joué, ou le tour n'est pas renseigné (<a href={url.coverage}>voir les tours renseignés</a>).</p>
+        <div class="legend"><span><i style="background:var(--or)"></i>Titre</span><span><i style="background:var(--argent)"></i>Finale</span><span><i style="background:var(--bronze)"></i>Demi-finale</span><span><i style="background:var(--qf)"></i>Quart de finale</span>{mRes.some((x) => x.r === "R16") && <span><i style="background:var(--r16)"></i>Huitième de finale</span>}<span><i class="na"></i>Pas un Masters cette année-là</span></div>
+        <div class="gs">
+          <table>
+            <thead><tr><th></th>{mYears.map((y) => <th>{String(y).slice(2)}</th>)}<th class="tot">Titres</th></tr></thead>
+            <tbody>
+              {mComps.map(({ c, byYear, titles }) => (
+                <tr>
+                  <th class="slam"><a href={url.comp(c)}>{c.name}</a></th>
+                  {mYears.map((y) => { const e = byYear.get(y); if (!e) return <td class="na"></td>; const x = mCell(c.id, y); return x ? <td class={x.r}><a href={url.edition(x.e)} title={`${c.name} ${y} (${x.e.category}) : ${ROLES[x.r]}`}>{AB[x.r]}</a></td> : <td></td>; })}
+                  <td class="tot">{titles || ""}</td>
                 </tr>
               ))}
             </tbody>
