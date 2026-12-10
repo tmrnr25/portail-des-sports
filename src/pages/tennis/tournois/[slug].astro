@@ -48,14 +48,19 @@ eds.slice().reverse().forEach((e) => {
 const surfHistory = surfRuns.length > 1 ? surfRuns.slice().reverse().map((r, i) => (i === 0 ? `Depuis ${r.from} : ${surf(r.s).label}` : r.from === r.to ? `${r.from} : ${surf(r.s).label}` : `${r.from}-${r.to} : ${surf(r.s).label}`)) : [];
 const surfChanged = surfRuns.length > 1;
 const search = (e) => [e.year, ...[...e.v, ...e.f, ...e.sf, ...e.qf, ...e.r16].map((id) => P(id).name)].join(" | ").toLowerCase();
-// Fiche identité : court central et capacité (« 15000 », « 15 225 », « 15 000 places »…)
-const capa = (() => {
-  if (!c.capacity) return null;
-  const s = String(c.capacity).trim();
-  if (/^[\d\s.\u202f\u00a0]+$/.test(s)) { const n = parseInt(s.replace(/[^\d]/g, ""), 10); return n ? `${n.toLocaleString("fr-FR")} places` : s; }
+// Fiche identité : court central et capacité. Plusieurs courts (ex. Montréal / Toronto) :
+// une ligne par court dans Notion, et les capacités dans le même ordre.
+const capaFmt = (v) => {
+  const s = String(v || "").trim();
+  if (!s) return null;
+  if (/^[\d .\u202f\u00a0]+$/.test(s)) { const n = parseInt(s.replace(/[^\d]/g, ""), 10); return n ? `${n.toLocaleString("fr-FR")} places` : s; }
   return s;
-})();
-const ident = [c.court && ["Court central", c.court], capa && ["Capacité", capa]].filter(Boolean);
+};
+const lines = (v) => String(v || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
+const courts = lines(c.court), caps = lines(c.capacity).map(capaFmt);
+const ident = courts.length > 1 || caps.length > 1
+  ? [[courts.length > 1 ? "Courts centraux" : "Court central", Array.from({ length: Math.max(courts.length, caps.length) }, (_, i) => [courts[i], caps[i]].filter(Boolean).join(" · "))]]
+  : [courts[0] && ["Court central", [courts[0]]], caps[0] && ["Capacité", [caps[0]]]].filter(Boolean);
 ---
 <Base title={c.name} nav="tournois" description={`Palmarès et éditions de ${c.name}.`}>
   <header class="band hero" style={heroBg(c, S)}>
@@ -74,7 +79,7 @@ const ident = [c.court && ["Court central", c.court], capa && ["Capacité", capa
         </div>
         {cityLines.length > 1 && <p style="font-size:14px">Lieu : {cityLines.slice(1).join(" · ")}</p>}
         {surfHistory.length > 0 && <p style="font-size:14px">Surface : {surfHistory.join(" · ")}</p>}
-        {ident.length > 0 && <dl class="profile">{ident.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+        {ident.length > 0 && <dl class="profile">{ident.map(([k, v]) => <div><dt>{k}</dt><dd>{v.map((l, i) => <>{i > 0 && <br />}{l}</>)}</dd></div>)}</dl>}
       </div>
       {best && (
         <div class="record">
