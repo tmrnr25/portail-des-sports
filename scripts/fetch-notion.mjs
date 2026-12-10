@@ -97,6 +97,7 @@ const zones = rawZ.map((pg) => ({ id: pg.id, name: txt(prop(pg, COLS.zone.name))
       surface: sl(prop(pg, c.comp.surface)), city: txt(prop(pg, c.comp.city)),
       created: nm(prop(pg, c.comp.created)), disappeared: nm(prop(pg, c.comp.disappeared)),
       logo: fl(prop(pg, c.comp.logo)), zone: rl(prop(pg, c.comp.zone)),
+      court: txt(prop(pg, c.comp.court)) || null, capacity: txt(prop(pg, c.comp.capacity)) || null,
     })),
     editions: rawE.map((pg) => {
       const d = dt(prop(pg, c.edition.date));

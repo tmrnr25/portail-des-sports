@@ -13,6 +13,7 @@ export const COLS = {
   comp: {
     name: "Nom", category: "Catégorie actuelle", surface: "Surface actuelle",
     city: "Ville", created: "Création", disappeared: "Disparition", logo: "Logo", zone: "Zone Géographique",
+    court: "Court Central", capacity: "Capacité", // fiche identité (facultatif)
   },
   edition: {
     name: "Tournoi", date: "Date", surface: "Surface", category: "Catégorie", comp: "Compétitions Tennis",

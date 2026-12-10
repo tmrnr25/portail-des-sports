@@ -88,6 +88,7 @@ export function buildDataset({ competitions, editions, players, zones }, meta) {
         category: c.category || null, surface: c.surface || null,
         city: c.city || "", created: c.created ?? null, disappeared: c.disappeared ?? null,
         logo: c.logo || null, zone: z ? { name: z.name, emoji: z.emoji || "" } : null,
+        court: c.court || null, capacity: c.capacity || null,
       };
     });
   const compSlug = new Map(C.map((c) => [c.id, c.slug]));
