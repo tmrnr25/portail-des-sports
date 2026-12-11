@@ -47,8 +47,14 @@ for (let year = 1950; year <= thisYear; year++) {
     const CL = c.MRData?.StandingsTable?.StandingsLists?.[0];
     constructors = (CL?.ConstructorStandings || []).slice(0, 10).map((s) => ({ pos: +s.position || null, points: +s.points, wins: +s.wins, name: s.Constructor.name, nationality: s.Constructor.nationality || null }));
   }
-  // Saison terminée : une année passée (la saison en cours est relue à chaque passage)
-  data.seasons[year] = { year, round: +L.round || null, final: year < thisYear, drivers, constructors };
+  // Saison terminée : une année passée, ou l'année en cours une fois la dernière course du calendrier courue
+  let final = year < thisYear, rounds = null;
+  if (!final) {
+    const cal = await get(`${API}/${year}.json?limit=40`);
+    rounds = (cal.MRData?.RaceTable?.Races || []).length || null;
+    final = !!rounds && +L.round >= rounds;
+  }
+  data.seasons[year] = { year, round: +L.round || null, rounds, final, drivers, constructors };
   console.log(`${year} : champion ${drivers[0]?.name || "?"}${constructors[0] ? `, constructeurs ${constructors[0].name}` : ""}`);
 }
 
