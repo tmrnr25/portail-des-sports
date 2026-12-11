@@ -19,7 +19,9 @@ function matcher(list) {
     const n = norm(name);
     if (exact.has(n)) return exact.get(n);
     if (loose) { // constructeurs : « Red Bull » ↔ « Red Bull Racing »
-      const c = list.filter((e) => { const m = norm(e.name); return m.startsWith(n + " ") || n.startsWith(m + " "); });
+      // un nom contient l'autre, mot pour mot (« Ferrari » ↔ « Scuderia Ferrari »)
+      const has = (a, b) => ` ${a} `.includes(` ${b} `);
+      const c = list.filter((e) => { const m = norm(e.name); return has(m, n) || has(n, m); });
       return c.length === 1 ? c[0] : null;
     }
     const w = n.split(" ");
