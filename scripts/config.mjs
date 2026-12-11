@@ -25,6 +25,8 @@ export const COLS = {
     name: "Joueurs", best: "Meilleur classement", retired: "Retraité", photo: "Photo", nationality: "Nationalité",
     // Profil (facultatif)
     birth: "Date de naissance", height: "Taille", hand: "Main forte", backhand: "Revers", pro: "Début en pro", retiredYear: "Fin de carrière",
+    // Chiffres de carrière (facultatif)
+    wins: "Victoires", losses: "Défaites", weeksNo1: "Semaines n°1", weeksTop10: "Semaines Top 10", prize: "Prize money",
   },
   zone: { name: "Nom" },
   yearEnd: { year: "Année", ranks: ["Premier", "Deuxième", "Troisième", "Quatrième", "Cinquième", "Sixième", "Septième", "Huitième", "Neuvième", "Dixième"] },

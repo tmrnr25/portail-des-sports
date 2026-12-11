@@ -85,6 +85,19 @@ const SUBNAV = [
 ].filter((x) => x[2]);
 const rk = rankByPlayer.get(p.id); // classement ATP actuel, si le joueur est dans le top 500
 const prof = profileOf(p); // BALLDONTLIE d'abord, complété par Notion (naissance, revers…)
+// Chiffres de carrière (matchs, semaines au classement, gains)
+const nf = (n) => Number(n).toLocaleString("fr-FR");
+const matches = (p.wins ?? 0) + (p.losses ?? 0);
+const prizeM = (p.prize || 0) / 1e6;
+const prizeFr = prizeM >= 1 ? prizeM.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " M$" : nf(Math.round(p.prize || 0)) + " $";
+const winPctFr = String(Math.round(((p.wins || 0) * 1000) / (matches || 1)) / 10).replace(".", ",") + " %";
+const career = [
+  p.wins != null && p.losses != null && matches > 0 && [`${nf(p.wins)}–${nf(p.losses)}`, "bilan en matchs", ""],
+  matches > 0 && p.wins != null && p.losses != null && [winPctFr, "de victoires", ""],
+  p.weeksNo1 > 0 && [nf(p.weeksNo1), p.weeksNo1 > 1 ? "semaines n° 1 mondial" : "semaine n° 1 mondial", "gold"],
+  p.weeksTop10 > 0 && [nf(p.weeksTop10), p.weeksTop10 > 1 ? "semaines dans le top 10" : "semaine dans le top 10", ""],
+  p.prize > 0 && [prizeFr, "de gains en carrière (dollars)", ""],
+].filter(Boolean);
 ---
 <Base title={p.name} nav="joueurs" description={`Palmarès de ${p.name}.`}>
   <header class="band hero" style="background:var(--nuit)">
@@ -114,6 +127,7 @@ const prof = profileOf(p); // BALLDONTLIE d'abord, complété par Notion (naissa
     <div class="wrap kpis">
       {kpis.map(([n, l, cl, tip]) => <div class={`kpi ${cl}`} title={tip}><b>{n}</b><span>{l}</span></div>)}
     </div>
+    {career.length > 0 && <div class="wrap kpis career">{career.map(([n, l, cl]) => <div class={`kpi ${cl}`}><b>{n}</b><span>{l}</span></div>)}</div>}
     <p class="wrap kpi-note">Titres comptés selon la catégorie de l'édition l'année où elle s'est jouée. Les noms Masters 1000, ATP 500 et ATP 250 datent de 2009 et sont utilisés pour toutes les années : <a href={`${url.records}#categories`}>voir les anciens noms</a>.</p>
   </section>
 
