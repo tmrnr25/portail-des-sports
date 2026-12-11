@@ -333,6 +333,7 @@ export function profileOf(p) {
   if (hand || bh) items.push(["Jeu", hand ? [hand, bh && `revers à ${bh}`].filter(Boolean).join(" · ") : `Revers à ${bh}`]);
   const pro = x.turnedPro || p.pro;
   if (pro) items.push(["Passage pro", String(pro)]);
+  if (p.retiredYear) items.push(["Retraite", `${p.retiredYear}${pro && p.retiredYear >= pro ? ` (${p.retiredYear - pro} ans de carrière)` : ""}`]);
   return items.length ? items : null;
 }
 

@@ -97,7 +97,7 @@ const prof = profileOf(p); // BALLDONTLIE d'abord, complété par Notion (naissa
           {rk && <span class="rank-tag" title={`Classement ATP du ${frShortDate(ranking.date)}`}>Classement ATP : <b>n° {rk.rank}</b> · {rk.points.toLocaleString("fr-FR")} pts{rk.movement ? <small class={rk.movement > 0 ? "up" : "down"}> {rk.movement > 0 ? "▲" : "▼"}{Math.abs(rk.movement)}</small> : null}</span>}
           {p.nat && (countryOf(p) ? <a href={url.country(countryOf(p))}>{p.nat.emoji} {p.nat.name}</a> : <span>{p.nat.emoji} {p.nat.name}</span>)}
           {p.best && <span>Meilleur classement : n° {p.best}</span>}
-          <span>{p.retired ? "Retraité" : "En activité"}</span>
+          <span>{p.retired ? (p.retiredYear ? `Retraité en ${p.retiredYear}` : "Retraité") : "En activité"}</span>
         </div>
         {prof && (
           <dl class="profile">

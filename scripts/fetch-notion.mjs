@@ -114,7 +114,7 @@ const zones = rawZ.map((pg) => ({ id: pg.id, name: txt(prop(pg, COLS.zone.name))
       retired: !!sl(prop(pg, c.player.retired)), photo: fl(prop(pg, c.player.photo)),
       nationality: rl(prop(pg, c.player.nationality)),
       birth: dt(prop(pg, c.player.birth)).start, height: txt(prop(pg, c.player.height)) || null,
-      hand: sl(prop(pg, c.player.hand)), backhand: sl(prop(pg, c.player.backhand)), pro: nm(prop(pg, c.player.pro)),
+      hand: sl(prop(pg, c.player.hand)), backhand: sl(prop(pg, c.player.backhand)), pro: nm(prop(pg, c.player.pro)), retiredYear: nm(prop(pg, c.player.retiredYear)),
     })).filter((p) => p.name),
     zones,
   }, { source: "notion" });
