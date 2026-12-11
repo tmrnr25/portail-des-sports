@@ -1,7 +1,7 @@
 ---
 // Classements historiques tous tournois confondus, calculés à partir des éditions de la base.
 import Base from "../../layouts/Base.astro";
-import { players, resultsByPlayer, surfaceOf, surf, SURFACES, url, plural, yearEndOf, yearEnd } from "../../lib/tennis.js";
+import { frShortDate, players, resultsByPlayer, surfaceOf, surf, SURFACES, url, plural, yearEndOf, yearEnd } from "../../lib/tennis.js";
 
 const TOP = 25;
 const per = players.map((p) => {
@@ -33,13 +33,15 @@ const per = players.map((p) => {
 });
 
 // Chaque classement : clé, titre, explication, valeur, affichage, détail
+// Date de la dernière mise à jour des chiffres de carrière (joueurs en activité)
+const lastEdit = (key) => players.filter((p) => p[key] != null && !p.retired && p.edited).map((p) => p.edited).sort().at(-1);
+const upd = (key) => (lastEdit(key) ? ` Chiffres à jour au ${frShortDate(lastEdit(key))}.` : "");
 // % de victoires en match, à partir de 200 matchs
 function winPct(x) {
   const m = (x.p.wins || 0) + (x.p.losses || 0);
   return m >= 200 ? x.p.wins / m : 0;
 }
 const pctFr = (v) => String(Math.round(v * 1000) / 10).replace(".", ",") + " %";
-const money = (n) => String(Math.round(n / 1e5) / 10).replace(".", ",") + " M$";
 const pct = (x) => `${Math.round(x * 100)} %`;
 const boards = [
   { k: "titles", t: "Titres", d: "Tournois remportés.", v: (x) => x.titles, det: (x) => x.first ? `${x.first}–${x.last}` : "" },
@@ -51,11 +53,10 @@ const boards = [
   { k: "seasons", t: "Saisons titrées", d: "Saisons avec au moins un titre.", v: (x) => x.seasons, det: (x) => x.first ? `${x.first}–${x.last}` : "" },
   { k: "bestYear", t: "Meilleure saison", d: "Le plus de titres en une seule saison.", v: (x) => x.bestYear?.n, det: (x) => x.bestYear ? `en ${x.bestYear.y}` : "" },
   { k: "span", t: "Longévité", d: "Années entre le premier et le dernier titre (incluses).", v: (x) => (x.titles >= 2 ? x.span : 0), f: (n) => `${n} ans`, det: (x) => `${x.first}–${x.last}` },
-  { k: "wins", t: "Victoires en match", d: "Matchs gagnés en simple sur la carrière.", v: (x) => x.p.wins || 0, f: (n) => n.toLocaleString("fr-FR"), det: (x) => (x.p.losses != null ? `${x.p.losses.toLocaleString("fr-FR")} défaites` : "") },
-  { k: "winpct", t: "% de victoires", d: "Part des matchs gagnés, à partir de 200 matchs joués.", v: winPct, f: pctFr, det: (x) => `${x.p.wins}–${x.p.losses}` },
-  { k: "no1", t: "Semaines n° 1", d: "Semaines passées à la première place du classement mondial.", v: (x) => x.p.weeksNo1 || 0 },
-  { k: "top10w", t: "Semaines top 10", d: "Semaines passées dans le top 10 mondial.", v: (x) => x.p.weeksTop10 || 0, f: (n) => n.toLocaleString("fr-FR") },
-  { k: "prize", t: "Gains", d: "Gains en carrière, en dollars.", v: (x) => x.p.prize || 0, f: money },
+  { k: "wins", t: "Victoires en match", d: "Matchs gagnés en simple sur la carrière." + upd("wins"), v: (x) => x.p.wins || 0, f: (n) => n.toLocaleString("fr-FR"), det: (x) => (x.p.losses != null ? `${x.p.losses.toLocaleString("fr-FR")} défaites` : "") },
+  { k: "winpct", t: "% de victoires", d: "Part des matchs gagnés, à partir de 200 matchs joués." + upd("wins"), v: winPct, f: pctFr, det: (x) => `${x.p.wins}–${x.p.losses}` },
+  { k: "no1", t: "Semaines n° 1", d: "Semaines passées à la première place du classement mondial." + upd("weeksNo1"), v: (x) => x.p.weeksNo1 || 0 },
+  { k: "top10w", t: "Semaines top 10", d: "Semaines passées dans le top 10 mondial." + upd("weeksTop10"), v: (x) => x.p.weeksTop10 || 0, f: (n) => n.toLocaleString("fr-FR") },
   ...(yearEnd.length ? [
     { k: "ye1", t: "N° 1 en fin d'année", d: "Saisons terminées n° 1 mondial.", v: (x) => x.ye.no1.length, det: (x) => x.ye.no1.join(", ") },
     { k: "ye10", t: "Top 10 en fin d'année", d: "Saisons terminées dans le top 10 mondial.", v: (x) => x.ye.top10.length, det: (x) => (x.ye.top10.length ? `${x.ye.top10[0]}–${x.ye.top10.at(-1)}` : "") },

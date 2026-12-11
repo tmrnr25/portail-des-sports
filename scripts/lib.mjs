@@ -52,7 +52,7 @@ export function buildDataset({ competitions, editions, players, zones }, meta) {
         best: p.best ?? null, retired: !!p.retired, photo: p.photo || null,
         nat: z ? { name: z.name, emoji: z.emoji || "" } : null,
         birth: p.birth || null, height: p.height || null, hand: p.hand || null, backhand: p.backhand || null, pro: p.pro ?? null, retiredYear: p.retiredYear ?? null,
-        wins: p.wins ?? null, losses: p.losses ?? null, weeksNo1: p.weeksNo1 ?? null, weeksTop10: p.weeksTop10 ?? null, prize: p.prize ?? null,
+        wins: p.wins ?? null, losses: p.losses ?? null, weeksNo1: p.weeksNo1 ?? null, weeksTop10: p.weeksTop10 ?? null, edited: p.edited || null,
       };
     });
 
