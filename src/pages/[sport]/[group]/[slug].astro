@@ -1,6 +1,7 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import { SPORTS, POS, getSport, initials, plural, seasonLabel } from "../../../lib/sport.js";
+import { f1Data, F1_CREDIT } from "../../../lib/f1.js";
 export function getStaticPaths() {
   return SPORTS.flatMap((cfg) => {
     const s = getSport(cfg.key);
@@ -35,13 +36,16 @@ const teams = (x.teams || []).map((id) => s.ent.get(id)).filter(Boolean);
 const kc = cfg.entityKpis || {};
 const AW = s.awardWord;
 const catWins = (cat) => wins.filter((r) => s.compById.get(r.e.compId)?.category === cat).length;
+// F1 : titres de champion du monde (pilotes ou constructeurs)
+const wcYears = cfg.key === "f1" ? f1Data().titlesOf(x) : [];
 const kpis = [
+  ...(wcYears.length ? [[wcYears.length, wcYears.length > 1 ? "titres de champion du monde" : "titre de champion du monde", "gold"]] : []),
   [st.wins, st.wins > 1 ? "victoires" : "victoire", "gold"],
   [st.podiums, st.podiums > 1 ? "podiums" : "podium", ""],
   ...(kc.winsByCategory || []).map(([cat, one, many]) => { const n = catWins(cat); return [n, n > 1 ? many : one, ""]; }),
   ...usedKeys.filter((k) => !POS[k].win && !(kc.hide || []).includes(k)).map((k) => [st.counts[k], POS[k].kpi[st.counts[k] > 1 ? 1 : 0], ""]),
   ...(kc.awardsTotal ? [[st.awards.length, st.awards.length > 1 ? AW.many : AW.one, ""]] : Object.entries(awardCounts).map(([l, n]) => [n, l, ""])),
-].filter(([n], i) => (i < 1 && st.results.length) || n > 0);
+].filter(([n], i) => (i <= (wcYears.length ? 1 : 0) && st.results.length) || n > 0);
 const showCat = cfg.showCategoryInResults && res.some((r) => s.compById.get(r.e.compId)?.category);
 const catOf = (c) => (c?.category && c.category !== "❌" ? c.category : "");
 const CAT_ORDER = ["Grand Tour", "Monument", "Championnat", "Tour", "Classique"];
@@ -49,7 +53,7 @@ const cats = showCat ? [...new Set(res.map((r) => catOf(s.compById.get(r.e.compI
 const catPlural = { "Grand Tour": "Grands Tours", Monument: "Monuments", Championnat: "Championnats", Tour: "Tours", Classique: "Classiques" };
 const posLabel = (k) => POS[k].label;
 ---
-<Base title={x.name} nav={cfg.key} description={`Palmarès : ${x.name}.`}>
+<Base title={x.name} nav={cfg.key} description={`Palmarès : ${x.name}.`} credit={wcYears.length ? F1_CREDIT : undefined}>
   <header class="band hero" style="background:var(--nuit)">
     <div class="wrap">
       <div class={`art${gc.photoKind === "photo" ? " round" : ""}`} style={x.photoBg ? `background:${x.photoBg}` : ""}>{x.photo ? <img src={x.photo} alt={x.name} /> : initials(x.name)}</div>
@@ -70,6 +74,7 @@ const posLabel = (k) => POS[k].label;
     <div class="wrap kpis">
       {kpis.map(([n, l, cl]) => <div class={`kpi ${cl}`}><b>{n}</b><span>{l}</span></div>)}
     </div>
+    {wcYears.length > 0 && <p class="wrap kpi-note">Champion du monde : {wcYears.join(", ")} · <a href="/f1/champions/">tous les champions</a></p>}
   </section>
 
   {wins.length > 0 && (

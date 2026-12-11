@@ -2,6 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import Links from "../../components/Links.astro";
 import { SPORTS, getSport, groupComps, initials, plural, seasonLabel } from "../../lib/sport.js";
+import { f1Data, F1_CREDIT } from "../../lib/f1.js";
 export function getStaticPaths() {
   return SPORTS.map((cfg) => ({ params: { sport: cfg.key } }));
 }
@@ -18,8 +19,13 @@ const groupsTop = Object.keys(cfg.groups).map((g) => {
 const val = (y, ao) => (ao ? y.st.awards.length : y.st.podiums);
 const maxW = (top, ao) => Math.max(1, ...top.map((y) => val(y, ao)));
 const cats = groupComps(s.comps);
+// F1 : aperçu des champions du monde
+const f1 = cfg.key === "f1" ? f1Data() : null;
+const wc = f1 && f1.seasons.length ? { last: f1.seasons.filter((y) => y.final).slice(0, 6), top: f1.driverTitles.slice(0, 8) } : null;
+const wcMax = wc ? Math.max(1, ...wc.top.map((x) => x.years.length)) : 1;
+const wcLink = (x) => (x?.ent && s.hasPage(x.ent) ? s.url.entity(x.ent) : null);
 ---
-<Base title={cfg.label} nav={cfg.key}>
+<Base title={cfg.label} nav={cfg.key} credit={wc ? F1_CREDIT : undefined}>
   <header class="band hero noart" style={`background:${cfg.color}`}>
     <div class="wrap">
       <div>
@@ -34,6 +40,28 @@ const cats = groupComps(s.comps);
       </div>
     </div>
   </header>
+
+  {wc && (
+    <section class="band" id="champions">
+      <div class="wrap cols">
+        <div>
+          <h2>Champions du monde</h2>
+          <p class="sub">Le plus de titres pilotes.</p>
+          <div class="rows">
+            {wc.top.map((x) => <div class="r"><span>{wcLink(x) ? <a href={wcLink(x)}>{x.name}</a> : x.name}</span><div class="bar"><i style={`width:${(x.years.length / wcMax) * 100}%;background:var(--or)`}></i></div><b>{x.years.length}</b></div>)}
+          </div>
+        </div>
+        <div>
+          <h2>Derniers champions</h2>
+          <p class="sub">Pilote et constructeur titrés.</p>
+          <div class="ye-strip">
+            {wc.last.map((y) => <div><small>{y.year}</small><b>{wcLink(y.drivers[0]) ? <a href={wcLink(y.drivers[0])}>{y.drivers[0].name}</a> : y.drivers[0]?.name}</b><small>{y.constructors[0]?.name || ""}</small></div>)}
+          </div>
+          <p><a href="/f1/champions/">Tous les champions du monde ›</a></p>
+        </div>
+      </div>
+    </section>
+  )}
 
   {s.empty ? (
     <section class="band"><div class="wrap"><h2>Bientôt</h2><p class="sub">Aucune édition n'est encore disponible pour ce sport. Les pages apparaîtront dès que les données seront renseignées.</p></div></section>

@@ -1,0 +1,41 @@
+# Champions du monde de F1 (API Jolpica) : enregistre les saisons dans donnees/f1-saisons.json.
+# Le commit qui en résulte relance la construction du site sur Cloudflare.
+name: Saisons F1
+
+on:
+  push:
+    branches: [main]
+    paths: ["scripts/fetch-f1-seasons.mjs", ".github/workflows/f1-saisons.yml"]
+  schedule:
+    - cron: "11 19 * * 1" # chaque lundi soir, juste avant la mise à jour hebdomadaire
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: f1-saisons
+  cancel-in-progress: false
+
+jobs:
+  saisons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lire les saisons
+        run: node scripts/fetch-f1-seasons.mjs
+      - name: Enregistrer s'il y a du nouveau
+        run: |
+          if [ -n "$(git status --porcelain donnees/)" ]; then
+            git config user.name "Mise à jour automatique"
+            git config user.email "actions@users.noreply.github.com"
+            git add donnees/
+            git commit -m "Saisons F1 mises à jour"
+            git pull --rebase
+            git push
+          else
+            echo "Aucun changement."
+          fi

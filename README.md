@@ -62,3 +62,7 @@ npm run preview
 Les noms des bases et des colonnes Notion utilisées sont dans `scripts/config.mjs` (tennis) et `src/sports/config.js` (cyclisme, F1 ; d'autres sports peuvent y être ajoutés). Un sport dont la lecture échoue est affiché vide sans bloquer le reste du site.
 
 Images perso des autres sports : `images-perso/<sport>/<dossier>/<slug>.png`, par ex. `images-perso/f1/pilotes/charles-leclerc.png`, `images-perso/cyclisme/competitions/tour-de-france.png`.
+
+### Champions du monde de F1
+
+Les classements finaux pilotes et constructeurs de chaque saison viennent de l'API Jolpica F1 (licence CC BY-NC-SA 4.0 : la mention de source en bas des pages F1 concernées est obligatoire). Ils sont lus par `scripts/fetch-f1-seasons.mjs`, lancé par GitHub (`.github/workflows/f1-saisons.yml`) chaque lundi soir, et gardés dans `donnees/f1-saisons.json` : les saisons terminées ne sont plus redemandées, seule la saison en cours est relue. Pour relancer à la main : onglet **Actions → Saisons F1 → Run workflow**.

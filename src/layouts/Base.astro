@@ -3,7 +3,7 @@ import "../styles/global.css";
 import { dataDate, meta } from "../lib/tennis.js";
 import { SPORTS } from "../sports/config.js";
 interface Props { title: string; description?: string; nav?: string }
-const { title, description = "Tournois, éditions et joueurs, reliés entre eux.", nav } = Astro.props;
+const { title, description = "Tournois, éditions et joueurs, reliés entre eux.", nav, credit } = Astro.props; // credit : mention de source exigée par une licence
 const active = ["tennis", "tournois", "joueurs"].includes(nav) ? "tennis" : nav;
 const cur = (k) => (active === k ? "page" : undefined);
 ---
@@ -29,7 +29,7 @@ const cur = (k) => (active === k ? "page" : undefined);
     </div>
   </nav>
   <main><slot /></main>
-  <footer class="band site"><div class="wrap">Données mises à jour le {dataDate}.{meta.source !== "notion" && " (Données d'exemple.)"} · <a href="/etat/">État des données</a></div></footer>
+  <footer class="band site"><div class="wrap">Données mises à jour le {dataDate}.{meta.source !== "notion" && " (Données d'exemple.)"} · <a href="/etat/">État des données</a>{credit && <> · <a href={credit.url} rel="noopener">{credit.text}</a></>}</div></footer>
   <script is:inline>
     // Étiquettes des cellules pour l'affichage des tableaux sur téléphone
     for (const t of document.querySelectorAll("table.stack")) {

@@ -1,0 +1,75 @@
+---
+// Champions du monde de F1, saison par saison.
+import Base from "../../layouts/Base.astro";
+import { f1Data, F1_CREDIT } from "../../lib/f1.js";
+import { plural } from "../../lib/sport.js";
+const { s, seasons, driverTitles, teamTitles } = f1Data();
+const link = (x) => (x.ent && s.hasPage(x.ent) ? s.url.entity(x.ent) : null);
+const done = seasons.filter((y) => y.final);
+const current = seasons.find((y) => !y.final);
+const maxD = Math.max(1, ...driverTitles.map((x) => x.years.length));
+const maxT = Math.max(1, ...teamTitles.map((x) => x.years.length));
+---
+<Base title="Champions du monde de F1" nav="f1" credit={F1_CREDIT} description="Les champions du monde de Formule 1, pilotes et constructeurs, saison par saison depuis 1950.">
+  <header class="band hero noart" style={`background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`}>
+    <div class="wrap">
+      <div>
+        <div class="crumb"><a href={s.url.home}>Formule 1</a> › Champions du monde</div>
+        <h1>Champions du monde</h1>
+        <p>{done.length ? `${plural(done.length, "saison")}, de ${done.at(-1).year} à ${done[0].year}.` : "Les saisons arrivent à la prochaine mise à jour."}</p>
+      </div>
+    </div>
+  </header>
+
+  {seasons.length > 0 && (
+    <>
+      <section class="band" id="titres">
+        <div class="wrap cols">
+          <div>
+            <h2>Titres pilotes</h2>
+            <p class="sub">{plural(driverTitles.length, "champion", "champions")} différents.</p>
+            <ol class="lb">
+              {driverTitles.slice(0, 15).map((x, i) => (
+                <li><span class="rk">{i + 1}</span><span class="nm">{link(x) ? <a href={link(x)}>{x.name}</a> : x.name}</span><span class="bar"><i style={`width:${(x.years.length / maxD) * 100}%`}></i></span><b>{x.years.length}</b><small class="det">{x.years.length > 4 ? `${x.years[0]}–${x.years.at(-1)}` : x.years.join(", ")}</small></li>
+              ))}
+            </ol>
+          </div>
+          <div>
+            <h2>Titres constructeurs</h2>
+            <p class="sub">Depuis 1958, première année du championnat constructeurs.</p>
+            <ol class="lb">
+              {teamTitles.slice(0, 15).map((x, i) => (
+                <li><span class="rk">{i + 1}</span><span class="nm">{link(x) ? <a href={link(x)}>{x.name}</a> : x.name}</span><span class="bar"><i style={`width:${(x.years.length / maxT) * 100}%;background:${s.cfg.color}`}></i></span><b>{x.years.length}</b><small class="det">{x.years.length > 4 ? `${x.years[0]}–${x.years.at(-1)}` : x.years.join(", ")}</small></li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="band flush" id="saisons">
+        <div class="wrap">
+          <h2>Saison par saison</h2>
+          <p class="sub">Champion, vice-champion et champion constructeurs de chaque année.{current && ` La saison ${current.year} est en cours : classement après ${plural(current.round || 0, "course")}.`}</p>
+          <div class="scroll-x">
+            <table class="ye f1">
+              <thead><tr><th>Saison</th><th>Champion</th><th>Écurie</th><th class="num">Points</th><th class="num">Victoires</th><th>Vice-champion</th><th>Champion constructeurs</th></tr></thead>
+              <tbody>
+                {seasons.map((y) => { const c = y.drivers[0], v = y.drivers[1], k = y.constructors[0]; return (
+                  <tr>
+                    <td class="y">{y.year}{!y.final && <small class="muted"> en cours</small>}</td>
+                    <td class="first">{c ? (link(c) ? <a href={link(c)}>{c.name}</a> : c.name) : ""}</td>
+                    <td>{c?.team || ""}</td>
+                    <td class="num">{c ? c.points.toLocaleString("fr-FR") : ""}</td>
+                    <td class="num">{c?.wins ?? ""}</td>
+                    <td>{v ? (link(v) ? <a href={link(v)}>{v.name}</a> : v.name) : ""}</td>
+                    <td>{k ? (link(k) ? <a href={link(k)}>{k.name}</a> : k.name) : <span class="muted">—</span>}</td>
+                  </tr>
+                ); })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </>
+  )}
+</Base>
