@@ -12265,7 +12265,8 @@
   "2026": {
    "year": 2026,
    "round": 23,
-   "final": false,
+   "rounds": 23,
+   "final": true,
    "drivers": [
     {
      "pos": 1,
@@ -12432,6 +12433,6 @@
    ]
   }
  },
- "updatedAt": "2026-12-11T22:56:10.341Z",
+ "updatedAt": "2026-12-11T23:00:51.373Z",
  "source": "Jolpica F1 (api.jolpi.ca), CC BY-NC-SA 4.0"
 }
