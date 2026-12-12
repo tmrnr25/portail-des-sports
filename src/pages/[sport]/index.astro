@@ -57,7 +57,7 @@ const wcLink = (x) => (x?.ent && s.hasPage(x.ent) ? s.url.entity(x.ent) : null);
           <div class="ye-strip">
             {wc.last.map((y) => <div><small>{y.year}</small><b>{wcLink(y.drivers[0]) ? <a href={wcLink(y.drivers[0])}>{y.drivers[0].name}</a> : y.drivers[0]?.name}</b><small>{y.constructors[0]?.name || ""}</small></div>)}
           </div>
-          <p><a href="/f1/champions/">Tous les champions du monde ›</a></p>
+          <p><a href="/f1/champions/">Tous les champions du monde ›</a> · <a href="/f1/records/">Records ›</a></p>
         </div>
       </div>
     </section>

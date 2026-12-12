@@ -1,5 +1,6 @@
 // Prépare les données d'un sport (cyclisme, F1) pour les pages.
 import { SPORTS, POS, sportByKey } from "../sports/config.js";
+import { augmentF1 } from "./f1-api.js";
 
 const files = import.meta.glob("../data/*.json", { eager: true, import: "default" });
 const raw = (key) => files[`../data/${key}.json`];
@@ -10,10 +11,12 @@ const cache = new Map();
 export function getSport(key) {
   if (cache.has(key)) return cache.get(key);
   const cfg = sportByKey[key];
-  const d = raw(key) || { comps: [], editions: [], groups: {}, meta: { source: "vide", generatedAt: new Date().toISOString() } };
+  const d0 = raw(key) || { comps: [], editions: [], groups: {}, meta: { source: "vide", generatedAt: new Date().toISOString() } };
+  const d = key === "f1" ? augmentF1(d0) : d0; // F1 : complété par les résultats de l'API (voir f1-api.js)
   const groups = Object.fromEntries(Object.keys(cfg.groups).map((g) => [g, d.groups?.[g] || []]));
   const ent = new Map();
   for (const [g, list] of Object.entries(groups)) for (const e of list) ent.set(e.id, { ...e, group: g });
+  for (const e of d.extra || []) ent.set(e.id, e); // pilotes et constructeurs sans fiche (affichés par leur nom)
   const compById = new Map(d.comps.map((c) => [c.id, c]));
   const editionsByComp = new Map();
   const resultsByEntity = new Map(); // id -> [{e, k}]
@@ -44,11 +47,12 @@ export function getSport(key) {
     home: base,
     comp: (c) => `${base}competitions/${c.slug}/`,
     edition: (e) => `${base}editions/${e.slug}/`,
-    entity: (x) => `${base}${cfg.groups[x.group].path}/${x.slug}/`,
+    // pas de lien pour un pilote, coureur ou constructeur sans fiche (le nom s'affiche en texte)
+    entity: (x) => (x && x.ref !== false ? `${base}${cfg.groups[x.group].path}/${x.slug}/` : undefined),
     group: (g) => `${base}${cfg.groups[g].path}/`,
   };
   const s = {
-    cfg, meta: d.meta, comps: d.comps, editions: d.editions, groups, ent, compById, editionsByComp, stats, url,
+    cfg, meta: d.meta, comps: d.comps, editions: d.editions, groups, ent, compById, editionsByComp, stats, url, f1: d.f1 || null,
     isWin, isPodium, empty: d.editions.length === 0,
     hasPage: (x) => x && x.ref !== false,
     // Positions réellement utilisées par une liste d'éditions, dans l'ordre de POS

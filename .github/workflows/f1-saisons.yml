@@ -8,7 +8,6 @@ on:
     paths: ["scripts/fetch-f1-seasons.mjs", "scripts/fetch-f1-races.mjs", ".github/workflows/f1-saisons.yml"]
   schedule:
     - cron: "11 19 * * 1" # chaque lundi soir, juste avant la mise à jour hebdomadaire
-    - cron: "37 * 12-14 12 *" # TEMPORAIRE : toutes les heures du 12 au 14 décembre, pour récupérer l'historique en plusieurs passages
   workflow_dispatch: {}
 
 permissions:

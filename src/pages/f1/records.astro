@@ -1,0 +1,47 @@
+---
+// Records de F1, tous Grands Prix confondus, pilotes et constructeurs.
+import Base from "../../layouts/Base.astro";
+import { getSport } from "../../lib/sport.js";
+import { f1Data, F1_CREDIT } from "../../lib/f1.js";
+const s = getSport("f1");
+const { driverTitles, teamTitles } = f1Data();
+const career = s.f1?.career || new Map();
+const TOP = 15;
+const board = (group, key) => [...career].map(([id, c]) => ({ e: s.ent.get(id), v: c[key], c })).filter((x) => x.e && x.e.group === group && x.v > 0)
+  .sort((a, b) => b.v - a.v || a.e.name.localeCompare(b.e.name, "fr")).slice(0, TOP);
+const KEYS = [["wins", "Victoires"], ["poles", "Pole positions"], ["podiums", "Podiums"], ["fastest", "Meilleurs tours"], ["starts", "Grands Prix disputés"], ["points", "Points"]];
+const groups = [["main", "Pilotes", driverTitles], ["second", "Constructeurs", teamTitles]].map(([g, label, titles]) => ({
+  g, label,
+  boards: [
+    { t: "Titres de champion du monde", rows: titles.slice(0, TOP).map((x) => ({ e: x.ent || { name: x.name }, v: x.years.length })) },
+    ...KEYS.map(([k, t]) => ({ t, rows: board(g, k) })),
+  ].filter((b) => b.rows.length),
+}));
+const fmt = (v) => (Number.isInteger(v) ? v.toLocaleString("fr-FR") : (Math.round(v * 10) / 10).toLocaleString("fr-FR"));
+---
+<Base title="Records de F1" nav="f1" credit={F1_CREDIT} description="Les records de la Formule 1 depuis 1950 : titres, victoires, pole positions, podiums, meilleurs tours, Grands Prix disputés.">
+  <header class="band hero noart" style={`background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`}>
+    <div class="wrap">
+      <div>
+        <div class="crumb"><a href={s.url.home}>Formule 1</a> › Records</div>
+        <h1>Records</h1>
+        <p>Tous les Grands Prix depuis 1950. Les {TOP} premiers de chaque classement. Les points ne tiennent pas compte des changements de barème au fil des époques.</p>
+      </div>
+    </div>
+  </header>
+  {groups.map(({ g, label, boards }) => (
+    <section class={`band${g === "second" ? " flush" : ""}`} id={g === "main" ? "pilotes" : "constructeurs"}>
+      <div class="wrap">
+        <h2>{label}</h2>
+        <div class="leaders">
+          {boards.map((b) => (
+            <div>
+              <h3>{b.t}</h3>
+              <ol>{b.rows.map((x) => <li>{x.e.id && s.hasPage(x.e) ? <a href={s.url.entity(x.e)}>{x.e.name}</a> : x.e.name}<b>{fmt(x.v)}</b></li>)}</ol>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  ))}
+</Base>

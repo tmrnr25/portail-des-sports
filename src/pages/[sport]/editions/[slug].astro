@@ -28,7 +28,8 @@ const theme = s.compTheme(c);
         <h1>{c.name} {seasonLabel(e)}</h1>
         {dates && <p>{dates}.</p>}
         <div class="tags">
-          {e.host && <span>Organisé en {e.host.emoji} {e.host.name}</span>}
+          {e.host?.name && <span>Organisé en {e.host.emoji} {e.host.name}</span>}
+          {e.circuit && <span>{e.circuit}</span>}
           {e.name && e.name !== c.name && <span>{e.name}</span>}
           <a href={s.url.comp(c)}>Toutes les éditions</a>
         </div>

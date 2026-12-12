@@ -66,3 +66,11 @@ Images perso des autres sports : `images-perso/<sport>/<dossier>/<slug>.png`, pa
 ### Champions du monde de F1
 
 Les classements finaux pilotes et constructeurs de chaque saison viennent de l'API Jolpica F1 (licence CC BY-NC-SA 4.0 : la mention de source en bas des pages F1 concernées est obligatoire). Ils sont lus par `scripts/fetch-f1-seasons.mjs`, lancé par GitHub (`.github/workflows/f1-saisons.yml`) chaque lundi soir, et gardés dans `donnees/f1-saisons.json` : les saisons terminées ne sont plus redemandées, seule la saison en cours est relue. Pour relancer à la main : onglet **Actions → Saisons F1 → Run workflow**.
+
+### Résultats des Grands Prix de F1
+
+`scripts/fetch-f1-races.mjs` (lancé par la même tâche GitHub) garde les résultats de chaque saison dans `donnees/f1/courses-AAAA.json`. Au moment de la construction, `src/lib/f1-api.js` :
+- complète les éditions de la base (positions vides seulement) et ajoute celles qui manquent, y compris le Championnat du monde saison par saison ;
+- affiche par leur nom, sans fiche, les pilotes et constructeurs absents de la base ;
+- calcule les chiffres de carrière (Grands Prix disputés, victoires, podiums, pole positions, meilleurs tours, points) et la page `/f1/records/`.
+Les noms anglais des Grands Prix sont traduits par la table `EN_FR` de `src/lib/f1-api.js` : un Grand Prix inconnu y garde son nom anglais.
