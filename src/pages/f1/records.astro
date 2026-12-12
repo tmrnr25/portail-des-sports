@@ -9,7 +9,7 @@ const career = s.f1?.career || new Map();
 const TOP = 15;
 const board = (group, key) => [...career].map(([id, c]) => ({ e: s.ent.get(id), v: c[key], c })).filter((x) => x.e && x.e.group === group && x.v > 0)
   .sort((a, b) => b.v - a.v || a.e.name.localeCompare(b.e.name, "fr")).slice(0, TOP);
-const KEYS = [["wins", "Victoires"], ["poles", "Pole positions"], ["podiums", "Podiums"], ["fastest", "Meilleurs tours"], ["starts", "Grands Prix disputés"], ["points", "Points"]];
+const KEYS = [["wins", "Victoires"], ["poles", "Pole positions"], ["podiums", "Podiums"], ["fastest", "Meilleurs tours"], ["starts", "Grands Prix disputés"], ["points", "Points (barème actuel)"]];
 const groups = [["main", "Pilotes", driverTitles], ["second", "Constructeurs", teamTitles]].map(([g, label, titles]) => ({
   g, label,
   boards: [
@@ -25,7 +25,7 @@ const fmt = (v) => (Number.isInteger(v) ? v.toLocaleString("fr-FR") : (Math.roun
       <div>
         <div class="crumb"><a href={s.url.home}>Formule 1</a> › Records</div>
         <h1>Records</h1>
-        <p>Tous les Grands Prix depuis 1950. Les {TOP} premiers de chaque classement. Les points ne tiennent pas compte des changements de barème au fil des époques.</p>
+        <p>Tous les Grands Prix depuis 1950. Les {TOP} premiers de chaque classement. Les points sont recalculés avec le barème actuel (25 points pour une victoire, 18 pour la 2e… 1 pour la 10e) pour comparer les époques.</p>
       </div>
     </div>
   </header>

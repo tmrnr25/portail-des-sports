@@ -1,8 +1,8 @@
 // Résultats des Grands Prix de F1 (donnees/f1/courses-AAAA.json, API Jolpica) intégrés aux données de la base :
-// - les éditions absentes de la base sont ajoutées, celles qui existent sont complétées là où elles sont vides ;
+// - les éditions absentes de la base sont ajoutées, celles qui existent prennent les résultats de l'API ;
 // - les pilotes et constructeurs sans fiche apparaissent par leur nom, sans page ;
 // - les chiffres de carrière (départs, victoires, podiums, poles, meilleurs tours, points) sont calculés course par course.
-// La base reste prioritaire : rien de ce qui y est saisi n'est remplacé.
+// L'API est la source principale : là où elle a un résultat, il remplace celui de la base.
 const raceFiles = import.meta.glob("../../donnees/f1/courses-*.json", { eager: true, import: "default" });
 const seasonFiles = import.meta.glob("../../donnees/f1-saisons.json", { eager: true, import: "default" });
 export const RACE_SEASONS = Object.values(raceFiles).sort((a, b) => a.year - b.year);
@@ -26,6 +26,28 @@ const EN_FR = {
   "Spanish Grand Prix": "GP d’Espagne", "Barcelona-Catalunya Grand Prix": "GP Barcelone-Catalogne", "Barcelona Grand Prix": "GP Barcelone-Catalogne",
   "Styrian Grand Prix": "GP de Styrie", "Swedish Grand Prix": "GP de Suède", "Swiss Grand Prix": "GP de Suisse", "Turkish Grand Prix": "GP de Turquie",
   "Tuscan Grand Prix": "GP de Toscane", "United States Grand Prix": "GP des Etats-Unis", "United States Grand Prix West": "GP des Etats-Unis Ouest",
+};
+
+// Traductions des lieux (l'API est en anglais)
+const COUNTRY_FR = { Argentina: "Argentine", Australia: "Australie", Austria: "Autriche", Azerbaijan: "Azerbaïdjan", Bahrain: "Bahreïn", Belgium: "Belgique", Brazil: "Brésil", Canada: "Canada", China: "Chine", France: "France", Germany: "Allemagne", Hungary: "Hongrie", India: "Inde", Italy: "Italie", Japan: "Japon", Korea: "Corée du Sud", Malaysia: "Malaisie", Mexico: "Mexique", Monaco: "Monaco", Morocco: "Maroc", Netherlands: "Pays-Bas", Portugal: "Portugal", Qatar: "Qatar", Russia: "Russie", "Saudi Arabia": "Arabie saoudite", Singapore: "Singapour", "South Africa": "Afrique du Sud", Spain: "Espagne", Sweden: "Suède", Switzerland: "Suisse", Turkey: "Turquie", UAE: "Émirats arabes unis", UK: "Royaume-Uni", USA: "États-Unis" };
+const CITY_FR = { "Abu Dhabi": "Abou Dabi", Adelaide: "Adélaïde", Baku: "Bakou", Barcelona: "Barcelone", Bern: "Berne", Brussels: "Bruxelles", California: "Californie", "Eastern Cape Province": "Cap-Oriental", Florida: "Floride", Jeddah: "Djeddah", Lisbon: "Lisbonne", "Magny Cours": "Magny-Cours", "Mexico City": "Mexico", "Monte Carlo": "Monte-Carlo", Montreal: "Montréal", "New York State": "État de New York", Oporto: "Porto", Quebec: "Québec", Sochi: "Sotchi", Spa: "Spa-Francorchamps", Styria: "Styrie", Valencia: "Valence", "Yeongam County": "Yeongam" };
+const CIRCUIT_FR = {
+  "Adelaide Street Circuit": "Circuit urbain d’Adélaïde", "Albert Park Grand Prix Circuit": "Circuit de l’Albert Park", "Bahrain International Circuit": "Circuit international de Bahreïn",
+  "Baku City Circuit": "Circuit urbain de Bakou", "Buddh International Circuit": "Circuit international Buddh", "Charade Circuit": "Circuit de Charade", "Circuit Bremgarten": "Circuit de Bremgarten",
+  "Circuit Park Zandvoort": "Circuit de Zandvoort", "Circuit of the Americas": "Circuit des Amériques", "Detroit Street Circuit": "Circuit urbain de Détroit", "Fuji Speedway": "Circuit du mont Fuji",
+  "Indianapolis Motor Speedway": "Circuit d’Indianapolis", "Jeddah Corniche Circuit": "Circuit de la Corniche de Djeddah", "Korean International Circuit": "Circuit international de Corée",
+  "Las Vegas Street Circuit": "Circuit urbain de Las Vegas", "Las Vegas Strip Street Circuit": "Circuit urbain du Strip de Las Vegas", "Long Beach": "Circuit urbain de Long Beach",
+  "Lusail International Circuit": "Circuit international de Lusail", "Marina Bay Street Circuit": "Circuit urbain de Marina Bay", "Miami International Autodrome": "Autodrome international de Miami",
+  "Monsanto Park Circuit": "Circuit de Monsanto", "Mosport International Raceway": "Circuit de Mosport", "Okayama International Circuit": "Circuit international d’Okayama", "Pescara Circuit": "Circuit de Pescara",
+  "Phoenix street circuit": "Circuit urbain de Phoenix", "Prince George Circuit": "Circuit Prince George", "Riverside International Raceway": "Circuit de Riverside", "Scandinavian Raceway": "Circuit d’Anderstorp",
+  "Sebring International Raceway": "Circuit de Sebring", "Sepang International Circuit": "Circuit international de Sepang", "Shanghai International Circuit": "Circuit international de Shanghai",
+  "Silverstone Circuit": "Circuit de Silverstone", "Sochi Autodrom": "Autodrome de Sotchi", "Suzuka Circuit": "Circuit de Suzuka", "Valencia Street Circuit": "Circuit urbain de Valence",
+  "Yas Marina Circuit": "Circuit de Yas Marina", "Watkins Glen": "Circuit de Watkins Glen",
+};
+const circuitFr = (ci = {}) => {
+  const country = COUNTRY_FR[ci.country] || ci.country, city = CITY_FR[ci.locality] || ci.locality;
+  const place = [city, country].filter((x, i, a) => x && a.indexOf(x) === i).join(", ");
+  return [CIRCUIT_FR[ci.name] || ci.name, place].filter(Boolean).join(" · ") || null;
 };
 
 const norm = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -87,10 +109,11 @@ export function augmentF1(d) {
     if (base) {
       const i = editions.indexOf(base);
       const filled = { ...base, pos: { ...base.pos }, awards: base.awards.map((a) => ({ ...a })) };
-      for (const [kk, ids] of Object.entries(pos)) if (!filled.pos[kk]?.length && ids.length) filled.pos[kk] = ids;
-      for (const a of awards) { const ex = filled.awards.find((x) => x.label === a.label); if (!ex) filled.awards.push(a); else if (!ex.ids.length) ex.ids = a.ids; }
-      if (!filled.start && date) filled.start = date;
-      if (circuit && !filled.circuit) filled.circuit = circuit;
+      // L'API est la source principale : ses résultats remplacent ceux de la base (ce qu'elle n'a pas est gardé)
+      for (const [kk, ids] of Object.entries(pos)) if (ids.length) filled.pos[kk] = ids;
+      for (const a of awards) { const ex = filled.awards.find((x) => x.label === a.label); if (!ex) filled.awards.push(a); else if (a.ids.length) ex.ids = a.ids; }
+      if (date) filled.start = date;
+      if (circuit) filled.circuit = circuit;
       editions[i] = filled;
       return;
     }
@@ -99,7 +122,9 @@ export function augmentF1(d) {
 
   // 1. Grands Prix
   const career = new Map(); // id de fiche -> chiffres
-  const C = (id) => { if (!career.has(id)) career.set(id, { starts: 0, wins: 0, podiums: 0, poles: 0, fastest: 0, points: 0, first: null, last: null, races: new Set() }); return career.get(id); };
+  // Points recalculés au barème actuel (25-18-15-12-10-8-6-4-2-1, sans point bonus) pour comparer les époques
+  const SCALE = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+  const C = (id) => { if (!career.has(id)) career.set(id, { starts: 0, wins: 0, podiums: 0, poles: 0, fastest: 0, points: 0, realPoints: 0, first: null, last: null, races: new Set() }); return career.get(id); };
   for (const season of RACE_SEASONS) {
     const dn = (id) => { const x = season.drivers[id]; return x ? `${x[0]} ${x[1]}` : id; };
     const tn = (id) => season.constructors[id]?.[0] || id;
@@ -112,8 +137,7 @@ export function augmentF1(d) {
       ["P1", "P2", "P3", "P4", "P5"].forEach((k, i) => { const r = byPos(i + 1); pos[k] = r ? [entOf("d", r[0], dn(r[0]))] : []; });
       ["C1", "C2", "C3"].forEach((k, i) => { const r = byPos(i + 1); pos[k] = r ? [entOf("t", r[1], tn(r[1]))] : []; });
       const awards = race.pole ? [{ label: "Pole position", group: "main", ids: [entOf("d", race.pole, dn(race.pole))] }] : [];
-      const ci = race.circuit || {};
-      put(comp, season.year, race.date, race.round, pos, awards, [ci.name, [ci.locality, ci.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || null);
+      put(comp, season.year, race.date, race.round, pos, awards, circuitFr(race.circuit));
       // chiffres de carrière
       for (const r of race.results) {
         const did = entOf("d", r[0], dn(r[0])), tid = entOf("t", r[1], tn(r[1]));
@@ -125,7 +149,8 @@ export function augmentF1(d) {
           if (r[2] === 1) x.wins++;
           if (r[2] && r[2] <= 3) x.podiums++;
           if (r[5]) x.fastest++;
-          x.points += r[4];
+          x.points += r[2] && r[2] <= 10 ? SCALE[r[2] - 1] : 0;
+          x.realPoints += r[4];
         }
         if (race.pole === r[0]) { C(did).poles++; C(tid).poles++; }
       }

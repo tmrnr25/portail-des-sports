@@ -70,7 +70,8 @@ Les classements finaux pilotes et constructeurs de chaque saison viennent de l'A
 ### Résultats des Grands Prix de F1
 
 `scripts/fetch-f1-races.mjs` (lancé par la même tâche GitHub) garde les résultats de chaque saison dans `donnees/f1/courses-AAAA.json`. Au moment de la construction, `src/lib/f1-api.js` :
-- complète les éditions de la base (positions vides seulement) et ajoute celles qui manquent, y compris le Championnat du monde saison par saison ;
+- source principale : ses résultats remplacent ceux de la base dans les éditions existantes, et les éditions manquantes sont ajoutées, y compris le Championnat du monde saison par saison ;
 - affiche par leur nom, sans fiche, les pilotes et constructeurs absents de la base ;
-- calcule les chiffres de carrière (Grands Prix disputés, victoires, podiums, pole positions, meilleurs tours, points) et la page `/f1/records/`.
+- calcule les chiffres de carrière (Grands Prix disputés, victoires, podiums, pole positions, meilleurs tours, points recalculés au barème actuel 25-18-15-12-10-8-6-4-2-1) et la page `/f1/records/` ;
+- traduit en français les pays, villes et circuits (tables `COUNTRY_FR`, `CITY_FR`, `CIRCUIT_FR`).
 Les noms anglais des Grands Prix sont traduits par la table `EN_FR` de `src/lib/f1-api.js` : un Grand Prix inconnu y garde son nom anglais.

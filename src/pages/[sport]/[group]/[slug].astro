@@ -47,7 +47,7 @@ const carKpis = car ? [
   [...pl(car.podiums, "podium", "podiums"), ""],
   [...pl(car.poles, "pole position", "pole positions"), ""],
   [...pl(car.fastest, "meilleur tour", "meilleurs tours"), ""],
-  [(Math.round(car.points * 10) / 10).toLocaleString("fr-FR"), "points", ""],
+  [car.points.toLocaleString("fr-FR"), "points au barème actuel", ""],
 ].filter(([n], i) => i < 2 || n !== "0") : null;
 const kpis = carKpis ? [
   ...(wcYears.length ? [[wcYears.length, wcYears.length > 1 ? "titres de champion du monde" : "titre de champion du monde", "gold"]] : []),
@@ -89,7 +89,7 @@ const posLabel = (k) => POS[k].label;
       {kpis.map(([n, l, cl]) => <div class={`kpi ${cl}`}><b>{n}</b><span>{l}</span></div>)}
     </div>
     {wcYears.length > 0 && <p class="wrap kpi-note">Champion du monde : {wcYears.join(", ")} · <a href="/f1/champions/">tous les champions</a></p>}
-    {car && <p class="wrap kpi-note">Carrière en Grand Prix de {car.first} à {car.last} · <a href="/f1/records/">records</a></p>}
+    {car && <p class="wrap kpi-note">Carrière en Grand Prix de {car.first} à {car.last}. Points recalculés avec le barème actuel (25 points pour une victoire, 18 pour la 2e… 1 pour la 10e), pour comparer les époques. · <a href="/f1/records/">records</a></p>}
   </section>
 
   {wins.length > 0 && (
