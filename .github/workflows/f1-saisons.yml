@@ -5,9 +5,10 @@ name: Saisons F1
 on:
   push:
     branches: [main]
-    paths: ["scripts/fetch-f1-seasons.mjs", ".github/workflows/f1-saisons.yml"]
+    paths: ["scripts/fetch-f1-seasons.mjs", "scripts/fetch-f1-races.mjs", ".github/workflows/f1-saisons.yml"]
   schedule:
     - cron: "11 19 * * 1" # chaque lundi soir, juste avant la mise à jour hebdomadaire
+    - cron: "37 * 12-14 12 *" # TEMPORAIRE : toutes les heures du 12 au 14 décembre, pour récupérer l'historique en plusieurs passages
   workflow_dispatch: {}
 
 permissions:
@@ -25,8 +26,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Lire les saisons
+      - name: Lire les saisons (champions)
         run: node scripts/fetch-f1-seasons.mjs
+      - name: Lire les courses (résultats des Grands Prix)
+        run: node scripts/fetch-f1-races.mjs
       - name: Enregistrer s'il y a du nouveau
         run: |
           if [ -n "$(git status --porcelain donnees/)" ]; then
