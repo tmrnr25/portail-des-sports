@@ -1,33 +1,14 @@
 // Champions du monde de F1 (donnees/f1-saisons.json, rempli par scripts/fetch-f1-seasons.mjs),
 // reliés aux pilotes et constructeurs de la base quand le nom correspond.
 import { getSport } from "./sport.js";
+import { finder } from "./f1-api.js";
 
 const files = import.meta.glob("../../donnees/f1-saisons.json", { eager: true, import: "default" });
 const raw = Object.values(files)[0];
 export const F1_CREDIT = { text: "Données des championnats F1 : Jolpica F1, licence CC BY-NC-SA 4.0", url: "https://github.com/jolpica/jolpica-f1" };
 
-const norm = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-function matcher(list) {
-  const exact = new Map(), last = new Map();
-  for (const e of list) {
-    exact.set(norm(e.name), e);
-    const w = norm(e.name).split(" ");
-    const k = `${w.at(-1)} ${w[0]?.[0] || ""}`;
-    last.set(k, last.has(k) ? null : e); // null : plusieurs candidats
-  }
-  return (name, loose = false) => {
-    const n = norm(name);
-    if (exact.has(n)) return exact.get(n);
-    if (loose) { // constructeurs : « Red Bull » ↔ « Red Bull Racing »
-      // un nom contient l'autre, mot pour mot (« Ferrari » ↔ « Scuderia Ferrari »)
-      const has = (a, b) => ` ${a} `.includes(` ${b} `);
-      const c = list.filter((e) => { const m = norm(e.name); return has(m, n) || has(n, m); });
-      return c.length === 1 ? c[0] : null;
-    }
-    const w = n.split(" ");
-    return last.get(`${w.at(-1)} ${w[0]?.[0] || ""}`) || null;
-  };
-}
+// Même règle de correspondance des noms que pour les résultats des Grands Prix
+const matcher = (list) => { const d = finder(list, false), t = finder(list, true); return (name, loose = false) => (loose ? t : d)(name); };
 
 export function f1Data() {
   const s = getSport("f1");

@@ -59,23 +59,36 @@ const slugify = (s) => norm(s).replace(/ /g, "-");
 function uniq(base, used) { let s = base, i = 2; while (used.has(s)) s = `${base}-${i++}`; used.add(s); return s; }
 
 // Correspondance d'un nom de l'API avec une fiche de la base
-function finder(list, loose) {
-  const exact = new Map(), initial = new Map();
+export function finder(list, loose) {
+  const exact = new Map(), sorted = new Map();
+  const key = (n) => n.split(" ").sort().join(" ");
   for (const e of list) {
     exact.set(norm(e.name), e);
-    const w = norm(e.name).split(" "), k = `${w.at(-1)} ${w[0]?.[0] || ""}`;
-    initial.set(k, initial.has(k) ? null : e);
+    const k = key(norm(e.name));
+    sorted.set(k, sorted.has(k) ? null : e);
   }
+  const has = (a, b) => ` ${a} `.includes(` ${b} `);
   return (name) => {
     const n = norm(name);
     if (exact.has(n)) return exact.get(n);
     if (loose) {
-      const has = (a, b) => ` ${a} `.includes(` ${b} `);
       const c = list.filter((e) => { const m = norm(e.name); return has(m, n) || has(n, m); });
       return c.length === 1 ? c[0] : null;
     }
+    // Mêmes mots dans un autre ordre (« Zhou Guanyu » = « Guanyu Zhou »)
+    if (sorted.get(key(n))) return sorted.get(key(n));
+    // Même nom de famille, et : prénom abrégé (« Alex » / « Alexander ») ou prénoms en plus ou en moins
+    // (« Andrea Kimi Antonelli » = « Kimi Antonelli »). Seulement s'il n'y a qu'un candidat :
+    // « Mick Schumacher » n'est pas « Michael Schumacher ».
     const w = n.split(" ");
-    return initial.get(`${w.at(-1)} ${w[0]?.[0] || ""}`) || null;
+    const c = list.filter((e) => {
+      const m = norm(e.name).split(" ");
+      if (m.at(-1) !== w.at(-1) || m.length < 2 || w.length < 2) return false;
+      if (m.length === w.length) return m.length === 2 && (m[0].startsWith(w[0]) || w[0].startsWith(m[0]));
+      const [short, long] = m.length < w.length ? [m, new Set(w)] : [w, new Set(m)];
+      return short.every((x) => long.has(x));
+    });
+    return c.length === 1 ? c[0] : null;
   };
 }
 
