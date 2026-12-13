@@ -1,0 +1,54 @@
+---
+// F1 pays par pays : titres, victoires, pilotes, constructeurs, Grands Prix organisés.
+import Base from "../../../layouts/Base.astro";
+import { getSport, plural } from "../../../lib/sport.js";
+import { F1_CREDIT } from "../../../lib/f1.js";
+import { f1Stats } from "../../../lib/f1-stats.js";
+const s = getSport("f1");
+const { countries, url } = f1Stats();
+const n = (x) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+---
+<Base title="Pays — Formule 1" nav="f1" credit={F1_CREDIT} description="La Formule 1 pays par pays : champions du monde, victoires, pilotes, constructeurs et Grands Prix organisés depuis 1950.">
+  <header class="band hero noart" style={`background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`}>
+    <div class="wrap">
+      <div>
+        <div class="crumb"><a href={s.url.home}>Formule 1</a> › Pays</div>
+        <h1>Pays</h1>
+        <p>{plural(countries.length, "pays", "pays")}, classés par titres de champion du monde pilotes, puis par victoires en Grand Prix. La nationalité est celle du pilote ou du constructeur ; les Grands Prix organisés sont comptés selon le pays du circuit.</p>
+      </div>
+    </div>
+  </header>
+  <section class="band">
+    <div class="wrap">
+      <div class="tools">
+        <input type="search" id="q" placeholder="Chercher un pays" aria-label="Chercher un pays" />
+      </div>
+      <div class="scroll-x">
+        <table class="stack" id="pays">
+          <thead><tr><th>Pays</th><th class="num">Titres pilotes</th><th class="num">Titres constructeurs</th><th class="num">Victoires</th><th class="num">Pilotes vainqueurs</th><th class="num">Pilotes</th><th class="num">Constructeurs</th><th class="num">Grands Prix organisés</th></tr></thead>
+          <tbody>
+            {countries.map((c) => (
+              <tr data-s={n(c.name)}>
+                <td><a href={url.country(c)}>{c.emoji} {c.name}</a></td>
+                <td class="num">{c.nDT ? <b>{c.nDT}</b> : ""}</td>
+                <td class="num">{c.nTT || ""}</td>
+                <td class="num">{c.wins || ""}</td>
+                <td class="num">{c.winners || ""}</td>
+                <td class="num">{c.drivers.length || ""}</td>
+                <td class="num">{c.teams.length || ""}</td>
+                <td class="num">{c.races || ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  <script is:inline>
+    {
+      const q = document.getElementById("q"), rows = [...document.querySelectorAll("#pays tbody tr")];
+      const n = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      q.addEventListener("input", () => { const v = n(q.value.trim()); rows.forEach((r) => (r.hidden = v && !r.dataset.s.includes(v))); });
+    }
+  </script>
+</Base>

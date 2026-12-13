@@ -6,10 +6,14 @@
 const raceFiles = import.meta.glob("../../donnees/f1/courses-*.json", { eager: true, import: "default" });
 const seasonFiles = import.meta.glob("../../donnees/f1-saisons.json", { eager: true, import: "default" });
 export const RACE_SEASONS = Object.values(raceFiles).sort((a, b) => a.year - b.year);
+// Avant 1994, la pole est déduite de la grille ; quand une voiture a été partagée, deux pilotes
+// apparaissent en 1re ligne de grille. Poleman réel pour ces courses :
+const POLE_FIX = { "1951|French Grand Prix": "fangio", "1953|Swiss Grand Prix": "fangio", "1955|Argentine Grand Prix": "gonzalez", "1956|Monaco Grand Prix": "fangio", "1957|British Grand Prix": "moss" };
+for (const s of RACE_SEASONS) for (const r of s.races) { const f = POLE_FIX[`${s.year}|${r.name}`]; if (f && r.results.some((x) => x[0] === f)) r.pole = f; }
 const CHAMPIONSHIPS = Object.values(Object.values(seasonFiles)[0]?.seasons || {});
 
 // Nom anglais de l'API -> nom du Grand Prix dans la base
-const EN_FR = {
+export const EN_FR = {
   "70th Anniversary Grand Prix": "GP du 70ème anniversaire", "Abu Dhabi Grand Prix": "GP d’Abou Dabi", "Argentine Grand Prix": "GP d’Argentine",
   "Australian Grand Prix": "GP d’Australie", "Austrian Grand Prix": "GP d’Autriche", "Azerbaijan Grand Prix": "GP d’Azerbeidjan",
   "Bahrain Grand Prix": "GP du Bahreïn", "Bahrain Grand Prix in Malaysia": "GP du Bahreïn", "Belgian Grand Prix": "GP de Belgique", "Brazilian Grand Prix": "GP du Brésil", "São Paulo Grand Prix": "GP du Brésil",
@@ -29,9 +33,9 @@ const EN_FR = {
 };
 
 // Traductions des lieux (l'API est en anglais)
-const COUNTRY_FR = { Argentina: "Argentine", Australia: "Australie", Austria: "Autriche", Azerbaijan: "Azerbaïdjan", Bahrain: "Bahreïn", Belgium: "Belgique", Brazil: "Brésil", Canada: "Canada", China: "Chine", France: "France", Germany: "Allemagne", Hungary: "Hongrie", India: "Inde", Italy: "Italie", Japan: "Japon", Korea: "Corée du Sud", Malaysia: "Malaisie", Mexico: "Mexique", Monaco: "Monaco", Morocco: "Maroc", Netherlands: "Pays-Bas", Portugal: "Portugal", Qatar: "Qatar", Russia: "Russie", "Saudi Arabia": "Arabie saoudite", Singapore: "Singapour", "South Africa": "Afrique du Sud", Spain: "Espagne", Sweden: "Suède", Switzerland: "Suisse", Turkey: "Turquie", UAE: "Émirats arabes unis", UK: "Royaume-Uni", USA: "États-Unis" };
+export const COUNTRY_FR = { Argentina: "Argentine", Australia: "Australie", Austria: "Autriche", Azerbaijan: "Azerbaïdjan", Bahrain: "Bahreïn", Belgium: "Belgique", Brazil: "Brésil", Canada: "Canada", China: "Chine", France: "France", Germany: "Allemagne", Hungary: "Hongrie", India: "Inde", Italy: "Italie", Japan: "Japon", Korea: "Corée du Sud", Malaysia: "Malaisie", Mexico: "Mexique", Monaco: "Monaco", Morocco: "Maroc", Netherlands: "Pays-Bas", Portugal: "Portugal", Qatar: "Qatar", Russia: "Russie", "Saudi Arabia": "Arabie saoudite", Singapore: "Singapour", "South Africa": "Afrique du Sud", Spain: "Espagne", Sweden: "Suède", Switzerland: "Suisse", Turkey: "Turquie", UAE: "Émirats arabes unis", UK: "Royaume-Uni", USA: "États-Unis" };
 const CITY_FR = { "Abu Dhabi": "Abou Dabi", Adelaide: "Adélaïde", Baku: "Bakou", Barcelona: "Barcelone", Bern: "Berne", Brussels: "Bruxelles", California: "Californie", "Eastern Cape Province": "Cap-Oriental", Florida: "Floride", Jeddah: "Djeddah", Lisbon: "Lisbonne", "Magny Cours": "Magny-Cours", "Mexico City": "Mexico", "Monte Carlo": "Monte-Carlo", Montreal: "Montréal", "New York State": "État de New York", Oporto: "Porto", Quebec: "Québec", Sochi: "Sotchi", Spa: "Spa-Francorchamps", Styria: "Styrie", Valencia: "Valence", "Yeongam County": "Yeongam" };
-const CIRCUIT_FR = {
+export const CIRCUIT_FR = {
   "Adelaide Street Circuit": "Circuit urbain d’Adélaïde", "Albert Park Grand Prix Circuit": "Circuit de l’Albert Park", "Bahrain International Circuit": "Circuit international de Bahreïn",
   "Baku City Circuit": "Circuit urbain de Bakou", "Buddh International Circuit": "Circuit international Buddh", "Charade Circuit": "Circuit de Charade", "Circuit Bremgarten": "Circuit de Bremgarten",
   "Circuit Park Zandvoort": "Circuit de Zandvoort", "Circuit of the Americas": "Circuit des Amériques", "Detroit Street Circuit": "Circuit urbain de Détroit", "Fuji Speedway": "Circuit du mont Fuji",
@@ -167,5 +171,5 @@ export function augmentF1(d) {
   for (const x of career.values()) delete x.races;
   // Éditions de la plus récente à la plus ancienne (comme celles de la base)
   editions.sort((a, b) => (b.year || 0) - (a.year || 0) || String(b.start || "").localeCompare(String(a.start || "")));
-  return { ...d, comps, editions, extra, f1: { career, unmapped: [...unmapped], added: editions.filter((e) => e.api).length } };
+  return { ...d, comps, editions, extra, f1: { career, driverEnt, teamEnt, unmapped: [...unmapped], added: editions.filter((e) => e.api).length } };
 }

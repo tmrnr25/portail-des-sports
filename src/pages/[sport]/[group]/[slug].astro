@@ -3,6 +3,7 @@ import Base from "../../../layouts/Base.astro";
 import { SPORTS, POS, getSport, initials, plural, seasonLabel } from "../../../lib/sport.js";
 import { f1Data, F1_CREDIT } from "../../../lib/f1.js";
 import { riderProfile } from "../../../lib/wikidata.js";
+import { f1Stats } from "../../../lib/f1-stats.js";
 export function getStaticPaths() {
   return SPORTS.flatMap((cfg) => {
     const s = getSport(cfg.key);
@@ -42,6 +43,7 @@ const rp = cfg.key === "cyclisme" && x.group === "main" ? riderProfile(x) : { it
 // F1 : titres de champion du monde (pilotes ou constructeurs)
 const wcYears = cfg.key === "f1" ? f1Data().titlesOf(x) : [];
 // F1 : chiffres de carrière calculés course par course (priorité sur les comptes de la base)
+const f1c = cfg.key === "f1" ? f1Stats().countryOf(x) : null; // pays (page F1 par pays)
 const car = cfg.key === "f1" ? s.f1?.career.get(x.id) : null;
 const pl = (n, one, many) => [n.toLocaleString("fr-FR"), n > 1 ? many : one];
 const carKpis = car ? [
@@ -78,7 +80,7 @@ const posLabel = (k) => POS[k].label;
         <div class="crumb"><a href={s.url.home}>{cfg.label}</a> › <a href={s.url.group(x.group)}>{gc.label}</a> › {x.name}</div>
         <h1>{x.name}</h1>
         <div class="tags">
-          {x.nat && <span>{x.nat.emoji} {x.nat.name}</span>}
+          {f1c ? <a href={f1Stats().url.country(f1c)}>{f1c.emoji} {f1c.name}</a> : x.nat && <span>{x.nat.emoji} {x.nat.name}</span>}
           {Object.values(x.info || {}).map((v) => <span>{v}</span>)}
           {cfg.entities[x.group].retired && <span>{x.retired ? "Retraité" : "En activité"}</span>}
           {teams.map((t) => (s.hasPage(t) ? <a href={s.url.entity(t)}>{t.name}</a> : <span>{t.name}</span>))}

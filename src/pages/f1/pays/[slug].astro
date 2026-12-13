@@ -1,0 +1,197 @@
+---
+// Une nation en F1 : champions, victoires, pilotes, constructeurs, Grands Prix organisés.
+import Base from "../../../layouts/Base.astro";
+import SubNav from "../../../components/SubNav.astro";
+import { getSport, plural } from "../../../lib/sport.js";
+import { F1_CREDIT } from "../../../lib/f1.js";
+import { f1Stats } from "../../../lib/f1-stats.js";
+export function getStaticPaths() {
+  return f1Stats().countries.map((c) => ({ params: { slug: c.slug }, props: { c } }));
+}
+const { c } = Astro.props;
+const s = getSport("f1");
+const { countries, url } = f1Stats();
+const rank = countries.indexOf(c) + 1;
+const MAX = 20;
+const span = (ys) => (ys.length > 4 ? `${ys[0]}–${ys.at(-1)}` : ys.join(", "));
+const range = (a, b) => (a === b ? `${a}` : `${a}–${b}`);
+const kpis = [
+  [c.nDT, c.nDT > 1 ? "titres pilotes" : "titre pilotes", "gold"],
+  [c.nTT, c.nTT > 1 ? "titres constructeurs" : "titre constructeurs", "gold"],
+  [c.wins, c.wins > 1 ? "victoires en Grand Prix" : "victoire en Grand Prix", ""],
+  [c.podiums, c.podiums > 1 ? "podiums" : "podium", ""],
+  [c.poles, c.poles > 1 ? "pole positions" : "pole position", ""],
+  [c.drivers.length, c.drivers.length > 1 ? "pilotes" : "pilote", ""],
+  [c.teams.length, c.teams.length > 1 ? "constructeurs" : "constructeur", ""],
+  [c.races, c.races > 1 ? "Grands Prix organisés" : "Grand Prix organisé", ""],
+].filter(([v]) => v > 0);
+const winners = c.drivers.filter((d) => d.wins > 0).slice(0, 10);
+const maxW = Math.max(1, ...winners.map((d) => d.wins));
+const homeBy = new Map();
+for (const h of c.homeWins) { const k = h.who.name; if (!homeBy.has(k)) homeBy.set(k, { who: h.who, list: [] }); homeBy.get(k).list.push(h.race); }
+const home = [...homeBy.values()].sort((a, b) => b.list.length - a.list.length);
+const nav = [
+  (c.driverTitles.length || c.teamTitles.length) && ["champions", "Champions"],
+  winners.length && ["vainqueurs", "Vainqueurs"],
+  c.drivers.length && ["pilotes", "Pilotes"],
+  c.teams.length && ["constructeurs", "Constructeurs"],
+  c.hosted.length && ["grands-prix", "Grands Prix organisés"],
+].filter(Boolean);
+---
+<Base title={`${c.name} — Formule 1`} nav="f1" credit={F1_CREDIT} description={`${c.name} en Formule 1 : champions du monde, victoires, pilotes, constructeurs et Grands Prix organisés.`}>
+  <header class="band hero noart" style={`background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`}>
+    <div class="wrap">
+      <div>
+        <div class="crumb"><a href={s.url.home}>Formule 1</a> › <a href={url.countries}>Pays</a> › {c.name}</div>
+        <h1>{c.emoji} {c.name}</h1>
+        <div class="tags">
+          <span>{rank}<sup>{rank === 1 ? "er" : "e"}</sup> pays au palmarès</span>
+          {c.drivers.length > 0 && <span>{plural(c.drivers.length, "pilote", "pilotes")}, de {Math.min(...c.drivers.map((d) => d.first))} à {Math.max(...c.drivers.map((d) => d.last))}</span>}
+          <a href={url.countries}>Tous les pays</a>
+        </div>
+      </div>
+    </div>
+  </header>
+  {nav.length > 1 && <SubNav items={nav} />}
+
+  <section class="band">
+    <div class="wrap kpis">
+      {kpis.map(([n, l, cl]) => <div class={`kpi ${cl}`}><b>{n}</b><span>{l}</span></div>)}
+    </div>
+  </section>
+
+  {(c.driverTitles.length > 0 || c.teamTitles.length > 0) && (
+    <section class="band flush" id="champions">
+      <div class="wrap cols wide">
+        {c.driverTitles.length > 0 && (
+          <div>
+            <h2>Champions du monde pilotes</h2>
+            <p class="sub">{plural(c.driverTitles.length, "pilote", "pilotes")}, {plural(c.nDT, "titre", "titres")}.</p>
+            <ul class="feats">
+              {c.driverTitles.slice().sort((a, b) => b.years.length - a.years.length || a.years[0] - b.years[0]).map((x) => <li class="feat gold"><b>{x.who.href ? <a href={x.who.href}>{x.who.name}</a> : x.who.name} · {x.years.length}</b><span>{x.years.join(", ")}</span></li>)}
+            </ul>
+          </div>
+        )}
+        {c.teamTitles.length > 0 && (
+          <div>
+            <h2>Champions du monde constructeurs</h2>
+            <p class="sub">{plural(c.teamTitles.length, "constructeur", "constructeurs")}, {plural(c.nTT, "titre", "titres")}.</p>
+            <ul class="feats">
+              {c.teamTitles.slice().sort((a, b) => b.years.length - a.years.length || a.years[0] - b.years[0]).map((x) => <li class="feat gold"><b>{x.who.href ? <a href={x.who.href}>{x.who.name}</a> : x.who.name} · {x.years.length}</b><span>{span(x.years)}</span></li>)}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
+  )}
+
+  {winners.length > 0 && (
+    <section class="band flush" id="vainqueurs">
+      <div class="wrap cols wide">
+        <div>
+          <h2>Les plus victorieux</h2>
+          <p class="sub">{plural(c.winners, "pilote a", "pilotes ont")} gagné au moins un Grand Prix.</p>
+          <ol class="lb">
+            {winners.map((d, i) => <li><span class="rk">{i + 1}</span><span class="nm">{d.who.href ? <a href={d.who.href}>{d.who.name}</a> : d.who.name}</span><span class="bar"><i style={`width:${(d.wins / maxW) * 100}%;background:${s.cfg.color}`}></i></span><b>{d.wins}</b><small class="det">{range(d.first, d.last)}</small></li>)}
+          </ol>
+        </div>
+        <div>
+          <h2>Victoires à domicile</h2>
+          {home.length > 0 ? (
+            <>
+              <p class="sub">{plural(c.homeWins.length, "victoire", "victoires")} d'un pilote de ce pays dans un Grand Prix organisé chez lui.</p>
+              <ul class="feats">
+                {home.map((h) => <li class="feat"><b>{h.who.href ? <a href={h.who.href}>{h.who.name}</a> : h.who.name} · {h.list.length}</b><span>{h.list.map((r, i) => <>{i > 0 && ", "}{r.href ? <a href={r.href}>{r.label}</a> : r.label}</>)}</span></li>)}
+              </ul>
+            </>
+          ) : <p class="sub">{c.hosted.length ? "Aucun pilote de ce pays n'a gagné un Grand Prix organisé chez lui." : "Ce pays n'a jamais organisé de Grand Prix."}</p>}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {c.drivers.length > 0 && (
+    <section class="band flush" id="pilotes">
+      <div class="wrap">
+        <h2>Pilotes</h2>
+        <p class="sub">Tous les pilotes de ce pays ayant pris part à un Grand Prix, classés par victoires, podiums puis Grands Prix disputés.</p>
+        <div class="scroll-x">
+          <table class="stack" id="pil">
+            <thead><tr><th>Pilote</th><th>Saisons</th><th class="num">Grands Prix</th><th class="num">Victoires</th><th class="num">Podiums</th><th class="num">Poles</th></tr></thead>
+            <tbody>
+              {c.drivers.map((d, i) => (
+                <tr hidden={i >= MAX}>
+                  <td>{d.who.href ? <a href={d.who.href}>{d.who.name}</a> : d.who.name}</td>
+                  <td>{range(d.first, d.last)}</td>
+                  <td class="num">{d.starts}</td>
+                  <td class="num">{d.wins ? <b>{d.wins}</b> : ""}</td>
+                  <td class="num">{d.podiums || ""}</td>
+                  <td class="num">{d.poles || ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {c.drivers.length > MAX && <button class="more" data-list="pil" data-n={c.drivers.length - MAX} data-w="autres pilotes" type="button">Voir plus ({c.drivers.length - MAX} autres pilotes)</button>}
+      </div>
+    </section>
+  )}
+
+  {c.teams.length > 0 && (
+    <section class="band flush" id="constructeurs">
+      <div class="wrap">
+        <h2>Constructeurs</h2>
+        <p class="sub">Écuries de ce pays, classées par victoires puis par Grands Prix disputés.</p>
+        <div class="scroll-x">
+          <table class="stack" id="cons">
+            <thead><tr><th>Constructeur</th><th>Saisons</th><th class="num">Grands Prix</th><th class="num">Victoires</th><th class="num">Poles</th></tr></thead>
+            <tbody>
+              {c.teams.map((t, i) => (
+                <tr hidden={i >= MAX}>
+                  <td>{t.who.href ? <a href={t.who.href}>{t.who.name}</a> : t.who.name}</td>
+                  <td>{range(t.first, t.last)}</td>
+                  <td class="num">{t.starts}</td>
+                  <td class="num">{t.wins ? <b>{t.wins}</b> : ""}</td>
+                  <td class="num">{t.poles || ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {c.teams.length > MAX && <button class="more" data-list="cons" data-n={c.teams.length - MAX} data-w="autres constructeurs" type="button">Voir plus ({c.teams.length - MAX} autres constructeurs)</button>}
+      </div>
+    </section>
+  )}
+
+  {c.hosted.length > 0 && (
+    <section class="band flush" id="grands-prix">
+      <div class="wrap">
+        <h2>Grands Prix organisés</h2>
+        <p class="sub">{plural(c.races, "course", "courses")} du championnat du monde disputées dans ce pays.</p>
+        <table class="stack">
+          <thead><tr><th>Grand Prix</th><th class="num">Éditions</th><th>Années</th><th>Circuits</th></tr></thead>
+          <tbody>
+            {c.hosted.map((h) => { const comp = s.comps.find((x) => x.name === h.name); return (
+              <tr>
+                <td>{comp ? <a href={s.url.comp(comp)}>{h.name}</a> : h.name}</td>
+                <td class="num"><b>{h.years.length}</b></td>
+                <td>{range(h.years[0], h.years.at(-1))}</td>
+                <td><small>{h.circuits.join(", ")}</small></td>
+              </tr>
+            ); })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+  <script is:inline>
+    {
+      document.querySelectorAll("button.more[data-list]").forEach((b) => b.addEventListener("click", () => {
+        const extra = [...document.querySelectorAll(`#${b.dataset.list} tbody tr`)].slice(20);
+        const open = extra.some((r) => r.hidden);
+        extra.forEach((r) => (r.hidden = !open));
+        b.textContent = open ? "Voir moins" : `Voir plus (${b.dataset.n} ${b.dataset.w})`;
+      }));
+    }
+  </script>
+</Base>

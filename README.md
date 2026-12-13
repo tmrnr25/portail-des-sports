@@ -76,6 +76,12 @@ Les classements finaux pilotes et constructeurs de chaque saison viennent de l'A
 - traduit en français les pays, villes et circuits (tables `COUNTRY_FR`, `CITY_FR`, `CIRCUIT_FR`).
 Les noms anglais des Grands Prix sont traduits par la table `EN_FR` de `src/lib/f1-api.js` : un Grand Prix inconnu y garde son nom anglais.
 
+Avant 1994 la pole est déduite de la grille ; pour les voitures partagées des années 1950 (deux pilotes en pole), la table `POLE_FIX` de `src/lib/f1-api.js` donne le vrai poleman.
+
+`src/lib/f1-stats.js` calcule, à partir des mêmes résultats :
+- les records d'âge (plus jeunes et plus âgés vainqueurs, polemen et champions ; sans les 500 miles d'Indianapolis), les séries (victoires, podiums, poles consécutifs, victoires consécutives d'un constructeur), les hat-tricks (pole, victoire, meilleur tour : connus depuis 2004) et les victoires parties de loin, affichés sur `/f1/records/` ;
+- les pages par pays `/f1/pays/` : nationalité du pilote ou du constructeur (table `NAT_CODE`), Grands Prix comptés selon le pays du circuit. La nationalité des fiches pilotes renvoie vers la page du pays.
+
 ### Profils des coureurs (Wikidata)
 
 `scripts/fetch-wikidata-riders.mjs`, lancé pendant la construction, cherche chaque coureur de la base dans Wikidata (même nom, métier « coureur cycliste » ; un nom porté par plusieurs personnes est laissé de côté) et récupère sa date de naissance, sa nationalité, sa taille, son poids et ses équipes successives. Wikidata est sous licence CC0 : aucune mention de source n'est exigée. Le résultat s'affiche sur les fiches coureurs, et le nombre de coureurs retrouvés sur `/etat/`.

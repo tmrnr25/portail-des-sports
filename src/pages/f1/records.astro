@@ -3,13 +3,18 @@
 import Base from "../../layouts/Base.astro";
 import { getSport } from "../../lib/sport.js";
 import { f1Data, F1_CREDIT } from "../../lib/f1.js";
+import { f1Stats, ageText } from "../../lib/f1-stats.js";
+import SubNav from "../../components/SubNav.astro";
+const { ages, series, remontees } = f1Stats();
+const AGE_GROUPS = [["Vainqueurs de Grand Prix", ages.winners, "première victoire", "dernière victoire"], ["Pole positions", ages.poles, "première pole", "dernière pole"], ["Champions du monde", ages.champions, "premier titre", "dernier titre"]];
+const SERIES = [["Victoires consécutives", series.wins], ["Podiums consécutifs", series.podiums], ["Pole positions consécutives", series.poles]];
 const s = getSport("f1");
 const { driverTitles, teamTitles } = f1Data();
 const career = s.f1?.career || new Map();
 const TOP = 15;
 const board = (group, key) => [...career].map(([id, c]) => ({ e: s.ent.get(id), v: c[key], c })).filter((x) => x.e && x.e.group === group && x.v > 0)
   .sort((a, b) => b.v - a.v || a.e.name.localeCompare(b.e.name, "fr")).slice(0, TOP);
-const KEYS = [["wins", "Victoires"], ["poles", "Pole positions"], ["podiums", "Podiums"], ["fastest", "Meilleurs tours"], ["starts", "Grands Prix disputés"], ["points", "Points (barème actuel)"]];
+const KEYS = [["wins", "Victoires"], ["poles", "Pole positions"], ["podiums", "Podiums"], ["fastest", "Meilleurs tours" + (series.flFrom ? " (depuis " + series.flFrom + ")" : "")], ["starts", "Grands Prix disputés"], ["points", "Points (barème actuel)"]];
 const groups = [["main", "Pilotes", driverTitles], ["second", "Constructeurs", teamTitles]].map(([g, label, titles]) => ({
   g, label,
   boards: [
@@ -29,6 +34,7 @@ const fmt = (v) => (Number.isInteger(v) ? v.toLocaleString("fr-FR") : (Math.roun
       </div>
     </div>
   </header>
+  <SubNav items={[["pilotes", "Pilotes"], ["constructeurs", "Constructeurs"], ["ages", "Âges"], ["series", "Séries"], ["remontees", "Victoires de loin"]]} />
   {groups.map(({ g, label, boards }) => (
     <section class={`band${g === "second" ? " flush" : ""}`} id={g === "main" ? "pilotes" : "constructeurs"}>
       <div class="wrap">
@@ -44,4 +50,78 @@ const fmt = (v) => (Number.isInteger(v) ? v.toLocaleString("fr-FR") : (Math.roun
       </div>
     </section>
   ))}
+
+  <section class="band flush" id="ages">
+    <div class="wrap">
+      <h2>Records d'âge</h2>
+      <p class="sub">Âge le jour de la course, en années et jours (pour les champions : le jour de la dernière course de la saison). Les 500 miles d'Indianapolis (1950–1960) ne sont pas comptés.</p>
+      {AGE_GROUPS.map(([t, g, firstL, lastL]) => (
+        <div class="cols rec-ages">
+          <div>
+            <h3>{t} : les plus jeunes</h3>
+            <table class="stack rec">
+              <thead><tr><th class="num">#</th><th>Pilote</th><th>Âge</th><th>{firstL[0].toUpperCase() + firstL.slice(1)}</th></tr></thead>
+              <tbody>{g.young.map((x, i) => <tr><td class="num">{i + 1}</td><td>{x.who.href ? <a href={x.who.href}>{x.who.name}</a> : x.who.name}</td><td><b>{ageText(x.first.age)}</b></td><td>{x.first.race ? (x.first.race.href ? <a href={x.first.race.href}>{x.first.race.label}</a> : x.first.race.label) : x.first.year}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <div>
+            <h3>{t} : les plus âgés</h3>
+            <table class="stack rec">
+              <thead><tr><th class="num">#</th><th>Pilote</th><th>Âge</th><th>{lastL[0].toUpperCase() + lastL.slice(1)}</th></tr></thead>
+              <tbody>{g.old.map((x, i) => <tr><td class="num">{i + 1}</td><td>{x.who.href ? <a href={x.who.href}>{x.who.name}</a> : x.who.name}</td><td><b>{ageText(x.last.age)}</b></td><td>{x.last.race ? (x.last.race.href ? <a href={x.last.race.href}>{x.last.race.label}</a> : x.last.race.label) : x.last.year}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="band flush" id="series">
+    <div class="wrap">
+      <h2>Séries</h2>
+      <p class="sub">Courses consécutives parmi celles que le pilote a disputées (les 500 miles d'Indianapolis ne sont pas comptés). Meilleure série de chaque pilote.</p>
+      <div class="cols rec-ages">
+        {[...SERIES, ["Victoires consécutives d'un constructeur", series.teamWins]].map(([t, rows]) => (
+          <div>
+            <h3>{t}</h3>
+            <table class="stack rec">
+              <thead><tr><th class="num">#</th><th>{t.includes("constructeur") ? "Constructeur" : "Pilote"}</th><th class="num">Série</th><th>De… à…</th></tr></thead>
+              <tbody>{rows.map((x, i) => <tr><td class="num">{i + 1}</td><td>{x.who.href ? <a href={x.who.href}>{x.who.name}</a> : x.who.name}</td><td class="num"><b>{x.st.n}</b></td><td><small>{x.from.href ? <a href={x.from.href}>{x.from.label}</a> : x.from.label}{x.st.n > 1 && <> → {x.to.href ? <a href={x.to.href}>{x.to.label}</a> : x.to.label}</>}</small></td></tr>)}</tbody>
+            </table>
+          </div>
+        ))}
+      </div>
+      {series.hatTricks.length > 0 && (
+        <div class="rec-ages">
+          <h3>Hat-tricks{series.flFrom && <> depuis {series.flFrom}</>}</h3>
+          <p class="sub">Pole position, victoire et meilleur tour en course lors du même Grand Prix.</p>
+          <table class="stack rec">
+            <thead><tr><th class="num">#</th><th>Pilote</th><th class="num">Hat-tricks</th><th>Dernier</th></tr></thead>
+            <tbody>{series.hatTricks.map((x, i) => <tr><td class="num">{i + 1}</td><td>{x.who.href ? <a href={x.who.href}>{x.who.name}</a> : x.who.name}</td><td class="num"><b>{x.n}</b></td><td>{x.last.href ? <a href={x.last.href}>{x.last.label}</a> : x.last.label}</td></tr>)}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <section class="band flush" id="remontees">
+    <div class="wrap cols rec-ages">
+      <div>
+        <h2>Victoires parties de loin</h2>
+        <p class="sub">Les victoires obtenues en partant le plus loin sur la grille (10e place ou au-delà).</p>
+        <table class="stack rec">
+          <thead><tr><th class="num">Départ</th><th>Vainqueur</th><th>Grand Prix</th></tr></thead>
+          <tbody>{remontees.far.map((x) => <tr><td class="num"><b>{x.grid === 0 ? "Stands" : `${x.grid}e`}</b></td><td>{x.who.href ? <a href={x.who.href}>{x.who.name}</a> : x.who.name}</td><td>{x.race.href ? <a href={x.race.href}>{x.race.label}</a> : x.race.label}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <div>
+        <h2>Place de départ moyenne</h2>
+        <p class="sub">Pour les pilotes d'au moins 10 victoires : où ils partaient en moyenne quand ils ont gagné, du plus loin au plus près.</p>
+        <table class="stack rec">
+          <thead><tr><th>Pilote</th><th class="num">Victoires</th><th class="num">Départ moyen</th><th class="num">Depuis la pole</th><th class="num">Plus loin</th></tr></thead>
+          <tbody>{remontees.avgGrid.map((x) => <tr><td>{x.who.href ? <a href={x.who.href}>{x.who.name}</a> : x.who.name}</td><td class="num">{x.n}</td><td class="num"><b>{x.avg.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b></td><td class="num">{x.fromPole}</td><td class="num">{x.worst === 99 ? "Stands" : `${x.worst}e`}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 </Base>
