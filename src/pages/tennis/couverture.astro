@@ -5,7 +5,7 @@ import { editions, competitions, editionsByComp, coverage, coverageText, ROUNDS,
 const ORDER = ["Grand Chelem", "Masters", "JO", "Masters 1000", "ATP 500", "ATP 250", "Super Series", "Regular Series", "Masters Next Gen"];
 const cats = [...new Set(editions.map((e) => e.category).filter(Boolean))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b));
 const byCat = cats.map((cat) => ({ cat, cov: coverage(editions.filter((e) => e.category === cat)) })).filter((x) => x.cov);
-const all = coverage(editions);
+const all = coverage(editions) || { from: "—", to: "—", count: 0, rounds: [] }; // base vide : rien à couvrir
 const byComp = competitions.map((c) => ({ c, cov: coverage(editionsByComp.get(c.id) || []) })).filter((x) => x.cov).sort((a, b) => (ORDER.indexOf(a.c.category) + 1 || 99) - (ORDER.indexOf(b.c.category) + 1 || 99) || a.c.name.localeCompare(b.c.name, "fr"));
 ---
 <Base title="Couverture des données" nav="tennis" description="Années, catégories et tours couverts par le site, pour savoir si une case vide veut dire « pas de résultat » ou « non renseigné ».">

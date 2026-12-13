@@ -75,3 +75,7 @@ Les classements finaux pilotes et constructeurs de chaque saison viennent de l'A
 - calcule les chiffres de carrière (Grands Prix disputés, victoires, podiums, pole positions, meilleurs tours, points recalculés au barème actuel 25-18-15-12-10-8-6-4-2-1) et la page `/f1/records/` ;
 - traduit en français les pays, villes et circuits (tables `COUNTRY_FR`, `CITY_FR`, `CIRCUIT_FR`).
 Les noms anglais des Grands Prix sont traduits par la table `EN_FR` de `src/lib/f1-api.js` : un Grand Prix inconnu y garde son nom anglais.
+
+### Profils des coureurs (Wikidata)
+
+`scripts/fetch-wikidata-riders.mjs`, lancé pendant la construction, cherche chaque coureur de la base dans Wikidata (même nom, métier « coureur cycliste » ; un nom porté par plusieurs personnes est laissé de côté) et récupère sa date de naissance, sa nationalité, sa taille, son poids et ses équipes successives. Wikidata est sous licence CC0 : aucune mention de source n'est exigée. Le résultat s'affiche sur les fiches coureurs, et le nombre de coureurs retrouvés sur `/etat/`.

@@ -2,6 +2,7 @@
 import Base from "../../../layouts/Base.astro";
 import { SPORTS, POS, getSport, initials, plural, seasonLabel } from "../../../lib/sport.js";
 import { f1Data, F1_CREDIT } from "../../../lib/f1.js";
+import { riderProfile } from "../../../lib/wikidata.js";
 export function getStaticPaths() {
   return SPORTS.flatMap((cfg) => {
     const s = getSport(cfg.key);
@@ -36,6 +37,8 @@ const teams = (x.teams || []).map((id) => s.ent.get(id)).filter(Boolean);
 const kc = cfg.entityKpis || {};
 const AW = s.awardWord;
 const catWins = (cat) => wins.filter((r) => s.compById.get(r.e.compId)?.category === cat).length;
+// Cyclisme : profil du coureur (naissance, nationalité, taille, poids, équipes)
+const rp = cfg.key === "cyclisme" && x.group === "main" ? riderProfile(x) : { items: [], teams: [] };
 // F1 : titres de champion du monde (pilotes ou constructeurs)
 const wcYears = cfg.key === "f1" ? f1Data().titlesOf(x) : [];
 // F1 : chiffres de carrière calculés course par course (priorité sur les comptes de la base)
@@ -80,6 +83,7 @@ const posLabel = (k) => POS[k].label;
           {cfg.entities[x.group].retired && <span>{x.retired ? "Retraité" : "En activité"}</span>}
           {teams.map((t) => (s.hasPage(t) ? <a href={s.url.entity(t)}>{t.name}</a> : <span>{t.name}</span>))}
         </div>
+        {rp.items.length > 0 && <dl class="profile">{rp.items.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       </div>
     </div>
   </header>
@@ -91,6 +95,16 @@ const posLabel = (k) => POS[k].label;
     {wcYears.length > 0 && <p class="wrap kpi-note">Champion du monde : {wcYears.join(", ")} · <a href="/f1/champions/">tous les champions</a></p>}
     {car && <p class="wrap kpi-note">Carrière en Grand Prix de {car.first} à {car.last}. Points recalculés avec le barème actuel (25 points pour une victoire, 18 pour la 2e… 1 pour la 10e), pour comparer les époques. · <a href="/f1/records/">records</a></p>}
   </section>
+
+  {rp.teams.length > 0 && (
+    <section class="band flush" id="equipes">
+      <div class="wrap">
+        <h2>Équipes</h2>
+        <p class="sub">Ses équipes successives.</p>
+        <ol class="team-line">{rp.teams.map((t) => <li><b>{t.name}</b>{t.years && <small>{t.years}</small>}</li>)}</ol>
+      </div>
+    </section>
+  )}
 
   {wins.length > 0 && (
     <section class="band flush">
