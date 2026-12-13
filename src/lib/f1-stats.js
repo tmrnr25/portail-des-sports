@@ -336,6 +336,13 @@ export function f1Stats() {
     return { list, tot, quali, gridBefore: quali ? Math.min(...RACES.filter((r) => r.quali?.length).map((r) => r.year)) : null };
   };
 
-  cache = { ages, series, remontees, countries, seasons: seasonsList, teamProfile, circuits, circuitsByCountry, duels, countryOf: (x) => entCountry.get(x?.id) || byName.get(x?.nat?.name) || null, url: { countries: "/f1/pays/", country: (c) => `/f1/pays/${c.slug}/`, seasons: "/f1/saisons/", circuits: "/f1/circuits/" } };
+  // Pilotes et constructeurs présents dans les résultats mais sans fiche (pour la page État des données)
+  const noPage = (map, ref, statsOf) => [...map.keys()].map((id) => ({ id, who: ref(id), ...statsOf(id) })).filter((x) => !x.who.href)
+    .sort((a, b) => b.wins - a.wins || b.podiums - a.podiums || b.starts - a.starts || a.who.name.localeCompare(b.who.name, "fr"));
+  const dStats = (id) => { const l = runs.get(id) || []; return { starts: l.length, wins: l.filter((x) => x.pos === 1).length, podiums: l.filter((x) => x.pos && x.pos <= 3).length, first: l[0]?.race.year, last: l.at(-1)?.race.year, indyOnly: l.length > 0 && l.every((x) => x.race.indy) }; };
+  const tStats = (id) => { const l = teamRuns.get(id) || []; return { starts: l.length, wins: l.filter((x) => x.win).length, podiums: 0, first: l[0]?.race.year, last: l.at(-1)?.race.year }; };
+  const missing = { drivers: noPage(runs, driver, dStats), teams: noPage(teamRuns, team, tStats) };
+
+  cache = { ages, series, remontees, countries, seasons: seasonsList, missing, teamProfile, circuits, circuitsByCountry, duels, countryOf: (x) => entCountry.get(x?.id) || byName.get(x?.nat?.name) || null, url: { countries: "/f1/pays/", country: (c) => `/f1/pays/${c.slug}/`, seasons: "/f1/saisons/", circuits: "/f1/circuits/" } };
   return cache;
 }

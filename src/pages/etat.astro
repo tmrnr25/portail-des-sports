@@ -3,6 +3,7 @@
 import Base from "../layouts/Base.astro";
 import { SPORTS, getSport } from "../lib/sport.js";
 import * as tennis from "../lib/tennis.js";
+import { f1Stats } from "../lib/f1-stats.js";
 const files = import.meta.glob("../data/*.json", { eager: true, import: "default" });
 const t = files["../data/tennis.json"];
 const rows = [
@@ -14,6 +15,7 @@ const rows = [
       label: cfg.label, meta: d.meta || {},
       counts: [["compétitions", s.comps.length], ["éditions", s.editions.length], ...Object.keys(cfg.groups).map((g) => [cfg.groups[g].label.toLowerCase(), s.groups[g].length])],
       warnings: d.warnings || [],
+      missing: cfg.key === "f1" ? f1Stats().missing : null,
     };
   }),
 ];
@@ -90,6 +92,13 @@ const date = (iso) => (iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: 
               {r.warnings.length > 500 && <p class="muted">… et {r.warnings.length - 500} autres.</p>}
             </details>
           ) : <p class="muted">Aucun point à vérifier.</p>}
+          {r.missing && [["drivers", "pilotes", "Pilote"], ["teams", "constructeurs", "Constructeur"]].map(([k, w]) => r.missing[k].length > 0 && (
+            <details style="margin-top:8px">
+              <summary>{r.missing[k].length} {w} sans fiche dans Notion</summary>
+              <p class="muted">Présents dans les résultats des Grands Prix (API), mais absents de la base {w === "pilotes" ? "des pilotes" : "des constructeurs"} : ils apparaissent sur le site sans lien. Classés par victoires, podiums puis Grands Prix disputés.{k === "drivers" && " « Indianapolis seulement » : pilotes qui n'ont couru que les 500 miles d'Indianapolis (1950–1960)."}</p>
+              <ol>{r.missing[k].map((m) => <li><b>{m.who.name}</b> — {m.starts} GP{m.wins ? `, ${m.wins} victoire${m.wins > 1 ? "s" : ""}` : ""}{m.podiums && !m.wins ? `, ${m.podiums} podium${m.podiums > 1 ? "s" : ""}` : ""}{m.wins && m.podiums ? `, ${m.podiums} podiums` : ""} · {m.first === m.last ? m.first : `${m.first}–${m.last}`}{m.indyOnly ? " · Indianapolis seulement" : ""}</li>)}</ol>
+            </details>
+          ))}
         </div>
       ))}
     </div>
