@@ -30,22 +30,23 @@ const thisYear = new Date().getUTCFullYear();
 
 for (let year = 1950; year <= thisYear; year++) {
   const known = data.seasons[year];
-  if (known?.final) continue; // saison terminée déjà enregistrée
+  if (known?.final && known.v >= 2) continue; // saison terminée déjà enregistrée (classements complets)
   if (requests + 2 > MAX_REQUESTS) { console.log("Plafond de requêtes atteint, la suite au prochain passage."); break; }
-  const d = await get(`${API}/${year}/driverStandings.json?limit=30`);
+  const d = await get(`${API}/${year}/driverStandings.json?limit=100`);
   const lists = d.MRData?.StandingsTable?.StandingsLists || [];
   if (!lists.length) { console.log(`${year} : pas encore de classement`); continue; }
   const L = lists[0];
-  const drivers = (L.DriverStandings || []).slice(0, 10).map((s) => ({
-    pos: +s.position || null, points: +s.points, wins: +s.wins,
+  // classement complet (v2) ; « pos » vide pour un pilote non classé
+  const drivers = (L.DriverStandings || []).map((s) => ({
+    pos: +s.position || null, points: +s.points, wins: +s.wins, id: s.Driver.driverId, teamIds: (s.Constructors || []).map((c) => c.constructorId),
     name: `${s.Driver.givenName} ${s.Driver.familyName}`, nationality: s.Driver.nationality || null, born: s.Driver.dateOfBirth || null,
     team: (s.Constructors || []).map((c) => c.name).join(" / ") || null,
   }));
   let constructors = [];
   if (year >= 1958) { // pas de championnat constructeurs avant 1958
-    const c = await get(`${API}/${year}/constructorStandings.json?limit=30`);
+    const c = await get(`${API}/${year}/constructorStandings.json?limit=100`);
     const CL = c.MRData?.StandingsTable?.StandingsLists?.[0];
-    constructors = (CL?.ConstructorStandings || []).slice(0, 10).map((s) => ({ pos: +s.position || null, points: +s.points, wins: +s.wins, name: s.Constructor.name, nationality: s.Constructor.nationality || null }));
+    constructors = (CL?.ConstructorStandings || []).map((s) => ({ pos: +s.position || null, points: +s.points, wins: +s.wins, id: s.Constructor.constructorId, name: s.Constructor.name, nationality: s.Constructor.nationality || null }));
   }
   // Saison terminée : une année passée, ou l'année en cours une fois la dernière course du calendrier courue
   let final = year < thisYear, rounds = null;
@@ -54,7 +55,7 @@ for (let year = 1950; year <= thisYear; year++) {
     rounds = (cal.MRData?.RaceTable?.Races || []).length || null;
     final = !!rounds && +L.round >= rounds;
   }
-  data.seasons[year] = { year, round: +L.round || null, rounds, final, drivers, constructors };
+  data.seasons[year] = { v: 2, year, round: +L.round || null, rounds, final, drivers, constructors };
   console.log(`${year} : champion ${drivers[0]?.name || "?"}${constructors[0] ? `, constructeurs ${constructors[0].name}` : ""}`);
 }
 
