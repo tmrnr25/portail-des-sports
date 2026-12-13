@@ -1,0 +1,40 @@
+---
+// Évolution des points au fil d'une saison (courbes cumulées, une par pilote).
+// props : labels (nom de chaque manche), series [{ who: { name, href }, values: [points cumulés] }]
+const { labels = [], series = [] } = Astro.props;
+const W = 880, H = 340, L = 44, R = 150, T = 16, B = 34;
+const n = labels.length;
+const max = Math.max(1, ...series.flatMap((s) => s.values));
+const step = [5, 10, 20, 25, 50, 100, 200].find((v) => max / v <= 6) || 100;
+const top = Math.ceil(max / step) * step;
+const x = (i) => L + (n <= 1 ? 0 : (i / (n - 1)) * (W - L - R));
+const y = (v) => T + (1 - v / top) * (H - T - B);
+const ticks = [];
+for (let v = 0; v <= top; v += step) ticks.push(v);
+const lines = series.map((s, k) => ({ ...s, color: `var(--s${(k % 6) + 1})`, d: s.values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" "), end: s.values.at(-1) || 0 }));
+// étiquettes au bout des courbes, écartées pour ne pas se chevaucher
+const ends = lines.map((l, k) => ({ k, y: y(l.end) })).sort((a, b) => a.y - b.y);
+for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+const endY = new Map(ends.map((e) => [e.k, e.y]));
+const every = n > 16 ? 2 : 1;
+const fmt = (v) => v.toLocaleString("fr-FR");
+---
+{n > 1 && series.length > 0 && (
+  <figure class="ptchart">
+    <ul class="ptlegend">{lines.map((l) => <li><i style={`background:${l.color}`}></i>{l.who.href ? <a href={l.who.href}>{l.who.name}</a> : l.who.name}</li>)}</ul>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Évolution des points : ${lines.map((l) => `${l.who.name} ${fmt(l.end)}`).join(", ")}`}>
+      {ticks.map((v) => <g><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} class="grid" /><text x={L - 8} y={y(v) + 4} class="ax" text-anchor="end">{fmt(v)}</text></g>)}
+      {labels.map((lb, i) => (i % every === 0 || i === n - 1) && <text x={x(i)} y={H - B + 18} class="ax" text-anchor="middle">{i + 1}</text>)}
+      <text x={W - R} y={H - 4} class="ax" text-anchor="end">Manche</text>
+      {lines.slice().reverse().map((l) => <path d={l.d} fill="none" stroke={l.color} stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />)}
+      {lines.map((l, k) => <g><circle cx={x(n - 1)} cy={y(l.end)} r="4" fill={l.color} stroke="var(--bg)" stroke-width="2" /><text x={x(n - 1) + 10} y={endY.get(k) + 4} class="end">{l.who.name.split(" ").at(-1)} · {fmt(l.end)}</text></g>)}
+      {labels.map((lb, i) => (
+        <g class="hit">
+          <rect x={x(i) - (W - L - R) / Math.max(1, n - 1) / 2} y={T} width={(W - L - R) / Math.max(1, n - 1)} height={H - T - B} fill="transparent" />
+          <line x1={x(i)} x2={x(i)} y1={T} y2={H - B} class="cross" />
+          <title>{`Manche ${i + 1} · ${lb}\n${lines.map((l) => `${l.who.name} : ${fmt(l.values[i])} pts`).join("\n")}`}</title>
+        </g>
+      ))}
+    </svg>
+  </figure>
+)}

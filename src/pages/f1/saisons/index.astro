@@ -1,0 +1,39 @@
+---
+// Toutes les saisons du championnat du monde de F1.
+import Base from "../../../layouts/Base.astro";
+import { getSport } from "../../../lib/sport.js";
+import L from "../../../components/L.astro";
+import { F1_CREDIT } from "../../../lib/f1.js";
+import { f1Stats } from "../../../lib/f1-stats.js";
+const s = getSport("f1");
+const { seasons } = f1Stats();
+---
+<Base title="Saisons — Formule 1" nav="f1" credit={F1_CREDIT} description="Toutes les saisons du championnat du monde de Formule 1 depuis 1950 : champions, classements, calendrier et évolution des points.">
+  <header class="band hero noart" style={`background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`}>
+    <div class="wrap">
+      <div>
+        <div class="crumb"><a href={s.url.home}>Formule 1</a> › Saisons</div>
+        <h1>Saisons</h1>
+        <p>{seasons.length} saisons du championnat du monde, de {seasons.at(-1)?.year} à {seasons[0]?.year}. Chaque saison a sa page : classements complets, calendrier avec poleman et vainqueur de chaque course, et évolution des points.</p>
+      </div>
+    </div>
+  </header>
+  <section class="band">
+    <div class="wrap">
+      <table class="stack">
+        <thead><tr><th>Saison</th><th>Champion du monde</th><th>Écurie</th><th>Champion constructeurs</th><th class="num">Courses</th></tr></thead>
+        <tbody>
+          {seasons.map((y) => (
+            <tr>
+              <td data-l="Saison"><a href={y.href}><b>{y.year}</b></a></td>
+              <td data-l="Champion">{y.champion ? <L x={y.champion.who} /> : <span class="muted">en cours{y.drivers[0] ? <> · en tête : {<L x={y.drivers[0].who} />}</> : ""}</span>}</td>
+              <td data-l="Écurie">{y.champion ? y.champion.teams.map((t, i) => <>{i > 0 && " / "}{<L x={t} />}</>) : ""}</td>
+              <td data-l="Constructeurs">{y.champTeam ? <L x={y.champTeam.who} /> : y.year < 1958 ? <span class="muted">—</span> : ""}</td>
+              <td data-l="Courses" class="num">{y.races.length}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Base>

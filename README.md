@@ -69,7 +69,7 @@ Les classements finaux pilotes et constructeurs de chaque saison viennent de l'A
 
 ### Résultats des Grands Prix de F1
 
-`scripts/fetch-f1-races.mjs` (lancé par la même tâche GitHub) garde les résultats de chaque saison dans `donnees/f1/courses-AAAA.json`. Au moment de la construction, `src/lib/f1-api.js` :
+`scripts/fetch-f1-races.mjs` (lancé par la même tâche GitHub) garde les résultats de chaque saison dans `donnees/f1/courses-AAAA.json`, avec les qualifications complètes (depuis 1994) et les courses sprint (depuis 2021). `scripts/fetch-f1-seasons.mjs` garde les classements pilotes et constructeurs complets. Un fichier au format v1 est complété une fois, puis n'est plus redemandé. Au moment de la construction, `src/lib/f1-api.js` :
 - source principale : ses résultats remplacent ceux de la base dans les éditions existantes, et les éditions manquantes sont ajoutées, y compris le Championnat du monde saison par saison ;
 - affiche par leur nom, sans fiche, les pilotes et constructeurs absents de la base ;
 - calcule les chiffres de carrière (Grands Prix disputés, victoires, podiums, pole positions, meilleurs tours, points recalculés au barème actuel 25-18-15-12-10-8-6-4-2-1) et la page `/f1/records/` ;
@@ -80,6 +80,10 @@ Avant 1994 la pole est déduite de la grille ; pour les voitures partagées des 
 
 `src/lib/f1-stats.js` calcule, à partir des mêmes résultats :
 - les records d'âge (plus jeunes et plus âgés vainqueurs, polemen et champions ; sans les 500 miles d'Indianapolis), les séries (victoires, podiums, poles consécutifs, victoires consécutives d'un constructeur), les hat-tricks (pole, victoire, meilleur tour : connus depuis 2004) et les victoires parties de loin, affichés sur `/f1/records/` ;
+- les pages saison `/f1/saisons/AAAA/` (classements complets, calendrier avec poleman, vainqueur et vainqueur du sprint, graphique des points cumulés course + sprint, composant `src/components/PointsChart.astro`) ;
+- les pages circuits `/f1/circuits/` (lieu, Grands Prix accueillis, les plus victorieux, poles, toutes les courses) ;
+- sur les fiches constructeurs : saison par saison (classement, points, victoires, podiums, poles, pilotes) et les pilotes passés par l'écurie ;
+- sur les fiches pilotes : les duels avec chaque coéquipier, saison par saison (qualifications : positions de qualification depuis 1994, place sur la grille avant ; course : seulement quand les deux pilotes sont classés) ;
 - les pages par pays `/f1/pays/` : nationalité du pilote ou du constructeur (table `NAT_CODE`), Grands Prix comptés selon le pays du circuit. La nationalité des fiches pilotes renvoie vers la page du pays.
 
 ### Profils des coureurs (Wikidata)

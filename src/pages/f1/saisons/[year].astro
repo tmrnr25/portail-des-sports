@@ -1,0 +1,138 @@
+---
+// Une saison de F1 : classements, calendrier, évolution des points.
+import Base from "../../../layouts/Base.astro";
+import SubNav from "../../../components/SubNav.astro";
+import PointsChart from "../../../components/PointsChart.astro";
+import { getSport } from "../../../lib/sport.js";
+import L from "../../../components/L.astro";
+import { F1_CREDIT } from "../../../lib/f1.js";
+import { f1Stats } from "../../../lib/f1-stats.js";
+export function getStaticPaths() {
+  return f1Stats().seasons.map((y) => ({ params: { year: String(y.year) }, props: { y } }));
+}
+const { y } = Astro.props;
+const s = getSport("f1");
+const all = f1Stats().seasons;
+const prev = all.find((z) => z.year === y.year - 1), next = all.find((z) => z.year === y.year + 1);
+const fmt = (v) => (v == null ? "" : v.toLocaleString("fr-FR"));
+const dateFr = (d) => (d ? new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" }) : "");
+const MAX = 20;
+const nav = [["calendrier", "Calendrier"], ["pilotes", "Pilotes"], ...(y.constructors.length ? [["constructeurs", "Constructeurs"]] : []), ...(y.chart.series.length ? [["points", "Évolution des points"]] : [])];
+const lead = y.drivers[0];
+---
+<Base title={`Saison ${y.year} — Formule 1`} nav="f1" credit={F1_CREDIT} description={`Saison ${y.year} de Formule 1 : classements pilotes et constructeurs, calendrier, vainqueurs et évolution des points.`}>
+  <header class="band hero noart" style={`background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`}>
+    <div class="wrap">
+      <div>
+        <div class="crumb"><a href={s.url.home}>Formule 1</a> › <a href="/f1/saisons/">Saisons</a> › {y.year}</div>
+        <h1>Saison {y.year}</h1>
+        <p>
+          {y.champion ? <>Champion du monde : <b>{<L x={y.champion.who} />}</b>{y.champion.teams.length > 0 && <> ({y.champion.teams.map((t, i) => <>{i > 0 && " / "}{<L x={t} />}</>)})</>}{y.champTeam && <>. Champion constructeurs : <b>{<L x={y.champTeam.who} />}</b></>}.</> : lead ? <>Saison en cours. En tête : <b>{<L x={lead.who} />}</b>, {fmt(lead.points)} points.</> : "Saison en cours."}
+        </p>
+        <div class="tags">
+          <span>{y.races.length} courses</span>
+          {prev && <a href={prev.href}>‹ {prev.year}</a>}
+          {next && <a href={next.href}>{next.year} ›</a>}
+          <a href="/f1/saisons/">Toutes les saisons</a>
+        </div>
+      </div>
+    </div>
+  </header>
+  <SubNav items={nav} />
+
+  <section class="band" id="calendrier">
+    <div class="wrap">
+      <h2>Calendrier et résultats</h2>
+      <p class="sub">Poleman et vainqueur de chaque course{y.sprints ? ", et vainqueur de la course sprint quand il y en a eu une" : ""}.</p>
+      <div class="scroll-x">
+        <table class="stack">
+          <thead><tr><th class="num">#</th><th>Date</th><th>Grand Prix</th><th>Circuit</th><th>Pole</th><th>Vainqueur</th><th>Écurie</th>{y.sprints && <th>Sprint</th>}</tr></thead>
+          <tbody>
+            {y.races.map((r) => (
+              <tr>
+                <td data-l="Manche" class="num">{r.round}</td>
+                <td data-l="Date">{dateFr(r.date)}</td>
+                <td data-l="Grand Prix">{r.href ? <a href={r.href}>{r.short}</a> : r.short}</td>
+                <td data-l="Circuit">{<L x={r.circuit} />}{r.place && <><br /><small class="teamsmall">{r.place}</small></>}</td>
+                <td data-l="Pole">{<L x={r.pole} />}</td>
+                <td data-l="Vainqueur"><b>{<L x={r.winner} />}</b></td>
+                <td data-l="Écurie">{<L x={r.team} />}</td>
+                {y.sprints && <td data-l="Sprint">{<L x={r.sprint} />}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="band flush" id="pilotes">
+    <div class="wrap">
+      <h2>Classement des pilotes</h2>
+      <p class="sub">{y.complete ? "Classement complet." : "Classement officiel des premiers, puis les autres pilotes selon les points marqués en course."}{y.year < 1991 && " Jusqu'en 1990, seuls les meilleurs résultats de chaque pilote comptaient : son total peut être inférieur à la somme de ses points."}</p>
+      <div class="scroll-x">
+        <table class="stack" id="pil">
+          <thead><tr><th class="num">Pos.</th><th>Pilote</th><th>Écurie</th><th class="num">Points</th><th class="num">Victoires</th><th class="num">Podiums</th><th class="num">Poles</th><th class="num">Courses</th></tr></thead>
+          <tbody>
+            {y.drivers.map((d, i) => (
+              <tr hidden={i >= MAX}>
+                <td data-l="Position" class="num"><b>{d.pos || "–"}</b></td>
+                <td data-l="Pilote">{<L x={d.who} />}</td>
+                <td data-l="Écurie">{d.teams.map((t, k) => <>{k > 0 && " / "}{<L x={t} />}</>)}</td>
+                <td data-l="Points" class="num"><b>{fmt(d.points)}</b></td>
+                <td data-l="Victoires" class="num">{d.wins || ""}</td>
+                <td data-l="Podiums" class="num">{d.podiums || ""}</td>
+                <td data-l="Poles" class="num">{d.poles || ""}</td>
+                <td data-l="Courses" class="num">{d.starts || ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {y.drivers.length > MAX && <button class="more" data-list="pil" data-n={y.drivers.length - MAX} data-w="autres pilotes" type="button">Voir plus ({y.drivers.length - MAX} autres pilotes)</button>}
+    </div>
+  </section>
+
+  {y.constructors.length > 0 && (
+    <section class="band flush" id="constructeurs">
+      <div class="wrap">
+        <h2>Classement des constructeurs</h2>
+        <table class="stack" style="max-width:860px">
+          <thead><tr><th class="num">Pos.</th><th>Constructeur</th><th class="num">Points</th><th class="num">Victoires</th><th class="num">Podiums</th><th class="num">Poles</th></tr></thead>
+          <tbody>
+            {y.constructors.map((c) => (
+              <tr>
+                <td data-l="Position" class="num"><b>{c.pos || "–"}</b></td>
+                <td data-l="Constructeur">{<L x={c.who} />}</td>
+                <td data-l="Points" class="num"><b>{fmt(c.points)}</b></td>
+                <td data-l="Victoires" class="num">{c.wins || ""}</td>
+                <td data-l="Podiums" class="num">{c.podiums || ""}</td>
+                <td data-l="Poles" class="num">{c.poles || ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  {y.chart.series.length > 0 && (
+    <section class="band flush" id="points">
+      <div class="wrap">
+        <h2>Évolution des points</h2>
+        <p class="sub">Points cumulés course après course pour les {y.chart.series.length} premiers du classement{y.sprints ? " (courses sprint comprises)" : ""}. Survolez le graphique pour voir les points à chaque manche.{y.year < 1991 && " Ce sont les points marqués : le total final retenu peut être plus bas."}</p>
+        <PointsChart labels={y.chart.labels} series={y.chart.series} />
+      </div>
+    </section>
+  )}
+  <script is:inline>
+    {
+      document.querySelectorAll("button.more[data-list]").forEach((b) => b.addEventListener("click", () => {
+        const extra = [...document.querySelectorAll(`#${b.dataset.list} tbody tr`)].slice(20);
+        const open = extra.some((r) => r.hidden);
+        extra.forEach((r) => (r.hidden = !open));
+        b.textContent = open ? "Voir moins" : `Voir plus (${b.dataset.n} ${b.dataset.w})`;
+      }));
+    }
+  </script>
+</Base>

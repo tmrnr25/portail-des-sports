@@ -56,7 +56,7 @@ const maxT = Math.max(1, ...teamTitles.map((x) => x.years.length));
               <tbody>
                 {seasons.map((y) => { const c = y.drivers[0], v = y.drivers[1], k = y.constructors[0]; return (
                   <tr>
-                    <td class="y">{y.year}{!y.final && <small class="muted"> en cours</small>}</td>
+                    <td class="y"><a href={`/f1/saisons/${y.year}/`}>{y.year}</a>{!y.final && <small class="muted"> en cours</small>}</td>
                     <td class="first">{c ? (link(c) ? <a href={link(c)}>{c.name}</a> : c.name) : ""}</td>
                     <td>{c?.team || ""}</td>
                     <td class="num">{c ? c.points.toLocaleString("fr-FR") : ""}</td>

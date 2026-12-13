@@ -1,0 +1,5 @@
+---
+// Nom avec lien s'il a une page : x = { name, href }
+const { x } = Astro.props;
+---
+{x && (x.href ? <a href={x.href}>{x.name}</a> : x.name)}

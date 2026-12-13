@@ -305,3 +305,20 @@ table.rec td:nth-child(3) b{white-space:nowrap}
   table.stack.rec td::before{content:none}
   table.stack.rec th{padding:6px}
 }
+/* F1 : graphique d'évolution des points */
+.ptchart{margin:12px 0 0}
+.ptchart svg{width:100%;height:auto;display:block;overflow:visible}
+.ptchart .grid{stroke:var(--line);stroke-width:1}
+.ptchart .ax{font:500 12px Barlow,sans-serif;fill:var(--mute)}
+.ptchart .end{font:600 12px Barlow,sans-serif;fill:var(--ink,#1a1a1a)}
+.ptchart .cross{stroke:var(--mute);stroke-width:1;opacity:0}
+.ptchart .hit:hover .cross{opacity:.5}
+.ptlegend{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0 0 6px;padding:0;font-size:14px}
+.ptlegend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.teamsmall{color:var(--mute);font-size:13px}
+.duel{display:grid;grid-template-columns:2.4em 1fr 2.4em;align-items:center;gap:6px;min-width:150px}
+.duel .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:flex}
+.duel .bar i{display:block;height:100%}
+.duel b{text-align:end}.duel span{text-align:start;color:var(--mute)}
+.ptchart,.ptlegend{--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--s6:light-dark(#008a17,#0aac23)}
+.hero.noart p a{color:inherit;text-decoration:underline;text-underline-offset:2px}

@@ -1,0 +1,50 @@
+---
+// Tous les circuits du championnat du monde de F1.
+import Base from "../../../layouts/Base.astro";
+import L from "../../../components/L.astro";
+import { getSport } from "../../../lib/sport.js";
+import { F1_CREDIT } from "../../../lib/f1.js";
+import { f1Stats } from "../../../lib/f1-stats.js";
+const s = getSport("f1");
+const { circuits, url, countries } = f1Stats();
+const cHref = (name) => { const c = countries.find((z) => z.name === name); return c ? url.country(c) : null; };
+const n = (x) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const range = (a, b) => (a === b ? `${a}` : `${a}–${b}`);
+---
+<Base title="Circuits — Formule 1" nav="f1" credit={F1_CREDIT} description="Tous les circuits du championnat du monde de Formule 1 depuis 1950 : lieu, Grands Prix accueillis, pilotes les plus victorieux et poles.">
+  <header class="band hero noart" style={`background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`}>
+    <div class="wrap">
+      <div>
+        <div class="crumb"><a href={s.url.home}>Formule 1</a> › Circuits</div>
+        <h1>Circuits</h1>
+        <p>{circuits.length} circuits ont accueilli une course du championnat du monde, classés par nombre de courses.</p>
+      </div>
+    </div>
+  </header>
+  <section class="band">
+    <div class="wrap">
+      <div class="tools"><input type="search" id="q" placeholder="Chercher un circuit, une ville, un pays" aria-label="Chercher un circuit" /></div>
+      <table class="stack" id="ci">
+        <thead><tr><th>Circuit</th><th>Lieu</th><th class="num">Courses</th><th>Années</th><th>Dernier vainqueur</th></tr></thead>
+        <tbody>
+          {circuits.map((c) => (
+            <tr data-s={n(`${c.name} ${c.city || ""} ${c.country || ""}`)}>
+              <td data-l="Circuit"><a href={c.href}><b>{c.name}</b></a></td>
+              <td data-l="Lieu">{c.city}{c.city && c.country && ", "}{cHref(c.country) ? <a href={cHref(c.country)}>{c.emoji} {c.country}</a> : c.country}</td>
+              <td data-l="Courses" class="num"><b>{c.n}</b></td>
+              <td data-l="Années">{range(c.first, c.last)}</td>
+              <td data-l="Dernier vainqueur"><L x={c.lastWinner} /> <small class="teamsmall">{c.last}</small></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <script is:inline>
+    {
+      const q = document.getElementById("q"), rows = [...document.querySelectorAll("#ci tbody tr")];
+      const n = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      q.addEventListener("input", () => { const v = n(q.value.trim()); rows.forEach((r) => (r.hidden = v && !r.dataset.s.includes(v))); });
+    }
+  </script>
+</Base>

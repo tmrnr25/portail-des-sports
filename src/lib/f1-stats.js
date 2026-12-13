@@ -1,10 +1,11 @@
 // Records d'âge, séries, victoires de loin et pays de la F1, calculés course par course
 // à partir des résultats des Grands Prix (donnees/f1/courses-AAAA.json) et des champions (donnees/f1-saisons.json).
-import { RACE_SEASONS, EN_FR, COUNTRY_FR, CIRCUIT_FR } from "./f1-api.js";
+import { RACE_SEASONS, EN_FR, COUNTRY_FR, CIRCUIT_FR, CITY_FR, circuitSlug, seasonHref } from "./f1-api.js";
 import { getSport } from "./sport.js";
 
 const seasonFiles = import.meta.glob("../../donnees/f1-saisons.json", { eager: true, import: "default" });
-const CHAMPS = Object.values(Object.values(seasonFiles)[0]?.seasons || {}).filter((y) => y.final).sort((a, b) => a.year - b.year);
+const ALL_SEASONS = Object.values(Object.values(seasonFiles)[0]?.seasons || {}).sort((a, b) => a.year - b.year);
+const CHAMPS = ALL_SEASONS.filter((y) => y.final);
 
 const norm = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 export const slugify = (s) => norm(s).replace(/ /g, "-");
@@ -61,9 +62,9 @@ export function f1Stats() {
   const dEnt = s.f1?.driverEnt || {}, tEnt = s.f1?.teamEnt || {};
   const driver = (id) => { const d = DRIVERS.get(id) || { id, name: id }; const e = s.ent.get(dEnt[id]); return { ...d, name: e?.name || d.name, href: e && s.hasPage(e) ? s.url.entity(e) : null }; };
   const team = (id) => { const t = TEAMS.get(id) || { id, name: id }; const e = s.ent.get(tEnt[id]); return { ...t, name: e?.name || t.name, href: e && s.hasPage(e) ? s.url.entity(e) : null }; };
-  const edHref = new Map(); // « nom|année » -> page de l'édition (pour relier une course)
-  for (const e of s.editions) { const c = s.comps.find((x) => x.id === e.compId); if (c) { const k = `${norm(c.name)}|${e.year}`; if (!edHref.has(k)) edHref.set(k, s.url.edition ? s.url.edition(e) : null); } }
-  const raceRef = (r) => ({ label: `${r.fr} ${r.year}`, href: edHref.get(`${norm(r.fr)}|${r.year}`) || null, date: r.date });
+  const edHref = new Map(); // « année-manche » -> page de l'édition (pour relier une course)
+  for (const e of s.editions) if (e.raceKey && !edHref.has(e.raceKey)) edHref.set(e.raceKey, s.url.edition(e));
+  const raceRef = (r) => ({ label: `${r.fr} ${r.year}`, short: r.fr, href: edHref.get(`${r.year}-${r.round}`) || null, date: r.date });
 
   // Parcours de chaque pilote, course par course (une ligne par course : son meilleur résultat)
   const runs = new Map(); // id pilote -> [{ race, pos, grid, fl, pole, team }]
@@ -188,12 +189,12 @@ export function f1Stats() {
     const c = country(r.host);
     if (!c) continue;
     if (!c.hosted.has(r.fr)) c.hosted.set(r.fr, { name: r.fr, years: [], circuits: new Set() });
-    const h = c.hosted.get(r.fr); h.years.push(r.year); if (r.circuit?.name) h.circuits.add(CIRCUIT_FR[r.circuit.name] || r.circuit.name);
+    const h = c.hosted.get(r.fr); h.years.push(r.year); if (r.circuit?.name) h.circuits.add(JSON.stringify({ name: CIRCUIT_FR[r.circuit.name] || r.circuit.name, href: `/f1/circuits/${circuitSlug(r.circuit)}/` }));
   }
   const countries = [...C.values()].map((c) => {
     const drivers = [...c.drivers.values()].sort((a, b) => b.wins - a.wins || b.podiums - a.podiums || b.starts - a.starts || a.who.name.localeCompare(b.who.name, "fr"));
     const teams = [...c.teams.values()].sort((a, b) => b.wins - a.wins || b.starts - a.starts);
-    const hosted = [...c.hosted.values()].map((h) => ({ ...h, circuits: [...h.circuits] })).sort((a, b) => b.years.length - a.years.length);
+    const hosted = [...c.hosted.values()].map((h) => ({ ...h, circuits: [...h.circuits].map((j) => JSON.parse(j)) })).sort((a, b) => b.years.length - a.years.length);
     const nDT = c.driverTitles.reduce((t, x) => t + x.years.length, 0), nTT = c.teamTitles.reduce((t, x) => t + x.years.length, 0);
     return { ...c, drivers, teams, hosted, nDT, nTT, winners: drivers.filter((d) => d.wins > 0).length, races: hosted.reduce((t, h) => t + h.years.length, 0) };
   }).sort((a, b) => b.nDT - a.nDT || b.wins - a.wins || b.nTT - a.nTT || b.drivers.length - a.drivers.length || a.name.localeCompare(b.name, "fr"));
@@ -203,6 +204,135 @@ export function f1Stats() {
   const entCountry = new Map();
   for (const [id, eid] of Object.entries(dEnt)) { const c = byName.get(DRIVERS.get(id)?.nat); if (c && !entCountry.has(eid)) entCountry.set(eid, c); }
   for (const [id, eid] of Object.entries(tEnt)) { const c = byName.get(TEAMS.get(id)?.nat); if (c && !entCountry.has(eid)) entCountry.set(eid, c); }
-  cache = { ages, series, remontees, countries, countryOf: (x) => entCountry.get(x?.id) || byName.get(x?.nat?.name) || null, url: { countries: "/f1/pays/", country: (c) => `/f1/pays/${c.slug}/` } };
+  // 5. Saisons : classements, calendrier, évolution des points
+  const SPRINT_FROM = 2021;
+  const findIn = (season, name) => Object.entries(season?.drivers || {}).find(([, d]) => norm(`${d[0]} ${d[1]}`) === norm(name))?.[0];
+  const findTeamIn = (season, name) => Object.entries(season?.constructors || {}).find(([, c]) => norm(c[0]) === norm(name))?.[0];
+  const circuitRef = (ci) => (ci?.name ? { name: CIRCUIT_FR[ci.name] || ci.name, href: `/f1/circuits/${circuitSlug(ci)}/` } : null);
+  const seasonsList = RACE_SEASONS.map((rs) => {
+    const year = rs.year, st = ALL_SEASONS.find((y) => y.year === year);
+    const races = rs.races.map((r) => {
+      const R = RACES.find((x) => x.year === year && x.round === r.round);
+      const win = r.results.find((x) => x[2] === 1);
+      const spWin = (r.sprint || []).find((x) => x[2] === 1);
+      return { round: r.round, date: r.date, ...raceRef(R), indy: R.indy, circuit: circuitRef(r.circuit), place: [CITY_FR[r.circuit?.locality] || r.circuit?.locality, hostName(r.circuit?.country)].filter(Boolean).join(", "),
+        pole: r.pole ? driver(r.pole) : null, winner: win ? driver(win[0]) : null, team: win ? team(win[1]) : null, sprint: spWin ? driver(spWin[0]) : null };
+    });
+    // chiffres par pilote et constructeur sur la saison
+    const per = new Map(), perT = new Map();
+    const P = (m, id) => { if (!m.has(id)) m.set(id, { starts: 0, wins: 0, podiums: 0, poles: 0, pts: [], teams: new Set() }); return m.get(id); };
+    rs.races.forEach((r, i) => {
+      const seen = new Set();
+      for (const [d, t, pos] of r.results) {
+        const x = P(per, d); if (!seen.has(d)) { x.starts++; seen.add(d); } x.teams.add(t);
+        if (pos === 1) x.wins++; if (pos && pos <= 3) x.podiums++;
+        const y = P(perT, t); if (pos === 1) y.wins++; if (pos && pos <= 3) y.podiums++;
+      }
+      if (r.pole) { P(per, r.pole).poles++; const t = r.results.find((x) => x[0] === r.pole)?.[1]; if (t) P(perT, t).poles++; }
+      // points de la manche (course + sprint), cumulés
+      const pts = new Map();
+      for (const [d, , , , p] of r.results) pts.set(d, (pts.get(d) || 0) + (p || 0));
+      for (const [d, , , , p] of r.sprint || []) pts.set(d, (pts.get(d) || 0) + (p || 0));
+      for (const [d, x] of per) { const prev = x.pts.length ? x.pts.at(-1) : 0; while (x.pts.length < i) x.pts.push(prev); x.pts.push(prev + (pts.get(d) || 0)); }
+    });
+    for (const x of per.values()) while (x.pts.length < rs.races.length) x.pts.push(x.pts.at(-1) || 0);
+    // classements officiels (complets depuis la v2 des données) ; sinon recalculés à partir des courses
+    let drivers = (st?.drivers || []).map((d) => { const id = d.id || findIn(rs, d.name); const x = per.get(id); return { pos: d.pos, points: d.points, wins: d.wins, who: id ? driver(id) : { name: d.name, href: null }, id, teams: (d.teamIds?.length ? d.teamIds : [...(x?.teams || [])]).map(team), starts: x?.starts || 0, podiums: x?.podiums || 0, poles: x?.poles || 0 }; });
+    const official = drivers.length > 0, complete = official && drivers.length >= per.size - 2;
+    if (!complete) {
+      const known = new Set(drivers.map((d) => d.id));
+      const rest = [...per].filter(([id]) => !known.has(id)).map(([id, x]) => ({ pos: null, points: x.pts.at(-1) || 0, wins: x.wins, who: driver(id), id, teams: [...x.teams].map(team), starts: x.starts, podiums: x.podiums, poles: x.poles }))
+        .sort((a, b) => b.points - a.points || b.wins - a.wins || b.podiums - a.podiums);
+      drivers = [...drivers, ...rest];
+    }
+    const constructors = year < 1958 ? [] : (st?.constructors || []).map((c) => { const id = c.id || findTeamIn(rs, c.name); const x = perT.get(id); return { pos: c.pos, points: c.points, wins: c.wins, who: id ? team(id) : { name: c.name, href: null }, podiums: x?.podiums || 0, poles: x?.poles || 0 }; });
+    const top = drivers.slice(0, 6).filter((d) => per.has(d.id));
+    const chart = { labels: races.map((r) => r.short), series: top.map((d) => ({ who: d.who, values: per.get(d.id).pts })) };
+    return { year, final: st?.final ?? rs.final, href: seasonHref(year), races, drivers, constructors, complete: complete || !official, chart, sprints: year >= SPRINT_FROM && rs.races.some((r) => r.sprint?.length), champion: (st?.final ?? rs.final) ? drivers[0] : null, champTeam: (st?.final ?? rs.final) ? constructors[0] || null : null };
+  }).sort((a, b) => b.year - a.year);
+
+  // 6. Constructeurs : saison par saison et pilotes passés par l'écurie
+  const apiIdsOf = (map, eid) => Object.entries(map).filter(([, v]) => v === eid).map(([k]) => k);
+  const teamProfile = (eid) => {
+    const ids = new Set(apiIdsOf(tEnt, eid));
+    if (!ids.size) return null;
+    const years = new Map(), drv = new Map();
+    for (const r of RACES) {
+      const mine = r.results.filter((x) => ids.has(x[1]));
+      if (!mine.length) continue;
+      if (!years.has(r.year)) years.set(r.year, { year: r.year, starts: 0, wins: 0, podiums: 0, poles: 0, drivers: new Set(), names: new Set() });
+      const y = years.get(r.year); y.starts++;
+      for (const [d, t, pos] of mine) {
+        y.drivers.add(d); y.names.add(TEAMS.get(t)?.name);
+        if (pos === 1) y.wins++; if (pos && pos <= 3) y.podiums++;
+        if (!drv.has(d)) drv.set(d, { id: d, first: r.year, last: r.year, starts: 0, wins: 0, podiums: 0, poles: 0, races: new Set() });
+        const z = drv.get(d); z.last = r.year;
+        if (!z.races.has(`${r.year}-${r.round}`)) { z.races.add(`${r.year}-${r.round}`); z.starts++; }
+        if (pos === 1) z.wins++; if (pos && pos <= 3) z.podiums++;
+      }
+      if (mine.some((x) => x[0] === r.pole)) { y.poles++; drv.get(r.pole).poles++; }
+    }
+    const seasons = [...years.values()].map((y) => {
+      const st = ALL_SEASONS.find((z) => z.year === y.year);
+      const c = (st?.constructors || []).find((c) => ids.has(c.id) || [...ids].some((id) => norm(TEAMS.get(id)?.name) === norm(c.name)));
+      return { ...y, drivers: [...y.drivers].map(driver), names: [...y.names].filter(Boolean), pos: c?.pos || null, points: c?.points ?? null };
+    }).sort((a, b) => b.year - a.year);
+    const drivers = [...drv.values()].map(({ races, ...z }) => ({ ...z, who: driver(z.id) })).sort((a, b) => b.wins - a.wins || b.podiums - a.podiums || b.starts - a.starts);
+    return { seasons, drivers, first: Math.min(...years.keys()), last: Math.max(...years.keys()) };
+  };
+
+  // 7. Circuits
+  const CI = new Map();
+  for (const r of RACES) {
+    if (!r.circuit?.name) continue;
+    const slug = circuitSlug(r.circuit);
+    if (!CI.has(slug)) CI.set(slug, { slug, name: CIRCUIT_FR[r.circuit.name] || r.circuit.name, city: CITY_FR[r.circuit.locality] || r.circuit.locality, country: r.host, emoji: emojiOf(r.host), races: [] });
+    CI.get(slug).races.push(r);
+  }
+  const board = (list, key, who) => { const m = new Map(); for (const r of list) { const k = key(r); if (!k) continue; m.set(k, (m.get(k) || 0) + 1); } return [...m].map(([k, n]) => ({ who: who(k), n })).sort((a, b) => b.n - a.n).slice(0, 10); };
+  const circuits = [...CI.values()].map((c) => {
+    const winOf = (r) => r.results.find((x) => x[2] === 1);
+    const gps = new Map();
+    for (const r of c.races) { if (!gps.has(r.fr)) gps.set(r.fr, []); gps.get(r.fr).push(r.year); }
+    return { ...c, href: `/f1/circuits/${c.slug}/`, n: c.races.length, first: c.races[0].year, last: c.races.at(-1).year,
+      gps: [...gps].map(([name, years]) => ({ name, years, comp: s.comps.find((x) => x.name === name) || null })),
+      editions: c.races.slice().reverse().map((r) => { const w = winOf(r); return { ...raceRef(r), year: r.year, pole: r.pole ? driver(r.pole) : null, winner: w ? driver(w[0]) : null, team: w ? team(w[1]) : null }; }),
+      wins: board(c.races, (r) => winOf(r)?.[0], driver), poles: board(c.races, (r) => r.pole, driver), teamWins: board(c.races, (r) => winOf(r)?.[1], team),
+      lastWinner: (() => { const w = winOf(c.races.at(-1)); return w ? driver(w[0]) : null; })() };
+  }).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "fr"));
+  const circuitsByCountry = (name) => circuits.filter((c) => c.country === name);
+
+  // 8. Duels entre coéquipiers (même écurie, même course ; sans Indianapolis)
+  const duels = (eid) => {
+    const ids = new Set(apiIdsOf(dEnt, eid));
+    if (!ids.size) return null;
+    const rows = new Map();
+    for (const r of RACES) {
+      if (r.indy) continue;
+      const me = r.results.find((x) => ids.has(x[0]));
+      if (!me) continue;
+      const q = r.quali?.length ? new Map(r.quali.map(([d, p]) => [d, p])) : null;
+      const qPos = (x) => (q ? q.get(x[0]) || null : x[3] || null); // qualifications, sinon place sur la grille
+      const mates = new Set();
+      for (const o of r.results) {
+        if (o[1] !== me[1] || ids.has(o[0]) || mates.has(o[0])) continue;
+        mates.add(o[0]);
+        const k = `${r.year}|${me[1]}|${o[0]}`;
+        if (!rows.has(k)) rows.set(k, { year: r.year, team: team(me[1]), mate: driver(o[0]), mateId: o[0], races: 0, q: [0, 0], r: [0, 0], grid: !q });
+        const row = rows.get(k); row.races++;
+        if (q) row.grid = false;
+        const a = qPos(me), b = qPos(o);
+        if (a && b && a !== b) row.q[a < b ? 0 : 1]++;
+        if (me[2] && o[2] && me[2] !== o[2]) row.r[me[2] < o[2] ? 0 : 1]++;
+      }
+    }
+    const list = [...rows.values()].sort((a, b) => b.year - a.year || b.races - a.races);
+    if (!list.length) return null;
+    const tot = list.reduce((t, x) => ({ q: [t.q[0] + x.q[0], t.q[1] + x.q[1]], r: [t.r[0] + x.r[0], t.r[1] + x.r[1]] }), { q: [0, 0], r: [0, 0] });
+    const quali = RACES.some((r) => r.quali?.length);
+    return { list, tot, quali, gridBefore: quali ? Math.min(...RACES.filter((r) => r.quali?.length).map((r) => r.year)) : null };
+  };
+
+  cache = { ages, series, remontees, countries, seasons: seasonsList, teamProfile, circuits, circuitsByCountry, duels, countryOf: (x) => entCountry.get(x?.id) || byName.get(x?.nat?.name) || null, url: { countries: "/f1/pays/", country: (c) => `/f1/pays/${c.slug}/`, seasons: "/f1/saisons/", circuits: "/f1/circuits/" } };
   return cache;
 }

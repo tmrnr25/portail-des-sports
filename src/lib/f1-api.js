@@ -34,7 +34,7 @@ export const EN_FR = {
 
 // Traductions des lieux (l'API est en anglais)
 export const COUNTRY_FR = { Argentina: "Argentine", Australia: "Australie", Austria: "Autriche", Azerbaijan: "Azerbaïdjan", Bahrain: "Bahreïn", Belgium: "Belgique", Brazil: "Brésil", Canada: "Canada", China: "Chine", France: "France", Germany: "Allemagne", Hungary: "Hongrie", India: "Inde", Italy: "Italie", Japan: "Japon", Korea: "Corée du Sud", Malaysia: "Malaisie", Mexico: "Mexique", Monaco: "Monaco", Morocco: "Maroc", Netherlands: "Pays-Bas", Portugal: "Portugal", Qatar: "Qatar", Russia: "Russie", "Saudi Arabia": "Arabie saoudite", Singapore: "Singapour", "South Africa": "Afrique du Sud", Spain: "Espagne", Sweden: "Suède", Switzerland: "Suisse", Turkey: "Turquie", UAE: "Émirats arabes unis", UK: "Royaume-Uni", USA: "États-Unis" };
-const CITY_FR = { "Abu Dhabi": "Abou Dabi", Adelaide: "Adélaïde", Baku: "Bakou", Barcelona: "Barcelone", Bern: "Berne", Brussels: "Bruxelles", California: "Californie", "Eastern Cape Province": "Cap-Oriental", Florida: "Floride", Jeddah: "Djeddah", Lisbon: "Lisbonne", "Magny Cours": "Magny-Cours", "Mexico City": "Mexico", "Monte Carlo": "Monte-Carlo", Montreal: "Montréal", "New York State": "État de New York", Oporto: "Porto", Quebec: "Québec", Sochi: "Sotchi", Spa: "Spa-Francorchamps", Styria: "Styrie", Valencia: "Valence", "Yeongam County": "Yeongam" };
+export const CITY_FR = { "Abu Dhabi": "Abou Dabi", Adelaide: "Adélaïde", Baku: "Bakou", Barcelona: "Barcelone", Bern: "Berne", Brussels: "Bruxelles", California: "Californie", "Eastern Cape Province": "Cap-Oriental", Florida: "Floride", Jeddah: "Djeddah", Lisbon: "Lisbonne", "Magny Cours": "Magny-Cours", "Mexico City": "Mexico", "Monte Carlo": "Monte-Carlo", Montreal: "Montréal", "New York State": "État de New York", Oporto: "Porto", Quebec: "Québec", Sochi: "Sotchi", Spa: "Spa-Francorchamps", Styria: "Styrie", Valencia: "Valence", "Yeongam County": "Yeongam" };
 export const CIRCUIT_FR = {
   "Adelaide Street Circuit": "Circuit urbain d’Adélaïde", "Albert Park Grand Prix Circuit": "Circuit de l’Albert Park", "Bahrain International Circuit": "Circuit international de Bahreïn",
   "Baku City Circuit": "Circuit urbain de Bakou", "Buddh International Circuit": "Circuit international Buddh", "Charade Circuit": "Circuit de Charade", "Circuit Bremgarten": "Circuit de Bremgarten",
@@ -56,6 +56,9 @@ const circuitFr = (ci = {}) => {
 
 const norm = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const slugify = (s) => norm(s).replace(/ /g, "-");
+// Adresse de la page d'un circuit et d'une saison
+export const circuitSlug = (ci = {}) => slugify(CIRCUIT_FR[ci.name] || ci.name || "");
+export const seasonHref = (y) => `/f1/saisons/${y}/`;
 function uniq(base, used) { let s = base, i = 2; while (used.has(s)) s = `${base}-${i++}`; used.add(s); return s; }
 
 // Correspondance d'un nom de l'API avec une fiche de la base
@@ -120,7 +123,7 @@ export function augmentF1(d) {
   const edIndex = new Map(); // compId|année -> éditions de la base pas encore reliées
   for (const e of editions) { const k = `${e.compId}|${e.year}`; if (!edIndex.has(k)) edIndex.set(k, []); edIndex.get(k).push(e); }
   // Complète une édition de la base (positions vides seulement) ou en crée une
-  const put = (comp, year, date, round, pos, awards, circuit = null) => {
+  const put = (comp, year, date, round, pos, awards, circuit = null, links = {}) => {
     const k = `${comp.id}|${year}`;
     const base = edIndex.get(k)?.shift();
     if (base) {
@@ -131,10 +134,11 @@ export function augmentF1(d) {
       for (const a of awards) { const ex = filled.awards.find((x) => x.label === a.label); if (!ex) filled.awards.push(a); else if (a.ids.length) ex.ids = a.ids; }
       if (date) filled.start = date;
       if (circuit) filled.circuit = circuit;
+      Object.assign(filled, links);
       editions[i] = filled;
       return;
     }
-    editions.push({ id: `api-e-${comp.slug}-${year}-${round}`, compId: comp.id, year, season: String(year), start: date || null, end: null, name: comp.name, host: null, circuit, pos, awards, slug: uniq(`${comp.slug}-${year}`, usedE), api: true });
+    editions.push({ id: `api-e-${comp.slug}-${year}-${round}`, compId: comp.id, year, season: String(year), start: date || null, end: null, name: comp.name, host: null, circuit, pos, awards, slug: uniq(`${comp.slug}-${year}`, usedE), api: true, ...links });
   };
 
   // 1. Grands Prix
@@ -154,7 +158,7 @@ export function augmentF1(d) {
       ["P1", "P2", "P3", "P4", "P5"].forEach((k, i) => { const r = byPos(i + 1); pos[k] = r ? [entOf("d", r[0], dn(r[0]))] : []; });
       ["C1", "C2", "C3"].forEach((k, i) => { const r = byPos(i + 1); pos[k] = r ? [entOf("t", r[1], tn(r[1]))] : []; });
       const awards = race.pole ? [{ label: "Pole position", group: "main", ids: [entOf("d", race.pole, dn(race.pole))] }] : [];
-      put(comp, season.year, race.date, race.round, pos, awards, circuitFr(race.circuit));
+      put(comp, season.year, race.date, race.round, pos, awards, circuitFr(race.circuit), { raceKey: `${season.year}-${race.round}`, circuitHref: race.circuit?.name ? `/f1/circuits/${circuitSlug(race.circuit)}/` : null, seasonHref: seasonHref(season.year) });
       // chiffres de carrière
       for (const r of race.results) {
         const did = entOf("d", r[0], dn(r[0])), tid = entOf("t", r[1], tn(r[1]));
@@ -179,7 +183,7 @@ export function augmentF1(d) {
     const pos = {};
     ["P1", "P2", "P3", "P4", "P5"].forEach((k, i) => { const r = y.drivers[i]; pos[k] = r ? [entOf("d", `n-${norm(r.name)}`, r.name)] : []; });
     ["C1", "C2", "C3"].forEach((k, i) => { const r = y.constructors[i]; pos[k] = r ? [entOf("t", `n-${norm(r.name)}`, r.name)] : []; });
-    put(wc, y.year, null, 0, pos, []);
+    put(wc, y.year, null, 0, pos, [], null, { seasonHref: seasonHref(y.year) });
   }
   for (const x of career.values()) delete x.races;
   // Éditions de la plus récente à la plus ancienne (comme celles de la base)

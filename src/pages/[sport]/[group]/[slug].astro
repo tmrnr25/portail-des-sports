@@ -4,6 +4,7 @@ import { SPORTS, POS, getSport, initials, plural, seasonLabel } from "../../../l
 import { f1Data, F1_CREDIT } from "../../../lib/f1.js";
 import { riderProfile } from "../../../lib/wikidata.js";
 import { f1Stats } from "../../../lib/f1-stats.js";
+import L from "../../../components/L.astro";
 export function getStaticPaths() {
   return SPORTS.flatMap((cfg) => {
     const s = getSport(cfg.key);
@@ -45,6 +46,11 @@ const wcYears = cfg.key === "f1" ? f1Data().titlesOf(x) : [];
 // F1 : chiffres de carrière calculés course par course (priorité sur les comptes de la base)
 const f1c = cfg.key === "f1" ? f1Stats().countryOf(x) : null; // pays (page F1 par pays)
 const car = cfg.key === "f1" ? s.f1?.career.get(x.id) : null;
+// F1 : saison par saison et pilotes d'un constructeur ; duels d'un pilote avec ses coéquipiers
+const tp = cfg.key === "f1" && x.group === "second" ? f1Stats().teamProfile(x.id) : null;
+const duel = cfg.key === "f1" && x.group === "main" ? f1Stats().duels(x.id) : null;
+const DMAX = 20;
+const pct = (a, b) => (a + b ? Math.round((a / (a + b)) * 100) : 0);
 const pl = (n, one, many) => [n.toLocaleString("fr-FR"), n > 1 ? many : one];
 const carKpis = car ? [
   [...pl(car.starts, "Grand Prix disputé", "Grands Prix disputés"), ""],
@@ -53,6 +59,7 @@ const carKpis = car ? [
   [...pl(car.poles, "pole position", "pole positions"), ""],
   [...pl(car.fastest, "meilleur tour", "meilleurs tours"), ""],
   [car.points.toLocaleString("fr-FR"), "points au barème actuel", ""],
+  ...(tp ? [[tp.seasons.length, tp.seasons.length > 1 ? "saisons" : "saison", ""]] : []),
 ].filter(([n], i) => i < 2 || n !== "0") : null;
 const kpis = carKpis ? [
   ...(wcYears.length ? [[wcYears.length, wcYears.length > 1 ? "titres de champion du monde" : "titre de champion du monde", "gold"]] : []),
@@ -94,7 +101,7 @@ const posLabel = (k) => POS[k].label;
     <div class="wrap kpis">
       {kpis.map(([n, l, cl]) => <div class={`kpi ${cl}`}><b>{n}</b><span>{l}</span></div>)}
     </div>
-    {wcYears.length > 0 && <p class="wrap kpi-note">Champion du monde : {wcYears.join(", ")} · <a href="/f1/champions/">tous les champions</a></p>}
+    {wcYears.length > 0 && <p class="wrap kpi-note">{x.group === "second" ? "Champion du monde des constructeurs (titre décerné depuis 1958)" : "Champion du monde"} : {wcYears.join(", ")} · <a href="/f1/champions/">tous les champions</a></p>}
     {car && <p class="wrap kpi-note">Carrière en Grand Prix de {car.first} à {car.last}. Points recalculés avec le barème actuel (25 points pour une victoire, 18 pour la 2e… 1 pour la 10e), pour comparer les époques. · <a href="/f1/records/">records</a></p>}
   </section>
 
@@ -104,6 +111,92 @@ const posLabel = (k) => POS[k].label;
         <h2>Équipes</h2>
         <p class="sub">Ses équipes successives.</p>
         <ol class="team-line">{rp.teams.map((t) => <li><b>{t.name}</b>{t.years && <small>{t.years}</small>}</li>)}</ol>
+      </div>
+    </section>
+  )}
+
+  {tp && (
+    <section class="band flush" id="saisons">
+      <div class="wrap">
+        <h2>Saison par saison</h2>
+        <p class="sub">{tp.seasons.length} saison{tp.seasons.length > 1 ? "s" : ""} en championnat du monde, de {tp.first} à {tp.last}. Le classement constructeurs existe depuis 1958.</p>
+        <div class="scroll-x">
+          <table class="stack" id="tsea">
+            <thead><tr><th>Saison</th><th>Classement</th><th class="num">Points</th><th class="num">Courses</th><th class="num">Victoires</th><th class="num">Podiums</th><th class="num">Poles</th><th>Pilotes</th></tr></thead>
+            <tbody>
+              {tp.seasons.map((y, i) => (
+                <tr hidden={i >= DMAX}>
+                  <td data-l="Saison"><a href={`/f1/saisons/${y.year}/`}>{y.year}</a>{y.names.length && y.names.join(" / ") !== x.name ? <><br /><small class="teamsmall">{y.names.join(" / ")}</small></> : ""}</td>
+                  <td data-l="Classement">{y.pos ? <b>{y.pos}<sup>{y.pos === 1 ? "er" : "e"}</sup></b> : ""}</td>
+                  <td data-l="Points" class="num">{y.points != null ? y.points.toLocaleString("fr-FR") : ""}</td>
+                  <td data-l="Courses" class="num">{y.starts}</td>
+                  <td data-l="Victoires" class="num">{y.wins ? <b>{y.wins}</b> : ""}</td>
+                  <td data-l="Podiums" class="num">{y.podiums || ""}</td>
+                  <td data-l="Poles" class="num">{y.poles || ""}</td>
+                  <td data-l="Pilotes"><small>{y.drivers.map((d, k) => <>{k > 0 && ", "}<L x={d} /></>)}</small></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {tp.seasons.length > DMAX && <button class="more" data-list="tsea" data-n={tp.seasons.length - DMAX} data-w="autres saisons" type="button">Voir plus ({tp.seasons.length - DMAX} autres saisons)</button>}
+      </div>
+    </section>
+  )}
+
+  {tp && tp.drivers.length > 0 && (
+    <section class="band flush" id="pilotes">
+      <div class="wrap">
+        <h2>Pilotes de l'écurie</h2>
+        <p class="sub">{tp.drivers.length} pilote{tp.drivers.length > 1 ? "s ont" : " a"} couru pour l'écurie, classés par victoires, podiums puis courses disputées avec elle.</p>
+        <div class="scroll-x">
+          <table class="stack" id="tdrv">
+            <thead><tr><th>Pilote</th><th>Saisons</th><th class="num">Courses</th><th class="num">Victoires</th><th class="num">Podiums</th><th class="num">Poles</th></tr></thead>
+            <tbody>
+              {tp.drivers.map((d, i) => (
+                <tr hidden={i >= DMAX}>
+                  <td data-l="Pilote"><L x={d.who} /></td>
+                  <td data-l="Saisons">{d.first === d.last ? d.first : `${d.first}–${d.last}`}</td>
+                  <td data-l="Courses" class="num">{d.starts}</td>
+                  <td data-l="Victoires" class="num">{d.wins ? <b>{d.wins}</b> : ""}</td>
+                  <td data-l="Podiums" class="num">{d.podiums || ""}</td>
+                  <td data-l="Poles" class="num">{d.poles || ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {tp.drivers.length > DMAX && <button class="more" data-list="tdrv" data-n={tp.drivers.length - DMAX} data-w="autres pilotes" type="button">Voir plus ({tp.drivers.length - DMAX} autres pilotes)</button>}
+      </div>
+    </section>
+  )}
+
+  {duel && (
+    <section class="band flush" id="coequipiers">
+      <div class="wrap">
+        <h2>Face-à-face avec ses coéquipiers</h2>
+        <p class="sub">
+          Sur toute sa carrière, devant son coéquipier : <b>{duel.tot.q[0]} fois sur {duel.tot.q[0] + duel.tot.q[1]}</b> en qualifications ({pct(...duel.tot.q)} %), <b>{duel.tot.r[0]} fois sur {duel.tot.r[0] + duel.tot.r[1]}</b> en course ({pct(...duel.tot.r)} %).
+          En course, seules comptent les courses où les deux pilotes ont été classés{duel.gridBefore ? <>. Avant {duel.gridBefore}, la qualification est comparée avec la place sur la grille de départ</> : ""}.
+        </p>
+        <div class="scroll-x">
+          <table class="stack" id="duels">
+            <thead><tr><th>Saison</th><th>Écurie</th><th>Coéquipier</th><th>Qualifications</th><th>Courses</th><th class="num">Ensemble</th></tr></thead>
+            <tbody>
+              {duel.list.map((d, i) => (
+                <tr hidden={i >= DMAX}>
+                  <td data-l="Saison"><a href={`/f1/saisons/${d.year}/`}>{d.year}</a></td>
+                  <td data-l="Écurie"><L x={d.team} /></td>
+                  <td data-l="Coéquipier"><L x={d.mate} /></td>
+                  <td data-l="Qualifications">{d.q[0] + d.q[1] ? <div class="duel" title={`${x.name} devant ${d.q[0]} fois, ${d.mate.name} devant ${d.q[1]} fois`}><b>{d.q[0]}</b><span class="bar"><i style={`width:${pct(...d.q)}%;background:${cfg.color}`}></i></span><span>{d.q[1]}</span></div> : ""}</td>
+                  <td data-l="Courses">{d.r[0] + d.r[1] ? <div class="duel" title={`${x.name} devant ${d.r[0]} fois, ${d.mate.name} devant ${d.r[1]} fois`}><b>{d.r[0]}</b><span class="bar"><i style={`width:${pct(...d.r)}%;background:${cfg.color}`}></i></span><span>{d.r[1]}</span></div> : ""}</td>
+                  <td data-l="Courses ensemble" class="num">{d.races}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {duel.list.length > DMAX && <button class="more" data-list="duels" data-n={duel.list.length - DMAX} data-w="autres duels" type="button">Voir plus ({duel.list.length - DMAX} autres duels)</button>}
       </div>
     </section>
   )}
@@ -204,6 +297,12 @@ const posLabel = (k) => POS[k].label;
         seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
         f.r = b.dataset.r; apply();
       });
+      document.querySelectorAll("button.more[data-list]").forEach((b) => b.addEventListener("click", () => {
+        const extra = [...document.querySelectorAll(`#${b.dataset.list} tbody tr`)].slice(20);
+        const open = extra.some((r) => r.hidden);
+        extra.forEach((r) => (r.hidden = !open));
+        b.textContent = open ? "Voir moins" : `Voir plus (${b.dataset.n} ${b.dataset.w})`;
+      }));
       const cat = document.getElementById("cat");
       if (cat) cat.addEventListener("change", () => { f.c = cat.value; apply(); });
     }

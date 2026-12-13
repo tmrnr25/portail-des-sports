@@ -176,7 +176,7 @@ const nav = [
                 <td>{comp ? <a href={s.url.comp(comp)}>{h.name}</a> : h.name}</td>
                 <td class="num"><b>{h.years.length}</b></td>
                 <td>{range(h.years[0], h.years.at(-1))}</td>
-                <td><small>{h.circuits.join(", ")}</small></td>
+                <td><small>{h.circuits.map((ci, k) => <>{k > 0 && ", "}<a href={ci.href}>{ci.name}</a></>)}</small></td>
               </tr>
             ); })}
           </tbody>

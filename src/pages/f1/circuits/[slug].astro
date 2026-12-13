@@ -1,0 +1,98 @@
+---
+// Un circuit de F1 : lieu, Grands Prix accueillis, les plus victorieux, poles, toutes les courses.
+import Base from "../../../layouts/Base.astro";
+import SubNav from "../../../components/SubNav.astro";
+import L from "../../../components/L.astro";
+import { getSport, plural } from "../../../lib/sport.js";
+import { F1_CREDIT } from "../../../lib/f1.js";
+import { f1Stats } from "../../../lib/f1-stats.js";
+export function getStaticPaths() {
+  return f1Stats().circuits.map((c) => ({ params: { slug: c.slug }, props: { c } }));
+}
+const { c } = Astro.props;
+const s = getSport("f1");
+const { url, countries } = f1Stats();
+const country = countries.find((z) => z.name === c.country);
+const years = (ys) => {
+  // années groupées en périodes : 1950–1953, 1955, 1958–1960
+  const out = [];
+  for (const y of ys) { const l = out.at(-1); if (l && y === l[1] + 1) l[1] = y; else out.push([y, y]); }
+  return out.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ");
+};
+const boards = [["Victoires", c.wins], ["Pole positions", c.poles], ["Victoires des constructeurs", c.teamWins]].filter(([, l]) => l.length);
+const MAX = 20;
+---
+<Base title={`${c.name} — Formule 1`} nav="f1" credit={F1_CREDIT} description={`${c.name} (${[c.city, c.country].filter(Boolean).join(", ")}) en Formule 1 : Grands Prix accueillis, vainqueurs et poles.`}>
+  <header class="band hero noart" style={`background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`}>
+    <div class="wrap">
+      <div>
+        <div class="crumb"><a href={s.url.home}>Formule 1</a> › <a href={url.circuits}>Circuits</a> › {c.name}</div>
+        <h1>{c.name}</h1>
+        <div class="tags">
+          {(c.city || c.country) && <span>{c.city}{c.city && c.country && ", "}{c.emoji} {c.country}</span>}
+          <span>{plural(c.n, "course", "courses")} du championnat du monde, {c.first === c.last ? `en ${c.first}` : `de ${c.first} à ${c.last}`}</span>
+          {country && <a href={url.country(country)}>{c.emoji} F1 en {c.country}</a>}
+          <a href={url.circuits}>Tous les circuits</a>
+        </div>
+      </div>
+    </div>
+  </header>
+  <SubNav items={[["grands-prix", "Grands Prix accueillis"], ["records", "Les plus victorieux"], ["courses", "Toutes les courses"]]} />
+
+  <section class="band" id="grands-prix">
+    <div class="wrap">
+      <h2>Grands Prix accueillis</h2>
+      <ul class="feats">
+        {c.gps.map((g) => <li class="feat"><b>{g.comp ? <a href={s.url.comp(g.comp)}>{g.name}</a> : g.name} · {g.years.length}</b><span>{years(g.years)}</span></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band flush" id="records">
+    <div class="wrap">
+      <h2>Les plus victorieux</h2>
+      <p class="sub">Sur ce circuit, tous Grands Prix confondus.</p>
+      <div class="leaders">
+        {boards.map(([t, list]) => (
+          <div class="leader">
+            <h3>{t}</h3>
+            <ol>{list.map((x) => <li><span><L x={x.who} /></span><b>{x.n}</b></li>)}</ol>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="band flush" id="courses">
+    <div class="wrap">
+      <h2>Toutes les courses</h2>
+      <div class="scroll-x">
+        <table class="stack" id="cr">
+          <thead><tr><th>Saison</th><th>Grand Prix</th><th>Pole</th><th>Vainqueur</th><th>Écurie</th></tr></thead>
+          <tbody>
+            {c.editions.map((e, i) => (
+              <tr hidden={i >= MAX}>
+                <td data-l="Saison"><a href={`/f1/saisons/${e.year}/`}>{e.year}</a></td>
+                <td data-l="Grand Prix">{e.href ? <a href={e.href}>{e.short}</a> : e.short}</td>
+                <td data-l="Pole"><L x={e.pole} /></td>
+                <td data-l="Vainqueur"><b><L x={e.winner} /></b></td>
+                <td data-l="Écurie"><L x={e.team} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {c.editions.length > MAX && <button class="more" data-list="cr" data-n={c.editions.length - MAX} data-w="autres courses" type="button">Voir plus ({c.editions.length - MAX} autres courses)</button>}
+    </div>
+  </section>
+  <script is:inline>
+    {
+      document.querySelectorAll("button.more[data-list]").forEach((b) => b.addEventListener("click", () => {
+        const extra = [...document.querySelectorAll(`#${b.dataset.list} tbody tr`)].slice(20);
+        const open = extra.some((r) => r.hidden);
+        extra.forEach((r) => (r.hidden = !open));
+        b.textContent = open ? "Voir moins" : `Voir plus (${b.dataset.n} ${b.dataset.w})`;
+      }));
+    }
+  </script>
+</Base>
