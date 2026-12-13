@@ -126,7 +126,7 @@ const posLabel = (k) => POS[k].label;
             <tbody>
               {tp.seasons.map((y, i) => (
                 <tr hidden={i >= DMAX}>
-                  <td data-l="Saison"><a href={`/f1/saisons/${y.year}/`}>{y.year}</a>{y.names.length && y.names.join(" / ") !== x.name ? <><br /><small class="teamsmall">{y.names.join(" / ")}</small></> : ""}</td>
+                  <td data-l="Saison"><a href={`/f1/saisons/${y.year}/`}>{y.year}</a>{y.names.length && y.names.join(" / ") !== tp.mainName ? <><br /><small class="teamsmall">{y.names.join(" / ")}</small></> : ""}</td>
                   <td data-l="Classement">{y.pos ? <b>{y.pos}<sup>{y.pos === 1 ? "er" : "e"}</sup></b> : ""}</td>
                   <td data-l="Points" class="num">{y.points != null ? y.points.toLocaleString("fr-FR") : ""}</td>
                   <td data-l="Courses" class="num">{y.starts}</td>
@@ -181,7 +181,7 @@ const posLabel = (k) => POS[k].label;
         </p>
         <div class="scroll-x">
           <table class="stack" id="duels">
-            <thead><tr><th>Saison</th><th>Écurie</th><th>Coéquipier</th><th>Qualifications</th><th>Courses</th><th class="num">Ensemble</th></tr></thead>
+            <thead><tr><th>Saison</th><th>Écurie</th><th>Coéquipier</th><th>Qualifications<br /><small>lui – coéquipier</small></th><th>Courses<br /><small>lui – coéquipier</small></th><th class="num">Ensemble</th></tr></thead>
             <tbody>
               {duel.list.map((d, i) => (
                 <tr hidden={i >= DMAX}>

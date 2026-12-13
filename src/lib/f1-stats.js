@@ -278,7 +278,10 @@ export function f1Stats() {
       return { ...y, drivers: [...y.drivers].map(driver), names: [...y.names].filter(Boolean), pos: c?.pos || null, points: c?.points ?? null };
     }).sort((a, b) => b.year - a.year);
     const drivers = [...drv.values()].map(({ races, ...z }) => ({ ...z, who: driver(z.id) })).sort((a, b) => b.wins - a.wins || b.podiums - a.podiums || b.starts - a.starts);
-    return { seasons, drivers, first: Math.min(...years.keys()), last: Math.max(...years.keys()) };
+    // nom le plus courant de l'écurie : les autres noms (Toro Rosso, AlphaTauri…) sont signalés saison par saison
+    const cnt = new Map(); for (const y of seasons) { const k = y.names.join(" / "); cnt.set(k, (cnt.get(k) || 0) + 1); }
+    const mainName = [...cnt].sort((a, b) => b[1] - a[1])[0]?.[0];
+    return { seasons, drivers, mainName, first: Math.min(...years.keys()), last: Math.max(...years.keys()) };
   };
 
   // 7. Circuits
