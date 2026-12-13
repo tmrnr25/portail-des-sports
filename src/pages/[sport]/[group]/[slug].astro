@@ -177,7 +177,7 @@ const posLabel = (k) => POS[k].label;
         <h2>Face-à-face avec ses coéquipiers</h2>
         <p class="sub">
           Sur toute sa carrière, devant son coéquipier : <b>{duel.tot.q[0]} fois sur {duel.tot.q[0] + duel.tot.q[1]}</b> en qualifications ({pct(...duel.tot.q)} %), <b>{duel.tot.r[0]} fois sur {duel.tot.r[0] + duel.tot.r[1]}</b> en course ({pct(...duel.tot.r)} %).
-          En course, seules comptent les courses où les deux pilotes ont été classés{duel.gridBefore ? <>. Avant {duel.gridBefore}, la qualification est comparée avec la place sur la grille de départ</> : ""}.
+          En course, seules comptent les courses où les deux pilotes ont été classés{duel.gridBefore && duel.list.some((d) => d.year < duel.gridBefore) ? <>. Avant {duel.gridBefore}, la qualification est comparée avec la place sur la grille de départ</> : ""}.
         </p>
         <div class="scroll-x">
           <table class="stack" id="duels">
