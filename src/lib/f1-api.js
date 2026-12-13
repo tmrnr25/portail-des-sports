@@ -62,6 +62,12 @@ export const seasonHref = (y) => `/f1/saisons/${y}/`;
 function uniq(base, used) { let s = base, i = 2; while (used.has(s)) s = `${base}-${i++}`; used.add(s); return s; }
 
 // Correspondance d'un nom de l'API avec une fiche de la base
+// Noms qui diffèrent entre la base et les résultats des Grands Prix
+const D_ALIAS = { "nino farina": "Giuseppe Farina", "nelson piquet jr": "Nelson Angelo Piquet", "pedro rodriguez": "Pedro Rodríguez de la Vega" };
+const T_ALIAS = { sauber: "Sauber F1 Team", brm: "British Racing Motors", bar: "British American Racing", rb: "Racing Bulls", cadillac: "Cadillac Formula 1 Team", mf1: "Midland F1 Racing", dallara: "BMS Scuderia Italia" };
+// châssis-moteur (« Lotus-Climax ») : l'écurie est celle du châssis
+const T_PREFIX = { cooper: "Cooper Car Company", lotus: "Team Lotus", mclaren: "McLaren Racing", matra: "Matra Sports", shadow: "Shadow Racing Cars", brm: "British Racing Motors" };
+
 export function finder(list, loose) {
   const exact = new Map(), sorted = new Map();
   const key = (n) => n.split(" ").sort().join(" ");
@@ -71,10 +77,14 @@ export function finder(list, loose) {
     sorted.set(k, sorted.has(k) ? null : e);
   }
   const has = (a, b) => ` ${a} `.includes(` ${b} `);
-  return (name) => {
-    const n = norm(name);
+  const self = (name) => {
+    const n = norm((loose ? null : D_ALIAS[norm(name)]) || name);
     if (exact.has(n)) return exact.get(n);
     if (loose) {
+      // noms d'usage (« BRM », « Sauber ») et châssis-moteur (« Lotus-Climax » = Lotus)
+      const pre = norm(String(name).split("-")[0]);
+      const al = T_ALIAS[n] || (String(name).includes("-") ? T_PREFIX[pre] : null);
+      if (al && exact.has(norm(al))) return exact.get(norm(al));
       const c = list.filter((e) => { const m = norm(e.name); return has(m, n) || has(n, m); });
       return c.length === 1 ? c[0] : null;
     }
@@ -93,6 +103,7 @@ export function finder(list, loose) {
     });
     return c.length === 1 ? c[0] : null;
   };
+  return self;
 }
 
 export function augmentF1(d) {
@@ -106,8 +117,10 @@ export function augmentF1(d) {
   const entOf = (kind, apiId, name) => {
     const map = kind === "d" ? driverEnt : teamEnt;
     if (map[apiId]) return map[apiId];
-    const found = kind === "d" ? findD(name) : findT(name);
-    if (found) return (map[apiId] = found.id);
+    const pre = apiId.split("-")[0]; // « lotus-climax » : châssis Lotus, moteur Climax
+    const alias = kind === "d" ? D_ALIAS[norm(name)] : T_ALIAS[apiId] || (apiId.includes("-") ? T_PREFIX[pre] : null);
+    const found = kind === "d" ? findD(alias || name) : findT(alias || name) || (apiId.includes("-") ? findT(name.split("-")[0]) : null);
+    if (found) { found.ref = true; return (map[apiId] = found.id); } // la fiche a des résultats : elle a sa page
     const id = `api-${kind}-${apiId}`;
     extra.push({ id, slug: id, name, group: kind === "d" ? "main" : "second", ref: false, photo: null, nat: [], teams: [] });
     return (map[apiId] = id);

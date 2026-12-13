@@ -92,6 +92,13 @@ const date = (iso) => (iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: 
               {r.warnings.length > 500 && <p class="muted">… et {r.warnings.length - 500} autres.</p>}
             </details>
           ) : <p class="muted">Aucun point à vérifier.</p>}
+          {r.missing && r.missing.unlinked.length > 0 && (
+            <details style="margin-top:8px" open>
+              <summary>{r.missing.unlinked.length} fiche{r.missing.unlinked.length > 1 ? "s" : ""} Notion reliée{r.missing.unlinked.length > 1 ? "s" : ""} à aucun résultat des Grands Prix</summary>
+              <p class="muted">Le nom de la fiche ne correspond à aucun pilote ou constructeur des résultats (API) : vérifier l'orthographe, ou c'est une écurie privée qui n'existe pas comme constructeur.</p>
+              <ul>{r.missing.unlinked.map((u) => <li>{u.href ? <a href={u.href}>{u.name}</a> : u.name} ({u.kind})</li>)}</ul>
+            </details>
+          )}
           {r.missing && [["drivers", "pilotes", "Pilote"], ["teams", "constructeurs", "Constructeur"]].map(([k, w]) => r.missing[k].length > 0 && (
             <details style="margin-top:8px">
               <summary>{r.missing[k].length} {w} sans fiche dans Notion</summary>
