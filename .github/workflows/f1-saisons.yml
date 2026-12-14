@@ -20,6 +20,7 @@ concurrency:
 jobs:
   saisons:
     runs-on: ubuntu-latest
+    timeout-minutes: 300 # la relecture complète peut attendre la limite horaire de l'API
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

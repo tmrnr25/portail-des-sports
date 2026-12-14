@@ -1,0 +1,41 @@
+# Historique du classement ATP : enregistre chaque semaine le classement publié par le site
+# dans donnees/tennis-classements.json. Le commit relance la construction du site.
+name: Classement ATP (historique)
+
+on:
+  push:
+    branches: [main]
+    paths: ["scripts/save-ranking-history.mjs", ".github/workflows/classement-atp.yml"]
+  schedule:
+    - cron: "17 5 * * 2" # chaque mardi matin, après la mise à jour du lundi soir
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: classement-atp
+  cancel-in-progress: false
+
+jobs:
+  historique:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ajouter le classement de la semaine
+        run: node scripts/save-ranking-history.mjs
+      - name: Enregistrer s'il y a du nouveau
+        run: |
+          if [ -n "$(git status --porcelain donnees/)" ]; then
+            git config user.name "Mise à jour automatique"
+            git config user.email "actions@users.noreply.github.com"
+            git add donnees/
+            git commit -m "Classement ATP de la semaine enregistré"
+            git pull --rebase
+            git push
+          else
+            echo "Aucun changement."
+          fi
