@@ -130,7 +130,7 @@ export function cycStats() {
     T.get(k).riders.push({ who: who(x.id), start: t.start, end: t.end, wins: wins.map(edRef) });
   }
   const teams = [...T.values()].filter((t) => t.riders.length >= 3).map((t) => {
-    const ys = t.riders.flatMap((r) => [r.start, r.end].filter(Boolean));
+    const now = new Date().getUTCFullYear(); const ys = t.riders.flatMap((r) => [r.start, r.end].filter(Boolean)).map((y) => Math.min(y, now));
     const wins = t.riders.flatMap((r) => r.wins.map((w) => ({ ...w, who: r.who }))).sort((a, b) => String(b.date || b.year).localeCompare(String(a.date || a.year)));
     const cats = {};
     for (const w of wins) cats[w.cat] = (cats[w.cat] || 0) + 1;
