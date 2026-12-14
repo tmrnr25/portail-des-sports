@@ -1,0 +1,80 @@
+---
+// Classement ATP de la semaine (top 500) et classement par pays.
+import Base from "../../layouts/Base.astro";
+import SubNav from "../../components/SubNav.astro";
+import { ranking, rankingByCountry, rowCountry, playerById, url, frShortDate, rankHistory } from "../../lib/tennis.js";
+const rows = ranking?.rows || [];
+const P = (id) => (id ? playerById.get(id) : null);
+const n = (x) => (x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const MAX = 100;
+---
+<Base title="Classement ATP — Tennis" nav="tennis" description="Le classement ATP de la semaine (top 500) et le classement des nations : joueurs dans le top 10, 50 et 100.">
+  <header class="band hero noart" style="background:var(--nuit)">
+    <div class="wrap"><div>
+      <div class="crumb"><a href={url.tennis}>Tennis</a> › Classement ATP</div>
+      <h1>Classement ATP</h1>
+      <p>{ranking ? `Classement du ${frShortDate(ranking.date)}, ${rows.length} joueurs.` : "Classement indisponible pour le moment."}{rankHistory.dates.length > 1 ? ` Historique enregistré chaque semaine depuis le ${frShortDate(rankHistory.dates[0])}.` : ""}</p>
+    </div></div>
+  </header>
+  {ranking && (
+    <>
+      <SubNav items={[["joueurs", "Joueurs"], ["pays", "Par pays"]]} />
+      <section class="band" id="joueurs">
+        <div class="wrap">
+          <div class="tools"><input type="search" id="q" placeholder="Chercher un joueur ou un pays" aria-label="Chercher dans le classement" /></div>
+          <div class="scroll-x">
+            <table class="stack" id="atp">
+              <thead><tr><th class="num">Rang</th><th>Joueur</th><th>Pays</th><th class="num">Âge</th><th class="num">Points</th><th class="num">Évolution</th></tr></thead>
+              <tbody>
+                {rows.map((r, i) => { const p = P(r.pid), c = rowCountry(r); return (
+                  <tr hidden={i >= MAX} data-s={n(`${r.name} ${c?.name || ""}`)}>
+                    <td data-l="Rang" class="num"><b>{r.rank}</b></td>
+                    <td data-l="Joueur">{p ? <a href={url.player(p)}>{r.name}</a> : r.name}</td>
+                    <td data-l="Pays">{c ? `${c.emoji} ${c.name}`.trim() : ""}</td>
+                    <td data-l="Âge" class="num">{r.profile?.age || ""}</td>
+                    <td data-l="Points" class="num">{r.points?.toLocaleString("fr-FR")}</td>
+                    <td data-l="Évolution" class="num">{r.movement > 0 ? <span class="up">▲ {r.movement}</span> : r.movement < 0 ? <span class="down">▼ {-r.movement}</span> : ""}</td>
+                  </tr>
+                ); })}
+              </tbody>
+            </table>
+          </div>
+          {rows.length > MAX && <button class="more" id="more" type="button">Voir tout le classement ({rows.length} joueurs)</button>}
+        </div>
+      </section>
+      <section class="band flush" id="pays">
+        <div class="wrap">
+          <h2>Par pays</h2>
+          <p class="sub">Nombre de joueurs de chaque pays dans le top 10, le top 50 et le top 100, et le mieux classé.</p>
+          <div class="scroll-x">
+            <table class="stack">
+              <thead><tr><th>Pays</th><th class="num">Top 10</th><th class="num">Top 50</th><th class="num">Top 100</th><th class="num">Top {rows.length}</th><th>Le mieux classé</th></tr></thead>
+              <tbody>
+                {rankingByCountry.filter((c) => c.top100).map((c) => (
+                  <tr>
+                    <td data-l="Pays">{c.emoji} {c.name}</td>
+                    <td data-l="Top 10" class="num">{c.top10 || ""}</td>
+                    <td data-l="Top 50" class="num">{c.top50 || ""}</td>
+                    <td data-l="Top 100" class="num"><b>{c.top100}</b></td>
+                    <td data-l={`Top ${rows.length}`} class="num">{c.all}</td>
+                    <td data-l="Le mieux classé">{P(c.best.pid) ? <a href={url.player(P(c.best.pid))}>{c.best.name}</a> : c.best.name} <small class="teamsmall">n° {c.best.rank}</small></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </>
+  )}
+  <script is:inline>
+    {
+      const rows = [...document.querySelectorAll("#atp tbody tr")], q = document.getElementById("q"), more = document.getElementById("more");
+      let all = false;
+      const n = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      const apply = () => { const v = n(q.value.trim()); rows.forEach((r, i) => (r.hidden = v ? !r.dataset.s.includes(v) : !all && i >= 100)); if (more) more.hidden = !!v || all; };
+      q?.addEventListener("input", apply);
+      more?.addEventListener("click", () => { all = true; apply(); });
+    }
+  </script>
+</Base>

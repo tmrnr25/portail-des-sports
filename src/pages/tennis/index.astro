@@ -57,7 +57,7 @@ const SUBNAV = [["palmares", "Palmarès"], ...(ranking ? [["classement", "Classe
           ))}
         </div>
         <div class="legend" style="margin-top:12px"><span><i style="background:var(--or)"></i>Grands Chelems</span><span><i style="background:light-dark(var(--nuit),#5b78c2)"></i>Autres titres</span></div>
-        <p><a href={url.players}>Tous les joueurs ›</a> · <a href={url.rankings}>Classements historiques ›</a> · <a href={url.records}>Records et exploits ›</a> · <a href={url.coverage}>Couverture des données ›</a></p>
+        <p><a href={url.players}>Tous les joueurs ›</a> · <a href={url.seasons}>Saisons ›</a> · <a href={url.eras}>Époques ›</a> · <a href={url.rivalries}>Rivalités ›</a> · <a href={url.rankings}>Classements historiques ›</a> · <a href={url.records}>Records et exploits ›</a> · <a href={url.coverage}>Couverture des données ›</a></p>
       </div>
     </div>
   </section>
@@ -77,6 +77,7 @@ const SUBNAV = [["palmares", "Palmarès"], ...(ranking ? [["classement", "Classe
             </li>
           ); })}
         </ol>
+        <p><a href={url.atp}>Tout le classement et le classement par pays ›</a></p>
       </div>
     </section>
   )}

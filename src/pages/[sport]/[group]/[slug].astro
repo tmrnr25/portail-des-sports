@@ -4,6 +4,7 @@ import { SPORTS, POS, getSport, initials, plural, seasonLabel } from "../../../l
 import { f1Data, F1_CREDIT } from "../../../lib/f1.js";
 import { riderProfile } from "../../../lib/wikidata.js";
 import { f1Stats } from "../../../lib/f1-stats.js";
+import { cycStats } from "../../../lib/cyc-stats.js";
 import L from "../../../components/L.astro";
 export function getStaticPaths() {
   return SPORTS.flatMap((cfg) => {
@@ -41,6 +42,8 @@ const AW = s.awardWord;
 const catWins = (cat) => wins.filter((r) => s.compById.get(r.e.compId)?.category === cat).length;
 // Cyclisme : profil du coureur (naissance, nationalité, taille, poids, équipes)
 const rp = cfg.key === "cyclisme" && x.group === "main" ? riderProfile(x) : { items: [], teams: [] };
+const cyc = cfg.key === "cyclisme" && x.group === "main" ? cycStats() : null;
+const cycCountry = cyc ? cyc.countryOfRider(x) : null;
 // F1 : titres de champion du monde (pilotes ou constructeurs)
 const wcYears = cfg.key === "f1" ? f1Data().titlesOf(x) : [];
 // F1 : chiffres de carrière calculés course par course (priorité sur les comptes de la base)
@@ -50,6 +53,8 @@ const car = cfg.key === "f1" ? s.f1?.career.get(x.id) : null;
 const tp = cfg.key === "f1" && x.group === "second" ? f1Stats().teamProfile(x.id) : null;
 const duel = cfg.key === "f1" && x.group === "main" ? f1Stats().duels(x.id) : null;
 const DMAX = 20;
+const rel = cfg.key === "f1" ? f1Stats().reliabilityOf(x.id) : null;
+const relPct = (v) => (v == null ? "" : `${Math.round(v * 100)} %`);
 const pct = (a, b) => (a + b ? Math.round((a / (a + b)) * 100) : 0);
 const pl = (n, one, many) => [n.toLocaleString("fr-FR"), n > 1 ? many : one];
 const carKpis = car ? [
@@ -92,6 +97,8 @@ const posLabel = (k) => POS[k].label;
           {cfg.entities[x.group].retired && <span>{x.retired ? "Retraité" : "En activité"}</span>}
           {teams.map((t) => (s.hasPage(t) ? <a href={s.url.entity(t)}>{t.name}</a> : <span>{t.name}</span>))}
           {cfg.key === "f1" && x.group === "main" && car && <a href={`/comparer/?sport=f1&a=${x.slug}`}>Comparer ›</a>}
+          {cyc && cycCountry && <a href={cyc.countryUrl(cycCountry)}>{cycCountry.emoji} Cyclisme en {cycCountry.name}</a>}
+          {cyc && <a href={`/comparer/?sport=cyclisme&a=${x.slug}`}>Comparer ›</a>}
         </div>
         {rp.items.length > 0 && <dl class="profile">{rp.items.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       </div>
@@ -111,7 +118,7 @@ const posLabel = (k) => POS[k].label;
       <div class="wrap">
         <h2>Équipes</h2>
         <p class="sub">Ses équipes successives.</p>
-        <ol class="team-line">{rp.teams.map((t) => <li><b>{t.name}</b>{t.years && <small>{t.years}</small>}</li>)}</ol>
+        <ol class="team-line">{rp.teams.map((t) => <li><b>{cyc?.teamHref(t.name) ? <a href={cyc.teamHref(t.name)}>{t.name}</a> : t.name}</b>{t.years && <small>{t.years}</small>}</li>)}</ol>
       </div>
     </section>
   )}
@@ -123,7 +130,7 @@ const posLabel = (k) => POS[k].label;
         <p class="sub">{tp.seasons.length} saison{tp.seasons.length > 1 ? "s" : ""} en championnat du monde, de {tp.first} à {tp.last}. Le classement constructeurs existe depuis 1958.</p>
         <div class="scroll-x">
           <table class="stack" id="tsea">
-            <thead><tr><th>Saison</th><th>Classement</th><th class="num">Points</th><th class="num">Courses</th><th class="num">Victoires</th><th class="num">Podiums</th><th class="num">Poles</th><th>Pilotes</th></tr></thead>
+            <thead><tr><th>Saison</th><th>Classement</th><th class="num">Points</th><th class="num">Courses</th><th class="num">Victoires</th><th class="num">Podiums</th><th class="num">Poles</th>{rel?.ok && <th class="num">Arrivées</th>}<th>Pilotes</th></tr></thead>
             <tbody>
               {tp.seasons.map((y, i) => (
                 <tr hidden={i >= DMAX}>
@@ -134,6 +141,7 @@ const posLabel = (k) => POS[k].label;
                   <td data-l="Victoires" class="num">{y.wins ? <b>{y.wins}</b> : ""}</td>
                   <td data-l="Podiums" class="num">{y.podiums || ""}</td>
                   <td data-l="Poles" class="num">{y.poles || ""}</td>
+                  {rel?.ok && <td data-l="Arrivées" class="num">{relPct(rel.byYear.get(y.year)?.rate)}</td>}
                   <td data-l="Pilotes"><small>{y.drivers.map((d, k) => <>{k > 0 && ", "}<L x={d} /></>)}</small></td>
                 </tr>
               ))}
@@ -168,6 +176,22 @@ const posLabel = (k) => POS[k].label;
           </table>
         </div>
         {tp.drivers.length > DMAX && <button class="more" data-list="tdrv" data-n={tp.drivers.length - DMAX} data-w="autres pilotes" type="button">Voir plus ({tp.drivers.length - DMAX} autres pilotes)</button>}
+      </div>
+    </section>
+  )}
+
+  {rel?.ok && rel.n > 0 && (
+    <section class="band flush" id="arrivees">
+      <div class="wrap">
+        <h2>Arrivées et abandons</h2>
+        <p class="sub">Sur {rel.n} départ{rel.n > 1 ? "s" : ""} : classé à l'arrivée {rel.fin} fois ({relPct(rel.rate)}).</p>
+        <div class="kpis">
+          <div class="kpi"><b>{relPct(rel.rate)}</b><span>courses terminées</span></div>
+          {rel.mec > 0 && <div class="kpi"><b>{rel.mec}</b><span>abandon{rel.mec > 1 ? "s" : ""} sur problème technique</span></div>}
+          {rel.acc > 0 && <div class="kpi"><b>{rel.acc}</b><span>accident{rel.acc > 1 ? "s" : ""} ou collision{rel.acc > 1 ? "s" : ""}</span></div>}
+          {rel.dsq > 0 && <div class="kpi"><b>{rel.dsq}</b><span>disqualification{rel.dsq > 1 ? "s" : ""}</span></div>}
+        </div>
+        {rel.top.length > 0 && <p class="sub">Causes d'abandon les plus fréquentes : {rel.top.map(([c, n], i) => <>{i > 0 && " · "}{c} ({n})</>)}.</p>}
       </div>
     </section>
   )}

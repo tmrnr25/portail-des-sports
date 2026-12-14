@@ -1,0 +1,48 @@
+---
+// Équipes cyclistes : coureurs de la base passés par chaque équipe (équipes successives des coureurs).
+import Base from "../../../layouts/Base.astro";
+import { getSport } from "../../../lib/sport.js";
+import { cycStats } from "../../../lib/cyc-stats.js";
+const s = getSport("cyclisme");
+const { teams } = cycStats();
+const bg = `background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`;
+const n = (x) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+---
+<Base title="Équipes — Cyclisme" nav="cyclisme" description="Les équipes cyclistes : coureurs passés par chaque équipe et victoires remportées sous ses couleurs.">
+  <header class="band hero noart" style={bg}>
+    <div class="wrap"><div>
+      <div class="crumb"><a href={s.url.home}>Cyclisme</a> › Équipes</div>
+      <h1>Équipes</h1>
+      <p>{teams.length} équipes où au moins trois coureurs du site sont passés, classées par victoires remportées par leurs coureurs pendant leurs années dans l'équipe.</p>
+    </div></div>
+  </header>
+  <section class="band">
+    <div class="wrap">
+      <div class="tools"><input type="search" id="q" placeholder="Chercher une équipe" aria-label="Chercher une équipe" /></div>
+      <div class="scroll-x">
+        <table class="stack" id="eq">
+          <thead><tr><th>Équipe</th><th>Années</th><th class="num">Victoires</th><th class="num">Grands Tours</th><th class="num">Monuments</th><th class="num">Coureurs</th></tr></thead>
+          <tbody>
+            {teams.map((t) => (
+              <tr data-s={n(t.name)}>
+                <td data-l="Équipe"><a href={t.href}>{t.name}</a></td>
+                <td data-l="Années">{t.first ? (t.first === t.last ? t.first : `${t.first}–${t.last}`) : ""}</td>
+                <td data-l="Victoires" class="num">{t.wins.length ? <b>{t.wins.length}</b> : ""}</td>
+                <td data-l="Grands Tours" class="num">{t.cats["Grand Tour"] || ""}</td>
+                <td data-l="Monuments" class="num">{t.cats.Monument || ""}</td>
+                <td data-l="Coureurs" class="num">{t.riders.length}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  <script is:inline>
+    {
+      const q = document.getElementById("q"), rows = [...document.querySelectorAll("#eq tbody tr")];
+      const n = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      q.addEventListener("input", () => { const v = n(q.value.trim()); rows.forEach((r) => (r.hidden = v && !r.dataset.s.includes(v))); });
+    }
+  </script>
+</Base>

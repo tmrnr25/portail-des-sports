@@ -1,0 +1,39 @@
+---
+// Records d'âge du cyclisme : plus jeunes et plus âgés vainqueurs de Grands Tours et de Monuments.
+import Base from "../../layouts/Base.astro";
+import L from "../../components/L.astro";
+import { getSport } from "../../lib/sport.js";
+import { cycStats, ageText } from "../../lib/cyc-stats.js";
+const s = getSport("cyclisme");
+const { ageBoards } = cycStats();
+const bg = `background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`;
+const groups = [["Grand Tour", "Grands Tours"], ["Monument", "Monuments"]].filter(([k]) => ageBoards[k]?.young.length);
+---
+<Base title="Records d'âge — Cyclisme" nav="cyclisme" description="Les plus jeunes et les plus âgés vainqueurs de Grands Tours et de Monuments.">
+  <header class="band hero noart" style={bg}>
+    <div class="wrap"><div>
+      <div class="crumb"><a href={s.url.home}>Cyclisme</a> › Records d'âge</div>
+      <h1>Records d'âge</h1>
+      <p>Les plus jeunes et les plus âgés vainqueurs, à l'âge du dernier jour de la course. Une ligne par coureur.</p>
+    </div></div>
+  </header>
+  {groups.map(([k, t]) => (
+    <section class="band flush">
+      <div class="wrap">
+        <h2>{t}</h2>
+        <p class="sub">Âge connu pour {ageBoards[k].n} victoire{ageBoards[k].n > 1 ? "s" : ""} sur {ageBoards[k].total}.</p>
+        <div class="cols rec-ages">
+          {[["Les plus jeunes", ageBoards[k].young], ["Les plus âgés", ageBoards[k].old]].map(([h, rows]) => (
+            <div>
+              <h3>{h}</h3>
+              <table class="stack rec">
+                <thead><tr><th class="num">#</th><th>Coureur</th><th>Âge</th><th>Course</th></tr></thead>
+                <tbody>{rows.map((x, i) => <tr><td class="num">{i + 1}</td><td><L x={x.who} /></td><td><b>{ageText(x.age)}</b></td><td><a href={x.race.href}>{x.race.label}</a></td></tr>)}</tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  ))}
+</Base>

@@ -1,0 +1,62 @@
+---
+// Une équipe cycliste : ses coureurs (avec leurs années dans l'équipe) et les victoires remportées sous ses couleurs.
+import Base from "../../../layouts/Base.astro";
+import SubNav from "../../../components/SubNav.astro";
+import L from "../../../components/L.astro";
+import { getSport } from "../../../lib/sport.js";
+import { cycStats, CAT_ORDER, catPl } from "../../../lib/cyc-stats.js";
+export function getStaticPaths() {
+  return cycStats().teams.map((t) => ({ params: { slug: t.slug }, props: { t } }));
+}
+const { t } = Astro.props;
+const s = getSport("cyclisme");
+const bg = `background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`;
+const yrs = (r) => (r.start && r.end ? (r.start === r.end ? `${r.start}` : `${r.start}–${r.end}`) : r.start ? `depuis ${r.start}` : r.end ? `jusqu'en ${r.end}` : "");
+const kpis = [[t.wins.length, "victoires"], ...CAT_ORDER.filter((k) => t.cats[k]).map((k) => [t.cats[k], catPl(k)]), [t.riders.length, "coureurs du site"]];
+const MAX = 30;
+---
+<Base title={`${t.name} — Cyclisme`} nav="cyclisme" description={`${t.name} : les coureurs passés par l'équipe et les victoires remportées sous ses couleurs.`}>
+  <header class="band hero noart" style={bg}>
+    <div class="wrap"><div>
+      <div class="crumb"><a href={s.url.home}>Cyclisme</a> › <a href="/cyclisme/equipes/">Équipes</a> › {t.name}</div>
+      <h1>{t.name}</h1>
+      <div class="tags">{t.first && <span>{t.first === t.last ? t.first : `${t.first}–${t.last}`}</span>}<a href="/cyclisme/equipes/">Toutes les équipes</a></div>
+    </div></div>
+  </header>
+  <SubNav items={[["coureurs", "Coureurs"], ...(t.wins.length ? [["victoires", "Victoires"]] : [])]} />
+  <section class="band"><div class="wrap kpis">{kpis.map(([n, l]) => <div class="kpi"><b>{n}</b><span>{l}</span></div>)}</div></section>
+  <section class="band flush" id="coureurs">
+    <div class="wrap">
+      <h2>Coureurs</h2>
+      <p class="sub">Coureurs du site passés par l'équipe, avec leurs années dans l'équipe et les victoires remportées pendant ces années.</p>
+      <table class="stack">
+        <thead><tr><th>Coureur</th><th>Dans l'équipe</th><th class="num">Victoires</th></tr></thead>
+        <tbody>{t.riders.map((r) => <tr><td data-l="Coureur"><L x={r.who} /></td><td data-l="Dans l'équipe">{yrs(r)}</td><td data-l="Victoires" class="num">{r.wins.length ? <b>{r.wins.length}</b> : ""}</td></tr>)}</tbody>
+      </table>
+    </div>
+  </section>
+  {t.wins.length > 0 && (
+    <section class="band flush" id="victoires">
+      <div class="wrap">
+        <h2>Victoires</h2>
+        <div class="scroll-x">
+          <table class="stack" id="vic">
+            <thead><tr><th>Année</th><th>Course</th><th>Type</th><th>Vainqueur</th></tr></thead>
+            <tbody>{t.wins.map((w, i) => <tr hidden={i >= MAX}><td data-l="Année">{w.year}</td><td data-l="Course"><a href={w.href}>{w.short}</a></td><td data-l="Type">{w.cat}</td><td data-l="Vainqueur"><L x={w.who} /></td></tr>)}</tbody>
+          </table>
+        </div>
+        {t.wins.length > MAX && <button class="more" data-list="vic" data-n={t.wins.length - MAX} data-w="autres victoires" type="button">Voir plus ({t.wins.length - MAX} autres victoires)</button>}
+      </div>
+    </section>
+  )}
+  <script is:inline>
+    {
+      document.querySelectorAll("button.more[data-list]").forEach((b) => b.addEventListener("click", () => {
+        const extra = [...document.querySelectorAll(`#${b.dataset.list} tbody tr`)].slice(30);
+        const open = extra.some((r) => r.hidden);
+        extra.forEach((r) => (r.hidden = !open));
+        b.textContent = open ? "Voir moins" : `Voir plus (${b.dataset.n} ${b.dataset.w})`;
+      }));
+    }
+  </script>
+</Base>

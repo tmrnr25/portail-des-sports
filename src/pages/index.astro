@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import { competitions, editions, players } from "../lib/tennis.js";
 import { SPORTS, getSport } from "../lib/sport.js";
 import { latest, recentRecords } from "../lib/site.js";
+import NextGP from "../components/NextGP.astro";
 const news = latest(8);
 const recs = recentRecords();
 const dFr = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -42,6 +43,8 @@ const sports = [
       </div>
     </div>
   </section>
+
+  <section class="band flush"><div class="wrap"><NextGP /></div></section>
 
   <section class="band flush">
     <div class="wrap cols wide home-live">

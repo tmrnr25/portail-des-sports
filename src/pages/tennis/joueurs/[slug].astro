@@ -95,6 +95,9 @@ const career = [
   p.weeksNo1 > 0 && [nf(p.weeksNo1), p.weeksNo1 > 1 ? "semaines n° 1 mondial" : "semaine n° 1 mondial", "gold"],
   p.weeksTop10 > 0 && [nf(p.weeksTop10), p.weeksTop10 > 1 ? "semaines dans le top 10" : "semaine dans le top 10", ""],
 ].filter(Boolean);
+import RankChart from "../../../components/RankChart.astro";
+import { historyOf } from "../../../lib/tennis.js";
+const hist = historyOf(p);
 ---
 <Base title={p.name} nav="joueurs" description={`Palmarès de ${p.name}.`}>
   <header class="band hero" style="background:var(--nuit)">
@@ -129,6 +132,16 @@ const career = [
     {career.length > 0 && !p.retired && p.edited && <p class="wrap kpi-note">Bilan en matchs et semaines au classement à jour au {frShortDate(p.edited)}.</p>}
     <p class="wrap kpi-note">Titres comptés selon la catégorie de l'édition l'année où elle s'est jouée. Les noms Masters 1000, ATP 500 et ATP 250 datent de 2009 et sont utilisés pour toutes les années : <a href={`${url.records}#categories`}>voir les anciens noms</a>.</p>
   </section>
+
+  {hist.length > 1 && (
+    <section class="band flush" id="classement">
+      <div class="wrap">
+        <h2>Classement ATP semaine après semaine</h2>
+        <p class="sub">Depuis le {frShortDate(hist[0].date)} : meilleur rang n° {Math.min(...hist.map((h) => h.rank))}, actuellement n° {hist.at(-1).rank}.</p>
+        <RankChart points={hist} />
+      </div>
+    </section>
+  )}
 
   {(feats.length > 0 || myStreaks.length > 0 || yeFeats.length > 0) && (
     <section class="band flush" id="exploits">

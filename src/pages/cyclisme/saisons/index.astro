@@ -1,0 +1,36 @@
+---
+// Toutes les saisons de cyclisme : vainqueurs des Grands Tours et coureur le plus victorieux.
+import Base from "../../../layouts/Base.astro";
+import L from "../../../components/L.astro";
+import { getSport } from "../../../lib/sport.js";
+import { cycStats } from "../../../lib/cyc-stats.js";
+const s = getSport("cyclisme");
+const { seasons } = cycStats();
+const bg = `background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`;
+---
+<Base title="Saisons — Cyclisme" nav="cyclisme" description="Toutes les saisons de cyclisme : vainqueurs des Grands Tours et des Monuments, coureur le plus victorieux de l'année.">
+  <header class="band hero noart" style={bg}>
+    <div class="wrap"><div>
+      <div class="crumb"><a href={s.url.home}>Cyclisme</a> › Saisons</div>
+      <h1>Saisons</h1>
+      <p>{seasons.length} saisons, de {seasons.at(-1)?.year} à {seasons[0]?.year}. Chaque saison a sa page : toutes les courses et leurs podiums.</p>
+    </div></div>
+  </header>
+  <section class="band">
+    <div class="wrap scroll-x">
+      <table class="stack">
+        <thead><tr><th>Saison</th><th>Grands Tours</th><th>Le plus victorieux</th><th class="num">Courses</th></tr></thead>
+        <tbody>
+          {seasons.map((y) => (
+            <tr>
+              <td data-l="Saison"><a href={y.href}><b>{y.year}</b></a></td>
+              <td data-l="Grands Tours"><small>{y.races.filter((r) => r.cat === "Grand Tour").map((r, i) => <>{i > 0 && " · "}{r.short} : {r.winner.map((w) => <L x={w} />)}</>)}</small></td>
+              <td data-l="Le plus victorieux">{y.top[0] && <><L x={y.top[0].who} /> <small class="teamsmall">{y.top[0].n} victoire{y.top[0].n > 1 ? "s" : ""}</small></>}</td>
+              <td data-l="Courses" class="num">{y.races.length}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Base>

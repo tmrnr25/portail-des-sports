@@ -2,13 +2,13 @@
 // Comparateur : deux joueurs de tennis ou deux pilotes de F1 côte à côte.
 import Base from "../../layouts/Base.astro";
 ---
-<Base title="Comparer" nav="comparer" description="Comparez deux joueurs de tennis ou deux pilotes de Formule 1 : titres, victoires, carrière et face-à-face.">
+<Base title="Comparer" nav="comparer" description="Comparez deux joueurs de tennis, deux pilotes de Formule 1 ou deux coureurs cyclistes : titres, victoires, carrière et face-à-face.">
   <header class="band hero noart" style="background:linear-gradient(160deg,#2b3d34,#0d1a14)">
     <div class="wrap">
       <div>
         <div class="crumb"><a href="/">Portail des sports</a> › Comparer</div>
         <h1>Comparer</h1>
-        <p>Choisissez deux joueurs ou deux pilotes pour voir leurs palmarès côte à côte, et leurs face-à-face.</p>
+        <p>Choisissez deux joueurs, deux pilotes ou deux coureurs pour voir leurs palmarès côte à côte, et leurs face-à-face.</p>
       </div>
     </div>
   </header>
@@ -17,6 +17,7 @@ import Base from "../../layouts/Base.astro";
       <div class="cmp-tabs" role="tablist">
         <button type="button" role="tab" data-sport="tennis">Tennis</button>
         <button type="button" role="tab" data-sport="f1">Formule 1</button>
+        <button type="button" role="tab" data-sport="cyclisme">Cyclisme</button>
       </div>
       <div class="cmp-pick">
         <label><span>Premier</span><input id="ca" list="cl" autocomplete="off" placeholder="Nom…" /></label>
@@ -30,7 +31,7 @@ import Base from "../../layouts/Base.astro";
   </section>
   <script is:inline>
     {
-      const IDEAS = { tennis: [["Roger Federer", "Rafael Nadal"], ["Novak Djokovic", "Rafael Nadal"], ["Jannik Sinner", "Carlos Alcaraz"], ["Pete Sampras", "Andre Agassi"]], f1: [["Lewis Hamilton", "Michael Schumacher"], ["Ayrton Senna", "Alain Prost"], ["Max Verstappen", "Lewis Hamilton"], ["Fernando Alonso", "Sebastian Vettel"]] };
+      const IDEAS = { tennis: [["Roger Federer", "Rafael Nadal"], ["Novak Djokovic", "Rafael Nadal"], ["Jannik Sinner", "Carlos Alcaraz"], ["Pete Sampras", "Andre Agassi"]], f1: [["Lewis Hamilton", "Michael Schumacher"], ["Ayrton Senna", "Alain Prost"], ["Max Verstappen", "Lewis Hamilton"], ["Fernando Alonso", "Sebastian Vettel"]], cyclisme: [["Tadej Pogačar", "Jonas Vingegaard"], ["Eddy Merckx", "Bernard Hinault"], ["Mathieu van der Poel", "Wout van Aert"], ["Chris Froome", "Alberto Contador"]] };
       const ROWS = {
         tennis: [
           ["Titres", [["titles", "Titres"], ["gc", "Grands Chelems"], ["finals", "ATP Finals"], ["m1000", "Masters 1000"], ["jo", "Jeux Olympiques (or)"], ["a500", "ATP 500"], ["a250", "ATP 250"]]],
@@ -43,10 +44,15 @@ import Base from "../../layouts/Base.astro";
           ["Palmarès", [["titles", "Titres de champion du monde"], ["wins", "Victoires"], ["podiums", "Podiums"], ["poles", "Pole positions"], ["fastest", "Meilleurs tours"], ["best", "Meilleur classement au championnat", -1, "", ""]]],
           ["Carrière", [["starts", "Grands Prix disputés"], ["winPct", "% de victoires", 1, "%"], ["points", "Points (barème actuel)"]]],
         ],
+        cyclisme: [
+          ["Palmarès", [["wins", "Victoires"], ["podiums", "Podiums"], ["p2", "Deuxièmes places"], ["p3", "Troisièmes places"], ["awards", "Maillots distinctifs"]]],
+          ["Victoires par type de course", "cats"],
+          ["Gabarit", [["height", "Taille", 0, " m"], ["weight", "Poids", 0, " kg"]]],
+        ],
       };
       const $ = (id) => document.getElementById(id);
       const params = new URLSearchParams(location.search);
-      let sport = params.get("sport") === "f1" ? "f1" : "tennis";
+      let sport = ["f1", "cyclisme"].includes(params.get("sport")) ? params.get("sport") : "tennis";
       const data = {};
       const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
       const fmt = (v, unit = "") => (v == null ? "—" : (typeof v === "number" ? v.toLocaleString("fr-FR") : v) + unit);
@@ -55,11 +61,11 @@ import Base from "../../layouts/Base.astro";
       const load = (sp) => (data[sp] ? Promise.resolve(data[sp]) : fetch(`/comparer/${sp}.json`).then((r) => r.json()).then((d) => (data[sp] = d)));
       const row = (label, a, b, dir = 1, unit = "", pre = "") => {
         const hasA = a != null, hasB = b != null;
-        const lead = hasA && hasB && a !== b ? ((a > b) === dir > 0 ? "a" : "b") : null;
+        const lead = dir && hasA && hasB && a !== b ? ((a > b) === dir > 0 ? "a" : "b") : null;
         let wa = 50;
         if (hasA && hasB && dir > 0 && a + b > 0) wa = (a / (a + b)) * 100;
         else if (hasA && hasB && dir < 0 && a + b > 0) wa = (b / (a + b)) * 100;
-        const bar = hasA && hasB && (a || b) ? `<span class="cmp-bar"><i class="a" style="width:${wa}%"></i><i class="b" style="width:${100 - wa}%"></i></span>` : `<span class="cmp-bar empty"></span>`;
+        const bar = dir && hasA && hasB && (a || b) ? `<span class="cmp-bar"><i class="a" style="width:${wa}%"></i><i class="b" style="width:${100 - wa}%"></i></span>` : `<span class="cmp-bar empty"></span>`;
         return `<tr><td class="va${lead === "a" ? " lead" : ""}">${hasA ? pre + fmt(a, unit) : "—"}</td><td class="lbl">${esc(label)}${bar}</td><td class="vb${lead === "b" ? " lead" : ""}">${hasB ? pre + fmt(b, unit) : "—"}</td></tr>`;
       };
       const render = () => {
@@ -71,7 +77,7 @@ import Base from "../../layouts/Base.astro";
         ia >= 0 ? u.searchParams.set("a", d.players[ia].s) : u.searchParams.delete("a");
         ib >= 0 ? u.searchParams.set("b", d.players[ib].s) : u.searchParams.delete("b");
         history.replaceState(null, "", u);
-        if (ia < 0 || ib < 0) { $("out").innerHTML = `<p class="muted">Choisissez ${ia < 0 && ib < 0 ? "deux noms" : "un second nom"} dans la liste (${d.players.length} ${sport === "f1" ? "pilotes" : "joueurs"}).</p>`; return; }
+        if (ia < 0 || ib < 0) { $("out").innerHTML = `<p class="muted">Choisissez ${ia < 0 && ib < 0 ? "deux noms" : "un second nom"} dans la liste (${d.players.length} ${sport === "f1" ? "pilotes" : sport === "cyclisme" ? "coureurs" : "joueurs"}).</p>`; return; }
         const A = d.players[ia], B = d.players[ib];
         const head = (p, cls) => `<div class="cmp-who ${cls}"><a href="${esc(p.u)}"><b>${esc(p.n)}</b></a><span>${esc(p.nat)}${p.y ? ` · ${p.y[0] === p.y[1] ? p.y[0] : p.y[0] + "–" + p.y[1]}` : ""}</span></div>`;
         let html = `<div class="cmp-head">${head(A, "a")}<span class="vs">contre</span>${head(B, "b")}</div>`;
@@ -79,6 +85,9 @@ import Base from "../../layouts/Base.astro";
         if (sport === "tennis") {
           const h = A.h2h[ib];
           html += `<div class="cmp-h2h"><h3>Face-à-face en finale</h3>${h ? `<p><b>${h[0]}</b> – <b>${h[1]}</b> : ${h[0] === h[1] ? "égalité" : `avantage ${esc(h[0] > h[1] ? A.n : B.n)}`} en ${h[0] + h[1]} finale${h[0] + h[1] > 1 ? "s" : ""}.</p>` : `<p class="muted">Ils ne se sont jamais affrontés en finale.</p>`}</div>`;
+        } else if (sport === "cyclisme") {
+          const h = A.h2h[ib];
+          html += `<div class="cmp-h2h"><h3>Face-à-face</h3>${h ? `<p>Devant l'autre dans une même course (au moins l'un des deux sur le podium) : <b>${esc(A.n)} ${h[0]}</b> – <b>${h[1]} ${esc(B.n)}</b>.</p>` : `<p class="muted">Ils ne se sont jamais retrouvés ensemble dans le haut d'un classement.</p>`}</div>`;
         } else {
           const h = A.h2h[ib], m = A.mates[ib];
           html += `<div class="cmp-h2h"><h3>Face-à-face en course</h3>${h ? `<p>Devant l'autre à l'arrivée : <b>${esc(A.n)} ${h[0]}</b> – <b>${h[1]} ${esc(B.n)}</b> (courses où les deux ont été classés).</p>` : `<p class="muted">Ils n'ont jamais été classés dans la même course.</p>`}`
@@ -87,6 +96,7 @@ import Base from "../../layouts/Base.astro";
         for (const [title, rows] of ROWS[sport]) {
           let body = "";
           if (rows === "slams") d.slams.forEach((name, i) => (body += row(name, A.slams[i], B.slams[i])));
+          else if (rows === "cats") d.cats.forEach((name, i) => { const a = A.m.cats[i], b = B.m.cats[i]; if (a || b) body += row(name, a, b); });
           else if (rows === "surf") d.surfaces.forEach((name) => { const a = A.surf[name] || 0, b = B.surf[name] || 0; if (a || b) body += row(name, a, b); });
           else for (const [k, label, dir = 1, unit = "", pre = ""] of rows) { if (A.m[k] == null && B.m[k] == null) continue; body += row(label + (k === "fastest" && d.flFrom ? ` (depuis ${d.flFrom})` : ""), A.m[k], B.m[k], dir, unit, pre); }
           if (body) html += `<h3 class="cmp-sec">${esc(title)}</h3><table class="cmp"><tbody>${body}</tbody></table>`;

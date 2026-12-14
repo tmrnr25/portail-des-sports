@@ -1,0 +1,39 @@
+---
+// Compte à rebours jusqu'au prochain Grand Prix de F1 (choisi dans le navigateur parmi les courses à venir)
+import { upcoming } from "../lib/f1-next.js";
+const list = upcoming().slice(0, 12);
+const { compact = false } = Astro.props;
+---
+{list.length > 0 && (
+  <div class={`nextgp${compact ? " compact" : ""}`} data-races={JSON.stringify(list)}>
+    <small class="ng-k">Prochain Grand Prix</small>
+    <b class="ng-name"></b>
+    <span class="ng-where"></span>
+    <span class="ng-when"></span>
+    <span class="ng-count" aria-live="off"></span>
+  </div>
+)}
+<script is:inline>
+  {
+    document.querySelectorAll(".nextgp").forEach((box) => {
+      const races = JSON.parse(box.dataset.races);
+      const now = Date.now();
+      const r = races.find((x) => new Date(x.start).getTime() + 2 * 3600e3 > now);
+      if (!r) { box.hidden = true; return; }
+      const t = new Date(r.start);
+      box.querySelector(".ng-name").textContent = `${r.name} ${r.season}`;
+      box.querySelector(".ng-where").textContent = `${r.circuit}${r.place ? " · " + r.place : ""}${r.sprint ? " · week-end sprint" : ""}`;
+      box.querySelector(".ng-when").textContent = r.timeKnown
+        ? t.toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
+        : t.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      const c = box.querySelector(".ng-count");
+      const tick = () => {
+        const d = t.getTime() - Date.now();
+        if (d <= 0) { c.textContent = "Course en cours"; return; }
+        const j = Math.floor(d / 864e5), h = Math.floor((d % 864e5) / 3600e3), m = Math.floor((d % 3600e3) / 60e3);
+        c.textContent = j > 0 ? `dans ${j} j ${h} h` : `dans ${h} h ${String(m).padStart(2, "0")} min`;
+      };
+      tick(); setInterval(tick, 30e3);
+    });
+  }
+</script>

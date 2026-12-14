@@ -1,4 +1,5 @@
 ---
+import NextGP from "../../components/NextGP.astro";
 import Base from "../../layouts/Base.astro";
 import Links from "../../components/Links.astro";
 import { SPORTS, getSport, groupComps, initials, plural, seasonLabel } from "../../lib/sport.js";
@@ -41,6 +42,10 @@ const wcLink = (x) => (x?.ent && s.hasPage(x.ent) ? s.url.entity(x.ent) : null);
     </div>
   </header>
 
+  {cfg.key === "f1" && <section class="band"><div class="wrap"><NextGP /></div></section>}
+  {cfg.key === "cyclisme" && (
+    <section class="band flush"><div class="wrap sport-links"><a href="/cyclisme/saisons/">Saisons ›</a><a href="/cyclisme/pays/">Pays ›</a><a href="/cyclisme/equipes/">Équipes ›</a><a href="/cyclisme/records/">Records d'âge ›</a><a href="/comparer/?sport=cyclisme">Comparer deux coureurs ›</a></div></section>
+  )}
   {wc && (
     <section class="band" id="champions">
       <div class="wrap cols">

@@ -1,0 +1,49 @@
+---
+// Le cyclisme pays par pays.
+import Base from "../../../layouts/Base.astro";
+import { getSport } from "../../../lib/sport.js";
+import { cycStats } from "../../../lib/cyc-stats.js";
+const s = getSport("cyclisme");
+const { countries, countryUrl } = cycStats();
+const bg = `background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`;
+const n = (x) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+---
+<Base title="Pays — Cyclisme" nav="cyclisme" description="Le cyclisme pays par pays : victoires en Grands Tours, Monuments et championnats, et coureurs de chaque nation.">
+  <header class="band hero noart" style={bg}>
+    <div class="wrap"><div>
+      <div class="crumb"><a href={s.url.home}>Cyclisme</a> › Pays</div>
+      <h1>Pays</h1>
+      <p>{countries.length} pays, classés par victoires en Grand Tour, puis en Monument, puis au total. La nationalité est celle du coureur.</p>
+    </div></div>
+  </header>
+  <section class="band">
+    <div class="wrap">
+      <div class="tools"><input type="search" id="q" placeholder="Chercher un pays" aria-label="Chercher un pays" /></div>
+      <div class="scroll-x">
+        <table class="stack" id="pays">
+          <thead><tr><th>Pays</th><th class="num">Grands Tours</th><th class="num">Monuments</th><th class="num">Championnats</th><th class="num">Victoires</th><th class="num">Vainqueurs</th><th class="num">Coureurs</th></tr></thead>
+          <tbody>
+            {countries.map((c) => (
+              <tr data-s={n(c.name)}>
+                <td data-l="Pays"><a href={countryUrl(c)}>{c.emoji} {c.name}</a></td>
+                <td data-l="Grands Tours" class="num">{c.cats["Grand Tour"] ? <b>{c.cats["Grand Tour"]}</b> : ""}</td>
+                <td data-l="Monuments" class="num">{c.cats.Monument || ""}</td>
+                <td data-l="Championnats" class="num">{c.cats.Championnat || ""}</td>
+                <td data-l="Victoires" class="num">{c.wins || ""}</td>
+                <td data-l="Vainqueurs" class="num">{c.winners || ""}</td>
+                <td data-l="Coureurs" class="num">{c.riders.length}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  <script is:inline>
+    {
+      const q = document.getElementById("q"), rows = [...document.querySelectorAll("#pays tbody tr")];
+      const n = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      q.addEventListener("input", () => { const v = n(q.value.trim()); rows.forEach((r) => (r.hidden = v && !r.dataset.s.includes(v))); });
+    }
+  </script>
+</Base>

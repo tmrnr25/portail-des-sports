@@ -1,0 +1,70 @@
+---
+// Une saison de cyclisme : toutes les courses par type, leurs podiums et les coureurs les plus victorieux.
+import Base from "../../../layouts/Base.astro";
+import SubNav from "../../../components/SubNav.astro";
+import L from "../../../components/L.astro";
+import { getSport } from "../../../lib/sport.js";
+import { cycStats, CAT_ORDER, catPl } from "../../../lib/cyc-stats.js";
+export function getStaticPaths() {
+  return cycStats().seasons.map((y) => ({ params: { year: String(y.year) }, props: { y } }));
+}
+const { y } = Astro.props;
+const s = getSport("cyclisme");
+const all = cycStats().seasons;
+const prev = all.find((z) => z.year === y.year - 1), next = all.find((z) => z.year === y.year + 1);
+const bg = `background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`;
+const dFr = (d) => (d ? new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" }) : "");
+const groups = [...CAT_ORDER, ""].map((c) => [c, y.races.filter((r) => (c ? r.cat === c : !CAT_ORDER.includes(r.cat)))]).filter(([, l]) => l.length);
+const top = y.top.slice(0, 10);
+const maxW = Math.max(1, ...top.map((x) => x.n));
+const lead = top[0];
+---
+<Base title={`Saison ${y.year} — Cyclisme`} nav="cyclisme" description={`Saison ${y.year} de cyclisme : Grands Tours, Monuments, championnats et classiques, avec leurs podiums.`}>
+  <header class="band hero noart" style={bg}>
+    <div class="wrap"><div>
+      <div class="crumb"><a href={s.url.home}>Cyclisme</a> › <a href="/cyclisme/saisons/">Saisons</a> › {y.year}</div>
+      <h1>Saison {y.year}</h1>
+      {lead && <p>Le plus victorieux : <b><L x={lead.who} /></b> ({lead.n} victoire{lead.n > 1 ? "s" : ""}{lead.big ? `, dont ${lead.big} en Grand Tour ou Monument` : ""}).</p>}
+      <div class="tags">
+        <span>{y.races.length} course{y.races.length > 1 ? "s" : ""}</span>
+        {prev && <a href={prev.href}>‹ {prev.year}</a>}
+        {next && <a href={next.href}>{next.year} ›</a>}
+        <a href="/cyclisme/saisons/">Toutes les saisons</a>
+      </div>
+    </div></div>
+  </header>
+  <SubNav items={[...groups.map(([c]) => [c ? c.toLowerCase().replace(/ /g, "-") : "autres", c ? catPl(c) : "Autres"]), ...(top.length ? [["victoires", "Les plus victorieux"]] : [])]} />
+  {groups.map(([c, list]) => (
+    <section class="band flush" id={c ? c.toLowerCase().replace(/ /g, "-") : "autres"}>
+      <div class="wrap">
+        <h2>{c ? catPl(c) : "Autres courses"}</h2>
+        <div class="scroll-x">
+          <table class="stack">
+            <thead><tr><th>Date</th><th>Course</th><th>Vainqueur</th><th>Deuxième</th><th>Troisième</th></tr></thead>
+            <tbody>
+              {list.map((r) => (
+                <tr>
+                  <td data-l="Date">{dFr(r.date)}</td>
+                  <td data-l="Course"><a href={r.href}>{r.short}</a></td>
+                  <td data-l="Vainqueur"><b>{r.winner.map((w, i) => <>{i > 0 && " / "}<L x={w} /></>)}</b></td>
+                  <td data-l="Deuxième">{r.p2.map((w, i) => <>{i > 0 && " / "}<L x={w} /></>)}</td>
+                  <td data-l="Troisième">{r.p3.map((w, i) => <>{i > 0 && " / "}<L x={w} /></>)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  ))}
+  {top.length > 0 && (
+    <section class="band flush" id="victoires">
+      <div class="wrap">
+        <h2>Les plus victorieux</h2>
+        <ol class="lb">
+          {top.map((x, i) => <li><span class="rk">{i + 1}</span><span class="nm"><L x={x.who} />{x.who.nat && <small> {x.who.nat.emoji}</small>}</span><span class="bar"><i style={`width:${(x.n / maxW) * 100}%;background:${s.cfg.color}`}></i></span><b>{x.n}</b><small class="det">{x.big ? `${x.big} Grand Tour ou Monument` : ""}</small></li>)}
+        </ol>
+      </div>
+    </section>
+  )}
+</Base>

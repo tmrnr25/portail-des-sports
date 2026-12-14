@@ -1,0 +1,102 @@
+---
+// Une saison de tennis : tous les tournois, les plus titrés, le top 10 de fin d'année.
+import Base from "../../../layouts/Base.astro";
+import SubNav from "../../../components/SubNav.astro";
+import { seasons, playerById, compById, url, plural, catLabel, surf, surfaceOf, isGC, MAIN_ED_CATS } from "../../../lib/tennis.js";
+export function getStaticPaths() {
+  return seasons.map((y) => ({ params: { year: String(y.year) }, props: { y } }));
+}
+const { y } = Astro.props;
+const P = (id) => playerById.get(id);
+const prev = seasons.find((z) => z.year === y.year - 1), next = seasons.find((z) => z.year === y.year + 1);
+const dFr = (d) => (d ? new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" }) : "");
+const top = y.winners.slice(0, 10);
+const maxT = Math.max(1, ...top.map((x) => x.titles));
+const byCat = MAIN_ED_CATS.map((c) => [c, y.editions.filter((e) => e.category === c)]).filter(([, l]) => l.length);
+const others = y.editions.filter((e) => !MAIN_ED_CATS.includes(e.category));
+const nav = [["tournois", "Tournois"], ["titres", "Les plus titrés"], ...(y.ye ? [["top10", "Top 10 de fin d'année"]] : [])];
+const lead = top[0];
+---
+<Base title={`Saison ${y.year} — Tennis`} nav="tennis" description={`Saison ${y.year} de tennis masculin : tous les tournois et leurs vainqueurs, les joueurs les plus titrés et le top 10 de fin d'année.`}>
+  <header class="band hero noart" style="background:var(--nuit)">
+    <div class="wrap">
+      <div>
+        <div class="crumb"><a href={url.tennis}>Tennis</a> › <a href={url.seasons}>Saisons</a> › {y.year}</div>
+        <h1>Saison {y.year}</h1>
+        <p>
+          {lead && <>Le plus titré : <b><a href={url.player(P(lead.id))}>{P(lead.id).name}</a></b> ({plural(lead.titles, "titre")}{lead.gc ? `, dont ${plural(lead.gc, "Grand Chelem", "Grands Chelems")}` : ""}).</>}
+          {y.ye?.top[0]?.length > 0 && <> N° 1 en fin d'année : <b>{y.ye.top[0].map((x) => (x.pid ? <a href={url.player(P(x.pid))}>{x.name}</a> : x.name))}</b>.</>}
+        </p>
+        <div class="tags">
+          <span>{plural(y.editions.length, "tournoi")}</span>
+          {prev && <a href={url.season(prev.year)}>‹ {prev.year}</a>}
+          {next && <a href={url.season(next.year)}>{next.year} ›</a>}
+          <a href={url.seasons}>Toutes les saisons</a>
+        </div>
+      </div>
+    </div>
+  </header>
+  <SubNav items={nav} />
+
+  {y.gc.length > 0 && (
+    <section class="band">
+      <div class="wrap">
+        <h2>Grands Chelems</h2>
+        <ul class="feats">
+          {y.gc.map((e) => <li class="feat gold"><b>{compById.get(e.compId)?.name}</b><span>{e.v.map((id) => P(id)).filter(Boolean).map((p) => <a href={url.player(p)}>{p.name}</a>)}{e.f.length > 0 && <> bat {e.f.map((id) => P(id)).filter(Boolean).map((p) => p.name).join(" et ")}</>} · <a href={url.edition(e)}>l'édition</a></span></li>)}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <section class="band flush" id="tournois">
+    <div class="wrap">
+      <h2>Tous les tournois</h2>
+      <p class="sub">Classés par catégorie, puis par date de la finale.</p>
+      {[...byCat, ...(others.length ? [["Autres", others]] : [])].map(([c, list]) => (
+        <>
+          <h3 class="cmp-sec">{c === "Autres" ? "Autres tournois" : catLabel(c)} <small class="teamsmall">· {list.length}</small></h3>
+          <div class="scroll-x">
+            <table class="stack">
+              <thead><tr><th>Date</th><th>Tournoi</th><th>Surface</th><th>Vainqueur</th><th>Finaliste</th></tr></thead>
+              <tbody>
+                {list.map((e) => (
+                  <tr>
+                    <td data-l="Date">{dFr(e.end || e.start)}</td>
+                    <td data-l="Tournoi"><a href={url.edition(e)}>{compById.get(e.compId)?.name || e.name}</a></td>
+                    <td data-l="Surface">{surf(surfaceOf(e)).label}</td>
+                    <td data-l="Vainqueur"><b>{e.v.map((id) => P(id)).filter(Boolean).map((p, i) => <>{i > 0 && " / "}<a href={url.player(p)}>{p.name}</a></>)}</b></td>
+                    <td data-l="Finaliste">{e.f.map((id) => P(id)).filter(Boolean).map((p, i) => <>{i > 0 && " / "}<a href={url.player(p)}>{p.name}</a></>)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ))}
+    </div>
+  </section>
+
+  {top.length > 0 && (
+    <section class="band flush" id="titres">
+      <div class="wrap">
+        <h2>Les plus titrés</h2>
+        <ol class="lb">
+          {top.map((x, i) => <li><span class="rk">{i + 1}</span><span class="nm"><a href={url.player(P(x.id))}>{P(x.id).name}</a>{P(x.id).nat && <small> {P(x.id).nat.emoji}</small>}</span><span class="bar"><i style={`width:${(x.titles / maxT) * 100}%`}></i></span><b>{x.titles}</b><small class="det">{x.gc ? plural(x.gc, "Grand Chelem", "Grands Chelems") : ""}</small></li>)}
+        </ol>
+      </div>
+    </section>
+  )}
+
+  {y.ye && (
+    <section class="band flush" id="top10">
+      <div class="wrap">
+        <h2>Top 10 de fin d'année</h2>
+        <ol class="lb">
+          {y.ye.top.map((l, i) => l.length > 0 && <li><span class="rk">{i + 1}</span><span class="nm">{l.map((x, k) => <>{k > 0 && " / "}{x.pid ? <a href={url.player(P(x.pid))}>{x.name}</a> : x.name}</>)}</span></li>)}
+        </ol>
+        <p class="sub"><a href={url.yearEnd}>Toutes les fins de saison ›</a></p>
+      </div>
+    </section>
+  )}
+</Base>

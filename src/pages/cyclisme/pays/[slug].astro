@@ -1,0 +1,86 @@
+---
+// Une nation en cyclisme : victoires par type de course, vainqueurs des grandes courses, coureurs.
+import Base from "../../../layouts/Base.astro";
+import SubNav from "../../../components/SubNav.astro";
+import L from "../../../components/L.astro";
+import { getSport } from "../../../lib/sport.js";
+import { cycStats, CAT_ORDER, catPl } from "../../../lib/cyc-stats.js";
+export function getStaticPaths() {
+  return cycStats().countries.map((c) => ({ params: { slug: c.slug }, props: { c } }));
+}
+const { c } = Astro.props;
+const s = getSport("cyclisme");
+const { countries } = cycStats();
+const rank = countries.indexOf(c) + 1;
+const bg = `background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 85%,#fff),color-mix(in srgb,${s.cfg.color} 85%,#000))`;
+const kpis = [...CAT_ORDER.map((k) => [c.cats[k] || 0, catPl(k)]), [c.wins, "victoires au total"], [c.riders.length, c.riders.length > 1 ? "coureurs" : "coureur"]].filter(([v]) => v > 0);
+const maxW = Math.max(1, ...c.top.map((x) => x.wins));
+const MAX = 20;
+const span = (y) => (y ? (y[0] === y[1] ? `${y[0]}` : `${y[0]}–${y[1]}`) : "");
+const nav = [...(c.top.length ? [["vainqueurs", "Les plus victorieux"]] : []), ...(c.byRace.length ? [["courses", "Grandes courses"]] : []), ["coureurs", "Coureurs"]];
+---
+<Base title={`${c.name} — Cyclisme`} nav="cyclisme" description={`${c.name} en cyclisme : victoires en Grands Tours, Monuments et championnats, et tous ses coureurs.`}>
+  <header class="band hero noart" style={bg}>
+    <div class="wrap"><div>
+      <div class="crumb"><a href={s.url.home}>Cyclisme</a> › <a href="/cyclisme/pays/">Pays</a> › {c.name}</div>
+      <h1>{c.emoji} {c.name}</h1>
+      <div class="tags"><span>{rank}<sup>{rank === 1 ? "er" : "e"}</sup> pays au palmarès</span><a href="/cyclisme/pays/">Tous les pays</a></div>
+    </div></div>
+  </header>
+  {nav.length > 1 && <SubNav items={nav} />}
+  <section class="band"><div class="wrap kpis">{kpis.map(([n, l]) => <div class="kpi"><b>{n}</b><span>{l}</span></div>)}</div></section>
+  {c.top.length > 0 && (
+    <section class="band flush" id="vainqueurs">
+      <div class="wrap">
+        <h2>Les plus victorieux</h2>
+        <ol class="lb">
+          {c.top.map((x, i) => <li><span class="rk">{i + 1}</span><span class="nm"><L x={x.who} /></span><span class="bar"><i style={`width:${(x.wins / maxW) * 100}%;background:${s.cfg.color}`}></i></span><b>{x.wins}</b><small class="det">{CAT_ORDER.filter((k) => x.cats[k] && ["Grand Tour", "Monument"].includes(k)).map((k) => `${x.cats[k]} ${k === "Grand Tour" ? "GT" : "Monument" + (x.cats[k] > 1 ? "s" : "")}`).join(", ")}</small></li>)}
+        </ol>
+      </div>
+    </section>
+  )}
+  {c.byRace.length > 0 && (
+    <section class="band flush" id="courses">
+      <div class="wrap">
+        <h2>Vainqueurs des grandes courses</h2>
+        <p class="sub">Grands Tours, Monuments et championnats gagnés par des coureurs de ce pays.</p>
+        <ul class="feats">
+          {c.byRace.map((g) => <li class="feat"><b><a href={g.href}>{g.name}</a> · {g.list.length}</b><span>{g.list.map((w, i) => <>{i > 0 && ", "}<L x={w.who} /> (<a href={w.href}>{w.year}</a>)</>)}</span></li>)}
+        </ul>
+      </div>
+    </section>
+  )}
+  <section class="band flush" id="coureurs">
+    <div class="wrap">
+      <h2>Coureurs</h2>
+      <div class="scroll-x">
+        <table class="stack" id="cou">
+          <thead><tr><th>Coureur</th><th>Saisons</th><th class="num">Victoires</th><th class="num">Grands Tours</th><th class="num">Monuments</th><th class="num">Podiums</th></tr></thead>
+          <tbody>
+            {c.riders.map((x, i) => (
+              <tr hidden={i >= MAX}>
+                <td data-l="Coureur"><L x={x.who} /></td>
+                <td data-l="Saisons">{span(x.years)}</td>
+                <td data-l="Victoires" class="num">{x.wins ? <b>{x.wins}</b> : ""}</td>
+                <td data-l="Grands Tours" class="num">{x.cats["Grand Tour"] || ""}</td>
+                <td data-l="Monuments" class="num">{x.cats.Monument || ""}</td>
+                <td data-l="Podiums" class="num">{x.podiums || ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {c.riders.length > MAX && <button class="more" data-list="cou" data-n={c.riders.length - MAX} data-w="autres coureurs" type="button">Voir plus ({c.riders.length - MAX} autres coureurs)</button>}
+    </div>
+  </section>
+  <script is:inline>
+    {
+      document.querySelectorAll("button.more[data-list]").forEach((b) => b.addEventListener("click", () => {
+        const extra = [...document.querySelectorAll(`#${b.dataset.list} tbody tr`)].slice(20);
+        const open = extra.some((r) => r.hidden);
+        extra.forEach((r) => (r.hidden = !open));
+        b.textContent = open ? "Voir moins" : `Voir plus (${b.dataset.n} ${b.dataset.w})`;
+      }));
+    }
+  </script>
+</Base>

@@ -1,0 +1,40 @@
+---
+// Les époques du tennis, décennie par décennie : qui a dominé les Grands Chelems et le circuit.
+import Base from "../../layouts/Base.astro";
+import SubNav from "../../components/SubNav.astro";
+import { eras, playerById, url, plural } from "../../lib/tennis.js";
+const P = (id) => playerById.get(id);
+---
+<Base title="Époques — Tennis" nav="tennis" description="Le tennis masculin décennie par décennie : les joueurs qui ont dominé les Grands Chelems et le circuit, et les n° 1 de fin d'année.">
+  <header class="band hero noart" style="background:var(--nuit)">
+    <div class="wrap"><div>
+      <div class="crumb"><a href={url.tennis}>Tennis</a> › Époques</div>
+      <h1>Les époques</h1>
+      <p>Décennie par décennie : les joueurs qui ont gagné le plus de Grands Chelems et de titres, et ceux qui ont fini l'année n° 1. Voir aussi <a href={url.rivalries}>les grandes rivalités</a>.</p>
+    </div></div>
+  </header>
+  <SubNav items={eras.map((e) => [`d${e.decade}`, `${e.decade}s`])} />
+  {eras.map((e) => {
+    const maxG = Math.max(1, ...e.byGc.map((x) => x.gc)), maxT = Math.max(1, ...e.byTitles.map((x) => x.titles));
+    return (
+      <section class="band flush" id={`d${e.decade}`}>
+        <div class="wrap">
+          <h2>{e.label}</h2>
+          <p class="sub">{plural(e.editions, "tournoi")}, dont {plural(e.gcCount, "Grand Chelem", "Grands Chelems")} remportés par {plural(e.gcWinners, "joueur", "joueurs")} différents.{e.no1.length > 0 && <> N° 1 en fin d'année : {e.no1.map((y, i) => <>{i > 0 && ", "}{y.who.map((x) => (x.pid ? <a href={url.player(P(x.pid))}>{x.name}</a> : x.name))} ({y.year})</>)}.</>}</p>
+          <div class="cols">
+            {e.byGc.length > 0 && (
+              <div>
+                <h3>Grands Chelems</h3>
+                <ol class="lb">{e.byGc.map((x, i) => <li><span class="rk">{i + 1}</span><span class="nm"><a href={url.player(P(x.id))}>{P(x.id).name}</a>{P(x.id).nat && <small> {P(x.id).nat.emoji}</small>}</span><span class="bar"><i style={`width:${(x.gc / maxG) * 100}%;background:var(--or)`}></i></span><b>{x.gc}</b></li>)}</ol>
+              </div>
+            )}
+            <div>
+              <h3>Titres</h3>
+              <ol class="lb">{e.byTitles.map((x, i) => <li><span class="rk">{i + 1}</span><span class="nm"><a href={url.player(P(x.id))}>{P(x.id).name}</a>{P(x.id).nat && <small> {P(x.id).nat.emoji}</small>}</span><span class="bar"><i style={`width:${(x.titles / maxT) * 100}%`}></i></span><b>{x.titles}</b><small class="det">{[x.m1000 && `${x.m1000} M1000`, x.finals && `${x.finals} Finals`].filter(Boolean).join(", ")}</small></li>)}</ol>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  })}
+</Base>

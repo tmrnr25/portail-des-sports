@@ -1,0 +1,25 @@
+---
+// Classement ATP semaine après semaine (rang 1 en haut). points : [{ date, rank }]
+const { points = [] } = Astro.props;
+const W = 760, H = 220, L = 44, R = 16, T = 12, B = 28;
+const n = points.length;
+const worst = Math.max(...points.map((p) => p.rank), 1), best = Math.min(...points.map((p) => p.rank), 1);
+const lo = Math.max(1, best), hi = Math.max(lo + 4, worst);
+const x = (i) => L + (n <= 1 ? 0 : (i / (n - 1)) * (W - L - R));
+const y = (r) => T + ((r - lo) / (hi - lo)) * (H - T - B);
+const step = [1, 2, 5, 10, 20, 50, 100].find((v) => (hi - lo) / v <= 5) || 100;
+const ticks = [lo]; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) if (v !== lo) ticks.push(v);
+const d = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.rank).toFixed(1)}`).join(" ");
+const fr = (s) => new Date(s + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const labels = [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i);
+---
+{n > 1 && (
+  <figure class="ptchart rankchart">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Classement ATP du ${fr(points[0].date)} au ${fr(points[n - 1].date)} : de n° ${points[0].rank} à n° ${points[n - 1].rank}, meilleur n° ${best}.`}>
+      {ticks.map((v) => <g><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} class="grid" /><text x={L - 8} y={y(v) + 4} class="ax" text-anchor="end">{v}</text></g>)}
+      {labels.map((i) => <text x={x(i)} y={H - 8} class="ax" text-anchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"}>{fr(points[i].date)}</text>)}
+      <path d={d} fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      {points.map((p, i) => <g class="hit"><circle cx={x(i)} cy={y(p.rank)} r={i === n - 1 ? 4 : 2.5} fill="var(--s1)" /><circle cx={x(i)} cy={y(p.rank)} r="9" fill="transparent"><title>{`${fr(p.date)} : n° ${p.rank}`}</title></circle></g>)}
+    </svg>
+  </figure>
+)}

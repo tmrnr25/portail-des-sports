@@ -5,7 +5,7 @@ import { getSport } from "../../lib/sport.js";
 import { f1Data, F1_CREDIT } from "../../lib/f1.js";
 import { f1Stats, ageText } from "../../lib/f1-stats.js";
 import SubNav from "../../components/SubNav.astro";
-const { ages, series, remontees } = f1Stats();
+const { ages, series, remontees, reliabilityBoards } = f1Stats();
 const AGE_GROUPS = [["Vainqueurs de Grand Prix", ages.winners, "première victoire", "dernière victoire"], ["Pole positions", ages.poles, "première pole", "dernière pole"], ["Champions du monde", ages.champions, "premier titre", "dernier titre"]];
 const SERIES = [["Victoires consécutives", series.wins], ["Podiums consécutifs", series.podiums], ["Pole positions consécutives", series.poles]];
 const s = getSport("f1");
@@ -34,7 +34,7 @@ const fmt = (v) => (Number.isInteger(v) ? v.toLocaleString("fr-FR") : (Math.roun
       </div>
     </div>
   </header>
-  <SubNav items={[["pilotes", "Pilotes"], ["constructeurs", "Constructeurs"], ["ages", "Âges"], ["series", "Séries"], ["remontees", "Victoires de loin"]]} />
+  <SubNav items={[["pilotes", "Pilotes"], ["constructeurs", "Constructeurs"], ["ages", "Âges"], ["series", "Séries"], ["remontees", "Victoires de loin"], ...(reliabilityBoards.drivers.length ? [["fiabilite", "Fiabilité"]] : [])]} />
   {groups.map(({ g, label, boards }) => (
     <section class={`band${g === "second" ? " flush" : ""}`} id={g === "main" ? "pilotes" : "constructeurs"}>
       <div class="wrap">
@@ -124,4 +124,21 @@ const fmt = (v) => (Number.isInteger(v) ? v.toLocaleString("fr-FR") : (Math.roun
       </div>
     </div>
   </section>
+
+  {reliabilityBoards.drivers.length > 0 && (
+    <section class="band flush" id="fiabilite">
+      <div class="wrap cols rec-ages">
+        {[["Pilotes", "au moins 100 départs", reliabilityBoards.drivers], ["Constructeurs", "au moins 150 départs de voitures", reliabilityBoards.teams]].map(([t, min, rows]) => rows.length > 0 && (
+          <div>
+            <h2>Fiabilité : {t.toLowerCase()}</h2>
+            <p class="sub">Part des départs terminés à l'arrivée ({min}).</p>
+            <table class="stack rec">
+              <thead><tr><th class="num">#</th><th>{t === "Pilotes" ? "Pilote" : "Constructeur"}</th><th class="num">Arrivées</th><th class="num">Départs</th><th class="num">Abandons techniques</th></tr></thead>
+              <tbody>{rows.map((x, i) => <tr><td class="num">{i + 1}</td><td>{x.who.href ? <a href={x.who.href}>{x.who.name}</a> : x.who.name}</td><td class="num"><b>{Math.round(x.r.rate * 100)} %</b></td><td class="num">{x.r.n}</td><td class="num">{x.r.mec}</td></tr>)}</tbody>
+            </table>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
 </Base>

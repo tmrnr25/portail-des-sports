@@ -97,3 +97,11 @@ Avant 1994 la pole est déduite de la grille ; pour les voitures partagées des 
 - **Comparateur** `/comparer/` : `/comparer/tennis.json` et `/comparer/f1.json` (palmarès, carrière, face-à-face en finale pour le tennis ; face-à-face en course et duels de coéquipiers pour la F1). L'adresse garde la sélection (`?sport=f1&a=…&b=…`) ; les fiches joueurs et pilotes ont un lien « Comparer ».
 - **Ce jour-là** : `/ce-jour/MM.json` donne, pour chaque jour du mois, les victoires (date de fin des éditions de tennis et de cyclisme, date des Grands Prix). La page d'accueil choisit le jour dans le navigateur ; s'il n'y a rien ce jour-là, elle montre les jours voisins.
 - **Accueil** : derniers résultats (tous sports) et records récents (record de victoires dans une même compétition battu ou égalé dans les 12 derniers mois), calculés à chaque mise à jour.
+
+## Saisons, époques, rivalités, cyclisme, prochain Grand Prix, fiabilité
+
+- **Saisons** : `/tennis/saisons/AAAA/` (tous les tournois par catégorie, les plus titrés, top 10 de fin d'année) et `/cyclisme/saisons/AAAA/` (courses par type avec leurs podiums).
+- **Tennis** : `/tennis/epoques/` (décennie par décennie), `/tennis/rivalites/` (duos les plus souvent opposés en finale), `/tennis/classement-atp/` (classement de la semaine et classement par pays).
+- **Historique du classement ATP** : la tâche GitHub `.github/workflows/classement-atp.yml` (chaque mardi) lit `/tennis/classement-atp.json` sur le site et l'ajoute à `donnees/tennis-classements.json` ; la courbe apparaît sur les fiches dès deux semaines enregistrées.
+- **Cyclisme** (`src/lib/cyc-stats.js`) : `/cyclisme/pays/`, `/cyclisme/records/` (âges des vainqueurs de Grands Tours et Monuments, dates de naissance Wikidata), `/cyclisme/equipes/` (équipes Wikidata où au moins trois coureurs du site sont passés), et le comparateur (`/comparer/cyclisme.json`).
+- **F1** : `donnees/f1-calendrier.json` (saison en cours et suivante) alimente le compte à rebours du prochain Grand Prix (`src/components/NextGP.astro`, sur l'accueil et la page F1). Les résultats gardent le statut de fin de course (7e valeur) : arrivées et causes d'abandon sur les fiches, fiabilité sur `/f1/records/`. Les pilotes non qualifiés ou non partants ne comptent plus comme départs.

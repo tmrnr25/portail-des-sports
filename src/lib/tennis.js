@@ -54,7 +54,7 @@ export const isFinals = (e) => e.category === "Masters";
 export const isJO = (e) => e.category === "JO";
 export const catLabel = (c) => (c === "Masters" ? "ATP Finals" : c === "JO" ? "Jeux Olympiques" : c || "—");
 
-const MAIN_ED_CATS = ["Grand Chelem", "Masters 1000", "Masters", "JO", "ATP 500", "ATP 250", "Super Series", "Regular Series"];
+export const MAIN_ED_CATS = ["Grand Chelem", "Masters 1000", "Masters", "JO", "ATP 500", "ATP 250", "Super Series", "Regular Series"];
 
 // Index : éditions par compétition, résultats par joueur
 export const editionsByComp = new Map();
@@ -170,6 +170,11 @@ export const url = {
   yearEnd: "/tennis/fin-de-saison/",
   coverage: "/tennis/couverture/",
   country: (c) => `/tennis/pays/${c.slug}/`,
+  seasons: "/tennis/saisons/",
+  season: (y) => `/tennis/saisons/${y}/`,
+  eras: "/tennis/epoques/",
+  rivalries: "/tennis/rivalites/",
+  atp: "/tennis/classement-atp/",
 };
 
 // ---------- Records et exploits ----------
@@ -439,3 +444,76 @@ for (const c of countries) {
   c.yeSeasons = c.ye.reduce((n, y) => n + y.slots.length, 0); // places occupées dans les top 10
   c.yePlayers = c.players.filter((p) => yearEndByPlayer.has(p.id)).length;
 }
+
+// ---------- Saisons ----------
+// Une saison : tous les tournois de l'année, classés par date, avec le vainqueur et le finaliste
+export const seasons = (() => {
+  const m = new Map();
+  for (const e of editions) { if (!m.has(e.year)) m.set(e.year, []); m.get(e.year).push(e); }
+  return [...m].map(([year, eds]) => {
+    eds = eds.slice().sort((a, b) => (a.end || a.start || "").localeCompare(b.end || b.start || "") || a.name.localeCompare(b.name));
+    const won = new Map();
+    for (const e of eds) for (const id of e.v) { const x = won.get(id) || { id, titles: 0, gc: 0, list: [] }; x.titles++; if (isGC(e)) x.gc++; x.list.push(e); won.set(id, x); }
+    const top = [...won.values()].filter((x) => playerById.has(x.id)).sort((a, b) => b.gc - a.gc || b.titles - a.titles);
+    const ye = yearEnd.find((y) => y.year === year) || null;
+    return { year, editions: eds, winners: top, ye, gc: eds.filter(isGC) };
+  }).sort((a, b) => b.year - a.year);
+})();
+
+// ---------- Classement ATP : pays et historique ----------
+const ISO3 = { ARG: "AR", AUS: "AU", AUT: "AT", BEL: "BE", BIH: "BA", BLR: "BY", BOL: "BO", BRA: "BR", BUL: "BG", CAN: "CA", CHI: "CL", CHN: "CN", COL: "CO", CRO: "HR", CYP: "CY", CZE: "CZ", DEN: "DK", DOM: "DO", ECU: "EC", EGY: "EG", ESP: "ES", EST: "EE", FIN: "FI", FRA: "FR", GBR: "GB", GEO: "GE", GER: "DE", GRE: "GR", HKG: "HK", HUN: "HU", IND: "IN", INA: "ID", IRL: "IE", ISR: "IL", ITA: "IT", JPN: "JP", KAZ: "KZ", KOR: "KR", LAT: "LV", LTU: "LT", LUX: "LU", MAR: "MA", MDA: "MD", MEX: "MX", MON: "MC", NED: "NL", NOR: "NO", NZL: "NZ", PAR: "PY", PER: "PE", PHI: "PH", POL: "PL", POR: "PT", PUR: "PR", ROU: "RO", RSA: "ZA", RUS: "RU", SRB: "RS", SLO: "SI", SUI: "CH", SVK: "SK", SWE: "SE", TPE: "TW", THA: "TH", TUN: "TN", TUR: "TR", UKR: "UA", URU: "UY", USA: "US", UZB: "UZ", VEN: "VE", ZIM: "ZW", LBN: "LB", JOR: "JO", QAT: "QA", KSA: "SA", UAE: "AE", BAR: "BB", CRC: "CR", ESA: "SV", GUA: "GT", IRI: "IR", PAK: "PK", SGP: "SG", VIE: "VN", MLT: "MT", ISL: "IS", ARM: "AM", AZE: "AZ", MKD: "MK", MNE: "ME", ALB: "AL", KOS: "XK" };
+const FRN = (() => { try { return new Intl.DisplayNames(["fr"], { type: "region" }); } catch { return null; } })();
+const flagOf = (a2) => (a2 && a2.length === 2 ? [...a2].map((c) => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 65)).join("") : "");
+// Pays d'une ligne du classement : la fiche du joueur d'abord, sinon le code du pays
+export function rowCountry(r) {
+  const p = r.pid ? playerById.get(r.pid) : null;
+  if (p?.nat?.name) return { name: p.nat.name, emoji: p.nat.emoji || "" };
+  const a2 = ISO3[r.country];
+  if (a2) return { name: FRN?.of(a2) || r.profile?.countryName || r.country, emoji: flagOf(a2) };
+  return r.country ? { name: r.profile?.countryName || r.country, emoji: "" } : null;
+}
+export const rankingByCountry = (() => {
+  if (!ranking) return [];
+  const m = new Map();
+  for (const r of ranking.rows) {
+    const c = rowCountry(r);
+    if (!c) continue;
+    if (!m.has(c.name)) m.set(c.name, { ...c, top10: 0, top50: 0, top100: 0, all: 0, best: r });
+    const x = m.get(c.name);
+    x.all++; if (r.rank <= 100) x.top100++; if (r.rank <= 50) x.top50++; if (r.rank <= 10) x.top10++;
+    if (r.rank < x.best.rank) x.best = r;
+  }
+  return [...m.values()].sort((a, b) => b.top100 - a.top100 || b.top10 - a.top10 || a.best.rank - b.best.rank);
+})();
+
+// Historique (donnees/tennis-classements.json, une colonne par semaine)
+const histFiles = import.meta.glob("../../donnees/tennis-classements.json", { eager: true, import: "default" });
+export const rankHistory = Object.values(histFiles)[0] || { dates: [], players: {} };
+const nrm = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export function historyOf(p) {
+  const row = rankByPlayer.get(p.id);
+  const h = rankHistory.players[nrm(row?.name || p.name)];
+  if (!h) return [];
+  return rankHistory.dates.map((d, i) => ({ date: d, rank: h.r[i] || null })).filter((x) => x.rank);
+}
+
+// ---------- Époques (par décennie) ----------
+export const eras = (() => {
+  const m = new Map();
+  for (const e of editions) { const d = Math.floor(e.year / 10) * 10; if (!m.has(d)) m.set(d, []); m.get(d).push(e); }
+  return [...m].map(([decade, eds]) => {
+    const t = new Map();
+    for (const e of eds) for (const id of e.v) {
+      if (!playerById.has(id)) continue;
+      const x = t.get(id) || { id, titles: 0, gc: 0, m1000: 0, finals: 0 };
+      x.titles++; if (isGC(e)) x.gc++; if (isM1000(e)) x.m1000++; if (isFinals(e)) x.finals++;
+      t.set(id, x);
+    }
+    const list = [...t.values()];
+    const no1 = yearEnd.filter((y) => y.year >= decade && y.year < decade + 10).map((y) => ({ year: y.year, who: y.top[0] || [] })).sort((a, b) => a.year - b.year);
+    const gcEds = eds.filter(isGC);
+    return { decade, label: `Années ${decade}`, editions: eds.length, gcCount: gcEds.length, gcWinners: new Set(gcEds.flatMap((e) => e.v)).size,
+      byGc: list.filter((x) => x.gc).sort((a, b) => b.gc - a.gc || b.titles - a.titles).slice(0, 8),
+      byTitles: list.sort((a, b) => b.titles - a.titles || b.gc - a.gc).slice(0, 8), no1 };
+  }).sort((a, b) => b.decade - a.decade);
+})();

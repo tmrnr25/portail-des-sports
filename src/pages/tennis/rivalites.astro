@@ -1,0 +1,42 @@
+---
+// Les grandes rivalités du tennis : les duos qui se sont le plus affrontés en finale.
+import Base from "../../layouts/Base.astro";
+import { rivalries, playerById, compById, url, plural, isGC, surfaceOf, surf } from "../../lib/tennis.js";
+const P = (id) => playerById.get(id);
+const list = rivalries.filter((r) => P(r.a) && P(r.b) && r.n >= 3).slice(0, 40).map((r) => {
+  const x = r.w >= r.l ? r : { ...r, a: r.b, b: r.a, w: r.l, l: r.w };
+  const eds = x.eds.map((z) => z.e).sort((p, q) => (q.end || q.start || `${q.year}`).localeCompare(p.end || p.start || `${p.year}`));
+  const gc = eds.filter(isGC);
+  const surfs = {};
+  for (const e of eds) { const k = surf(surfaceOf(e)).label || "?"; const s = (surfs[k] ||= [0, 0]); s[e.v.includes(x.a) ? 0 : 1]++; }
+  const years = eds.map((e) => e.year);
+  return { ...x, eds, gc, gcA: gc.filter((e) => e.v.includes(x.a)).length, surfs, from: Math.min(...years), to: Math.max(...years) };
+});
+---
+<Base title="Rivalités — Tennis" nav="tennis" description="Les grandes rivalités du tennis masculin : les joueurs qui se sont le plus affrontés en finale, avec le bilan, les Grands Chelems et les surfaces.">
+  <header class="band hero noart" style="background:var(--nuit)">
+    <div class="wrap"><div>
+      <div class="crumb"><a href={url.tennis}>Tennis</a> › Rivalités</div>
+      <h1>Les grandes rivalités</h1>
+      <p>Les duos qui se sont le plus affrontés en finale (au moins trois finales), avec le bilan, les finales de Grand Chelem et le bilan par surface. Voir aussi <a href={url.eras}>les époques</a>.</p>
+    </div></div>
+  </header>
+  <section class="band">
+    <div class="wrap">
+      {list.map((r, i) => (
+        <details class="riv" open={i < 3}>
+          <summary>
+            <span class="rk">{i + 1}</span>
+            <span class="nm"><a href={url.player(P(r.a))}>{P(r.a).name}</a> <b>{r.w} – {r.l}</b> <a href={url.player(P(r.b))}>{P(r.b).name}</a></span>
+            <small>{plural(r.n, "finale")} · {r.from === r.to ? r.from : `${r.from}–${r.to}`}{r.gc.length ? ` · ${r.gc.length} en Grand Chelem (${r.gcA}–${r.gc.length - r.gcA})` : ""}</small>
+          </summary>
+          <p class="sub">Par surface : {Object.entries(r.surfs).map(([k, [a, b]], j) => <>{j > 0 && " · "}{`${k} ${a}–${b}`}</>)}</p>
+          <table class="stack rec">
+            <thead><tr><th>Année</th><th>Tournoi</th><th>Vainqueur</th></tr></thead>
+            <tbody>{r.eds.map((e) => <tr><td>{e.year}</td><td><a href={url.edition(e)}>{compById.get(e.compId)?.name || e.name}</a>{isGC(e) && <small class="teamsmall"> · Grand Chelem</small>}</td><td><b>{P(e.v[0])?.name}</b></td></tr>)}</tbody>
+          </table>
+        </details>
+      ))}
+    </div>
+  </section>
+</Base>

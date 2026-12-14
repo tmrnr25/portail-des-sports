@@ -106,6 +106,9 @@ export function finder(list, loose) {
   return self;
 }
 
+// Statuts de fin de course d'un pilote qui n'a pas pris le départ (non qualifié, forfait…)
+export const NON_START = /did not (pre-?)?qualify|did not start|withdrew|not restarted|107%|113%|non[- ]?start/i;
+
 export function augmentF1(d) {
   if (!RACE_SEASONS.length && !CHAMPIONSHIPS.length) return d;
   const comps = d.comps.slice(), editions = d.editions.slice();
@@ -177,7 +180,7 @@ export function augmentF1(d) {
         const did = entOf("d", r[0], dn(r[0])), tid = entOf("t", r[1], tn(r[1]));
         for (const id of [did, tid]) {
           const x = C(id);
-          if (!x.races.has(`${season.year}-${race.round}`)) { x.races.add(`${season.year}-${race.round}`); x.starts++; }
+          if (!x.races.has(`${season.year}-${race.round}`) && !NON_START.test(r[6] || "")) { x.races.add(`${season.year}-${race.round}`); x.starts++; }
           x.first = x.first == null ? season.year : Math.min(x.first, season.year);
           x.last = x.last == null ? season.year : Math.max(x.last, season.year);
           if (r[2] === 1) x.wins++;

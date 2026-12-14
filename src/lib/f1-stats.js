@@ -1,6 +1,6 @@
 // Records d'âge, séries, victoires de loin et pays de la F1, calculés course par course
 // à partir des résultats des Grands Prix (donnees/f1/courses-AAAA.json) et des champions (donnees/f1-saisons.json).
-import { RACE_SEASONS, EN_FR, COUNTRY_FR, CIRCUIT_FR, CITY_FR, circuitSlug, seasonHref } from "./f1-api.js";
+import { RACE_SEASONS, EN_FR, COUNTRY_FR, CIRCUIT_FR, CITY_FR, circuitSlug, seasonHref, NON_START } from "./f1-api.js";
 import { getSport } from "./sport.js";
 
 const seasonFiles = import.meta.glob("../../donnees/f1-saisons.json", { eager: true, import: "default" });
@@ -32,7 +32,7 @@ const hostName = (en) => COUNTRY_FR[en] || en;
 
 // ---------- Courses ----------
 const INDY = "Indianapolis 500";
-export const RACES = RACE_SEASONS.flatMap((s) => s.races.map((r) => ({ ...r, year: s.year, fr: EN_FR[r.name] || r.name, host: hostName(r.circuit?.country), indy: r.name === INDY, season: s })));
+export const RACES = RACE_SEASONS.flatMap((s) => s.races.map((r) => ({ ...r, results: r.results.filter((x) => !NON_START.test(x[6] || "")), year: s.year, fr: EN_FR[r.name] || r.name, host: hostName(r.circuit?.country), indy: r.name === INDY, season: s })));
 const DRIVERS = new Map(); // id API -> { given, family, name, dob, nat }
 const TEAMS = new Map();
 for (const s of RACE_SEASONS) {
@@ -54,6 +54,39 @@ function ageAt(dob, date) {
   return { y, days, total: (d - b) / 864e5 };
 }
 export const ageText = (a) => (a ? `${a.y} ans et ${a.days} j` : "");
+
+
+// ---------- Statuts de fin de course ----------
+const STATUS_FR = [
+  [/^finished$|^\+\d+ laps?$/i, "Arrivé"], [/accident|crash/i, "Accident"], [/collision/i, "Collision"], [/spun/i, "Tête-à-queue"], [/disqualif|excluded/i, "Disqualification"],
+  [/power unit|^ers$|mgu|battery/i, "Groupe propulseur"], [/engine/i, "Moteur"], [/gearbox/i, "Boîte de vitesses"], [/transmission/i, "Transmission"], [/clutch/i, "Embrayage"],
+  [/hydraulic/i, "Hydraulique"], [/brake/i, "Freins"], [/suspension/i, "Suspension"], [/electronic/i, "Électronique"], [/electric|alternator|ignition|spark|battery|magneto/i, "Électricité"],
+  [/fuel/i, "Carburant"], [/oil/i, "Huile"], [/water|radiator|cooling|overheat/i, "Refroidissement"], [/turbo/i, "Turbo"], [/driveshaft|halfshaft|differential|axle/i, "Transmission"],
+  [/wheel|tyre|puncture/i, "Roue ou pneu"], [/steering/i, "Direction"], [/throttle/i, "Accélérateur"], [/exhaust/i, "Échappement"], [/injur|illness|unwell|physical|fatigue/i, "Pilote blessé ou malade"],
+  [/damage|debris/i, "Dégâts"], [/mechanical|technical|retired|vibrations|chassis|handling|front wing|rear wing|wing|aerodynamics|body|undertray|pneumatic|vibration|out of fuel/i, "Autre problème technique"],
+];
+export const statusFr = (st) => STATUS_FR.find(([re]) => re.test(st || ""))?.[1] || "Autre problème technique";
+export const statusKind = (st) => {
+  if (!st) return null;
+  if (NON_START.test(st)) return "ns";
+  const f = statusFr(st);
+  return f === "Arrivé" ? "fin" : ["Accident", "Collision", "Tête-à-queue", "Dégâts"].includes(f) ? "acc" : f === "Disqualification" ? "dsq" : f === "Pilote blessé ou malade" ? "oth" : "mec";
+};
+// Bilan d'arrivées d'une liste de résultats [.., statut en 7e position]
+export function reliability(rows) {
+  const known = rows.filter((r) => r[6]);
+  const x = { n: 0, fin: 0, mec: 0, acc: 0, dsq: 0, oth: 0, causes: {}, known: known.length, total: rows.length };
+  for (const r of known) {
+    const k = statusKind(r[6]);
+    if (k === "ns") continue;
+    x.n++; x[k]++;
+    if (k !== "fin") { const c = statusFr(r[6]); x.causes[c] = (x.causes[c] || 0) + 1; }
+  }
+  x.rate = x.n ? x.fin / x.n : null;
+  x.top = Object.entries(x.causes).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  x.ok = rows.length > 0 && known.length / rows.length >= 0.8;
+  return x;
+}
 
 let cache;
 export function f1Stats() {
@@ -346,6 +379,16 @@ export function f1Stats() {
     .map((x) => ({ name: x.name, kind: x.group === "main" ? "pilote" : "constructeur", href: s.hasPage(x) ? s.url.entity(x) : null }));
   const missing = { drivers: noPage(runs, driver, dStats), teams: noPage(teamRuns, team, tStats), unlinked };
 
-  cache = { ages, series, remontees, countries, seasons: seasonsList, missing, teamProfile, circuits, circuitsByCountry, duels, countryOf: (x) => entCountry.get(x?.id) || byName.get(x?.nat?.name) || null, url: { countries: "/f1/pays/", country: (c) => `/f1/pays/${c.slug}/`, seasons: "/f1/saisons/", circuits: "/f1/circuits/" } };
+  // 9. Fiabilité : résultats bruts par fiche (pilote ou constructeur), saison par saison pour les constructeurs
+  const rowsByEnt = new Map();
+  for (const r of RACES) for (const x of r.results) {
+    for (const eid of [dEnt[x[0]], tEnt[x[1]]]) { if (!eid) continue; if (!rowsByEnt.has(eid)) rowsByEnt.set(eid, []); rowsByEnt.get(eid).push({ year: r.year, row: x }); }
+  }
+  const reliabilityOf = (eid) => { const l = rowsByEnt.get(eid) || []; const all = reliability(l.map((z) => z.row)); const by = new Map(); for (const z of l) { if (!by.has(z.year)) by.set(z.year, []); by.get(z.year).push(z.row); } all.byYear = new Map([...by].map(([y, rows]) => [y, reliability(rows)])); return all; };
+  const relBoard = (group, min) => s.groups[group].map((x) => s.ent.get(x.id)).filter((e) => e && s.hasPage(e)).map((e) => ({ who: { name: e.name, href: s.url.entity(e) }, r: reliabilityOf(e.id) }))
+    .filter((x) => x.r.ok && x.r.n >= min).sort((a, b) => b.r.rate - a.r.rate).slice(0, 15);
+  const reliabilityBoards = { drivers: relBoard("main", 100), teams: relBoard("second", 150) };
+
+  cache = { ages, series, remontees, countries, seasons: seasonsList, reliabilityOf, reliabilityBoards, missing, teamProfile, circuits, circuitsByCountry, duels, countryOf: (x) => entCountry.get(x?.id) || byName.get(x?.nat?.name) || null, url: { countries: "/f1/pays/", country: (c) => `/f1/pays/${c.slug}/`, seasons: "/f1/saisons/", circuits: "/f1/circuits/" } };
   return cache;
 }
