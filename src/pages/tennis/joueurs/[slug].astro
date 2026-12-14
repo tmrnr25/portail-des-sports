@@ -257,7 +257,7 @@ const hist = [...(sRank?.curve || []).filter((x) => !weekly.length || x.date < w
       <div class="wrap cols">
         <div>
           <h2>Bilan en matchs par catégorie</h2>
-          <p class="sub">Matchs du circuit principal (hors Coupe Davis et épreuves par équipes), de {pm.first} à {pm.last}.</p>
+          <p class="sub">Matchs du circuit principal (hors Coupe Davis), de {pm.first} à {pm.last}.</p>
           <table class="stack rec">
             <thead><tr><th>Catégorie</th><th class="num">Victoires</th><th class="num">Défaites</th><th class="num">%</th></tr></thead>
             <tbody>{LV.filter((k) => pm.byLevel[k]).map((k) => <tr><td>{LEVEL_FR[k]}</td><td class="num">{pm.byLevel[k][0]}</td><td class="num">{pm.byLevel[k][1]}</td><td class="num"><b>{pct(pm.byLevel[k][0], pm.byLevel[k][0] + pm.byLevel[k][1])}</b></td></tr>)}

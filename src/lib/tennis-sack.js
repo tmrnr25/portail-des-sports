@@ -25,8 +25,8 @@ export const scoreFr = (s) => (s || "").replace(/\bRET\b/g, "ab.").replace(/W\/O
 const YEARS = [];
 for (const f of (() => { try { return fs.readdirSync(DIR); } catch { return []; } })()) { const m = f.match(/^matchs-(\d{4})\.json$/); if (m) YEARS.push(+m[1]); }
 YEARS.sort((a, b) => a - b);
-// épreuves par équipes (comme la Coupe Davis, laissées de côté)
-const TEAM = /world team cup|nations cup|atp cup|united cup|laver cup|hopman|team championship/i;
+// la Laver Cup n'est pas une épreuve officielle de l'ATP (les autres épreuves par équipes comptent, la Coupe Davis n'est pas dans la base)
+const TEAM = /laver cup/i;
 export const TOURNEYS = new Map(); // tid -> { name, surface, draw, level, date, year }
 export const MATCHES = []; // { tid, round, w, l, ws, ls, score, n, date }
 for (const y of YEARS) {
