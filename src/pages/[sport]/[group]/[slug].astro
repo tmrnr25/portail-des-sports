@@ -118,7 +118,7 @@ const posLabel = (k) => POS[k].label;
       <div class="wrap">
         <h2>Équipes</h2>
         <p class="sub">Ses équipes successives.</p>
-        <ol class="team-line">{rp.teams.map((t) => <li><b>{cyc?.teamHref(t.name) ? <a href={cyc.teamHref(t.name)}>{t.name}</a> : t.name}</b>{t.years && <small>{t.years}</small>}</li>)}</ol>
+        <ol class="team-line">{rp.teams.map((t) => <li><b>{cyc?.teamHref(t.q, t.name) ? <a href={cyc.teamHref(t.q, t.name)}>{t.name}</a> : t.name}</b>{t.years && <small>{t.years}</small>}</li>)}</ol>
       </div>
     </section>
   )}

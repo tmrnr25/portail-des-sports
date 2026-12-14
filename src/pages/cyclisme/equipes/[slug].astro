@@ -14,13 +14,18 @@ const bg = `background:linear-gradient(160deg,color-mix(in srgb,${s.cfg.color} 8
 const yrs = (r) => (r.start && r.end ? (r.start === r.end ? `${r.start}` : `${r.start}–${r.end}`) : r.start ? `depuis ${r.start}` : r.end ? `jusqu'en ${r.end}` : "");
 const kpis = [[t.wins.length, "victoires"], ...CAT_ORDER.filter((k) => t.cats[k]).map((k) => [t.cats[k], catPl(k)]), [t.riders.length, "coureurs du site"]];
 const MAX = 30;
+const span = (a, b) => (a && b ? (a === b ? `${a}` : `${a}–${b}`) : a ? `depuis ${a}` : "");
+// noms successifs : un nom par période (les noms consécutifs identiques sont regroupés)
+const names = [];
+for (const n of t.names) { const l = names.at(-1); if (l && l.name === n.name) l.end = n.end; else names.push({ ...n }); }
 ---
 <Base title={`${t.name} — Cyclisme`} nav="cyclisme" description={`${t.name} : les coureurs passés par l'équipe et les victoires remportées sous ses couleurs.`}>
   <header class="band hero noart" style={bg}>
     <div class="wrap"><div>
       <div class="crumb"><a href={s.url.home}>Cyclisme</a> › <a href="/cyclisme/equipes/">Équipes</a> › {t.name}</div>
       <h1>{t.name}</h1>
-      <div class="tags">{t.first && <span>{t.first === t.last ? t.first : `${t.first}–${t.last}`}</span>}<a href="/cyclisme/equipes/">Toutes les équipes</a></div>
+      <div class="tags">{t.from ? <span>Créée en {t.from}{t.to ? `, disparue en ${t.to}` : ""}</span> : t.first && <span>{t.first === t.last ? t.first : `${t.first}–${t.last}`}</span>}<a href="/cyclisme/equipes/">Toutes les équipes</a></div>
+      {names.length > 1 && <p>Noms successifs : {names.map((n, i) => <>{i > 0 && " · "}<b>{n.name}</b> ({span(n.start, n.end)})</>)}.</p>}
     </div></div>
   </header>
   <SubNav items={[["coureurs", "Coureurs"], ...(t.wins.length ? [["victoires", "Victoires"]] : [])]} />
@@ -30,8 +35,8 @@ const MAX = 30;
       <h2>Coureurs</h2>
       <p class="sub">Coureurs du site passés par l'équipe, avec leurs années dans l'équipe et les victoires remportées pendant ces années.</p>
       <table class="stack">
-        <thead><tr><th>Coureur</th><th>Dans l'équipe</th><th class="num">Victoires</th></tr></thead>
-        <tbody>{t.riders.map((r) => <tr><td data-l="Coureur"><L x={r.who} /></td><td data-l="Dans l'équipe">{yrs(r)}</td><td data-l="Victoires" class="num">{r.wins.length ? <b>{r.wins.length}</b> : ""}</td></tr>)}</tbody>
+        <thead><tr><th>Coureur</th><th>Dans l'équipe</th>{names.length > 1 && <th>Nom de l'équipe</th>}<th class="num">Victoires</th></tr></thead>
+        <tbody>{t.riders.map((r) => <tr><td data-l="Coureur"><L x={r.who} /></td><td data-l="Dans l'équipe">{yrs(r)}</td>{names.length > 1 && <td data-l="Nom de l'équipe"><small>{r.era}</small></td>}<td data-l="Victoires" class="num">{r.wins.length ? <b>{r.wins.length}</b> : ""}</td></tr>)}</tbody>
       </table>
     </div>
   </section>
@@ -41,8 +46,8 @@ const MAX = 30;
         <h2>Victoires</h2>
         <div class="scroll-x">
           <table class="stack" id="vic">
-            <thead><tr><th>Année</th><th>Course</th><th>Type</th><th>Vainqueur</th></tr></thead>
-            <tbody>{t.wins.map((w, i) => <tr hidden={i >= MAX}><td data-l="Année">{w.year}</td><td data-l="Course"><a href={w.href}>{w.short}</a></td><td data-l="Type">{w.cat}</td><td data-l="Vainqueur"><L x={w.who} /></td></tr>)}</tbody>
+            <thead><tr><th>Année</th><th>Course</th><th>Type</th><th>Vainqueur</th>{names.length > 1 && <th>Sous le nom</th>}</tr></thead>
+            <tbody>{t.wins.map((w, i) => <tr hidden={i >= MAX}><td data-l="Année">{w.year}</td><td data-l="Course"><a href={w.href}>{w.short}</a></td><td data-l="Type">{w.cat}</td><td data-l="Vainqueur"><L x={w.who} /></td>{names.length > 1 && <td data-l="Sous le nom"><small>{w.era}</small></td>}</tr>)}</tbody>
           </table>
         </div>
         {t.wins.length > MAX && <button class="more" data-list="vic" data-n={t.wins.length - MAX} data-w="autres victoires" type="button">Voir plus ({t.wins.length - MAX} autres victoires)</button>}

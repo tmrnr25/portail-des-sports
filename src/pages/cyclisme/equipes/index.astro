@@ -13,7 +13,7 @@ const n = (x) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     <div class="wrap"><div>
       <div class="crumb"><a href={s.url.home}>Cyclisme</a> › Équipes</div>
       <h1>Équipes</h1>
-      <p>{teams.length} équipes où au moins trois coureurs du site sont passés, classées par victoires remportées par leurs coureurs pendant leurs années dans l'équipe.</p>
+      <p>{teams.length} équipes où au moins trois coureurs du site sont passés, classées par victoires remportées par leurs coureurs pendant leurs années dans l'équipe. Une même équipe garde sa page sous ses noms successifs (sponsors).</p>
     </div></div>
   </header>
   <section class="band">
@@ -26,7 +26,7 @@ const n = (x) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
             {teams.map((t) => (
               <tr data-s={n(t.name)}>
                 <td data-l="Équipe"><a href={t.href}>{t.name}</a></td>
-                <td data-l="Années">{t.first ? (t.first === t.last ? t.first : `${t.first}–${t.last}`) : ""}</td>
+                <td data-l="Années">{t.from ? `${t.from}–${t.to || "…"}` : t.first ? (t.first === t.last ? t.first : `${t.first}–${t.last}`) : ""}{t.names.length > 1 && <><br /><small class="teamsmall">{new Set(t.names.map((n) => n.name)).size} noms successifs</small></>}</td>
                 <td data-l="Victoires" class="num">{t.wins.length ? <b>{t.wins.length}</b> : ""}</td>
                 <td data-l="Grands Tours" class="num">{t.cats["Grand Tour"] || ""}</td>
                 <td data-l="Monuments" class="num">{t.cats.Monument || ""}</td>

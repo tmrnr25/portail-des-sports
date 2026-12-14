@@ -75,7 +75,7 @@ try {
   // 3. Équipes successives, avec leurs années
   for (let i = 0; i < ids.length; i += BATCH) {
     const vals = ids.slice(i, i + BATCH).map((q) => `wd:${q}`).join(" ");
-    const rows = await sparql(`SELECT ?item ?teamLabel ?start ?end WHERE {
+    const rows = await sparql(`SELECT ?item ?team ?teamLabel ?start ?end WHERE {
       VALUES ?item { ${vals} }
       ?item p:P54 ?st . ?st ps:P54 ?team .
       OPTIONAL { ?st pq:P580 ?start } OPTIONAL { ?st pq:P582 ?end }
@@ -84,9 +84,34 @@ try {
     for (const b of rows) {
       const name = b.teamLabel?.value;
       if (!name || /^Q\d+$/.test(name)) continue;
-      get(qid(b.item.value)).teams.push({ name, start: b.start ? +b.start.value.slice(0, 4) : null, end: b.end ? +b.end.value.slice(0, 4) : null });
+      get(qid(b.item.value)).teams.push({ name, q: qid(b.team.value), start: b.start ? +b.start.value.slice(0, 4) : null, end: b.end ? +b.end.value.slice(0, 4) : null });
     }
   }
+  // 4. Noms successifs des équipes (nom officiel avec ses années) et années d'existence
+  const teamIds = [...new Set([...info.values()].flatMap((x) => x.teams.map((t) => t.q)))];
+  out.teams = {};
+  try { for (let i = 0; i < teamIds.length; i += BATCH) {
+    const vals = teamIds.slice(i, i + BATCH).map((q) => `wd:${q}`).join(" ");
+    const rows = await sparql(`SELECT ?team ?teamLabel ?name ?start ?end ?inception ?dissolved WHERE {
+      VALUES ?team { ${vals} }
+      OPTIONAL { ?team p:P1448 ?ns . ?ns ps:P1448 ?name . OPTIONAL { ?ns pq:P580 ?start } OPTIONAL { ?ns pq:P582 ?end } }
+      OPTIONAL { ?team wdt:P571 ?inception } OPTIONAL { ?team wdt:P576 ?dissolved }
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". }
+    }`);
+    for (const b of rows) {
+      const q = qid(b.team.value);
+      const t = (out.teams[q] ||= { label: b.teamLabel?.value || null, names: [], from: null, to: null });
+      if (b.inception && !t.from) t.from = +b.inception.value.slice(0, 4) || null;
+      if (b.dissolved && !t.to) t.to = +b.dissolved.value.slice(0, 4) || null;
+      if (b.name && b.start) {
+        const n = { name: b.name.value, start: +b.start.value.slice(0, 4), end: b.end ? +b.end.value.slice(0, 4) : null };
+        if (!t.names.some((z) => z.name === n.name && z.start === n.start)) t.names.push(n);
+      }
+    }
+  }
+  } catch (e) { out.errors.push(`Noms des équipes : ${e.message}`); } // sans ces noms, les profils restent utilisables
+  for (const t of Object.values(out.teams)) t.names.sort((a, b) => a.start - b.start);
+
   for (const [id, q] of found) {
     const x = info.get(q) || { teams: [] };
     // équipes : sans doublon, de la plus ancienne à la plus récente

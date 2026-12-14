@@ -1,6 +1,6 @@
 // Cyclisme : saisons, pays, records d'âge, comparateur et équipes (équipes successives tirées de Wikidata).
 import { getSport } from "./sport.js";
-import { wikidataCycling as W } from "./wikidata.js";
+import { wikidataCycling as W, teamNameAt } from "./wikidata.js";
 
 const norm = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 export const slugify = (s) => norm(s).replace(/ /g, "-");
@@ -118,26 +118,31 @@ export function cycStats() {
   };
 
   // 5. Équipes (Wikidata) : coureurs passés par l'équipe, et leurs victoires pendant ces années-là
+  // une page par équipe (même équipe sous ses noms successifs) ; chaque passage garde le nom de l'époque
   const T = new Map();
   for (const x of s.groups.main) for (const t of wd(x.id)?.teams || []) {
     if (!t.name) continue;
-    const k = slugify(t.name);
+    const k = t.q || slugify(t.name);
     if (!k) continue;
-    if (!T.has(k)) T.set(k, { slug: k, name: t.name, riders: [] });
+    const info = t.q ? W?.teams?.[t.q] : null;
+    if (!T.has(k)) T.set(k, { key: k, slug: slugify(info?.label || t.name), name: info?.label || t.name, names: info?.names || [], from: info?.from || null, to: info?.to || null, riders: [] });
     const res = R.get(x.id);
     const end = t.end || new Date().getUTCFullYear();
     const wins = (res?.wins || []).filter((e) => t.start && e.year >= t.start && e.year <= end);
-    T.get(k).riders.push({ who: who(x.id), start: t.start, end: t.end, wins: wins.map(edRef) });
+    T.get(k).riders.push({ who: who(x.id), start: t.start, end: t.end, era: teamNameAt(t.q, t.start, t.name), wins: wins.map(edRef) });
   }
+  // deux équipes différentes au même nom : adresses distinctes
+  const usedSlug = new Map();
+  for (const t of T.values()) { const n = (usedSlug.get(t.slug) || 0) + 1; usedSlug.set(t.slug, n); if (n > 1) t.slug = `${t.slug}-${n}`; }
   const teams = [...T.values()].filter((t) => t.riders.length >= 3).map((t) => {
     const now = new Date().getUTCFullYear(); const ys = t.riders.flatMap((r) => [r.start, r.end].filter(Boolean)).map((y) => Math.min(y, now));
-    const wins = t.riders.flatMap((r) => r.wins.map((w) => ({ ...w, who: r.who }))).sort((a, b) => String(b.date || b.year).localeCompare(String(a.date || a.year)));
+    const wins = t.riders.flatMap((r) => r.wins.map((w) => ({ ...w, who: r.who, era: teamNameAt(t.key, w.year, r.era) }))).sort((a, b) => String(b.date || b.year).localeCompare(String(a.date || a.year)));
     const cats = {};
     for (const w of wins) cats[w.cat] = (cats[w.cat] || 0) + 1;
     return { ...t, href: `/cyclisme/equipes/${t.slug}/`, riders: t.riders.sort((a, b) => b.wins.length - a.wins.length || (b.start || 0) - (a.start || 0)), wins, cats, first: ys.length ? Math.min(...ys) : null, last: ys.length ? Math.max(...ys) : null };
   }).sort((a, b) => b.wins.length - a.wins.length || b.riders.length - a.riders.length);
-  const teamOf = new Map(teams.map((t) => [t.slug, t]));
-  const teamHref = (name) => teamOf.get(slugify(name))?.href || null;
+  const teamOf = new Map(teams.map((t) => [t.key, t]));
+  const teamHref = (q, name) => (teamOf.get(q) || teamOf.get(slugify(name)))?.href || null;
 
   cache = { seasons, countries, countryUrl, countryOfRider: (x) => countries.find((c) => c.name === natOf(x.id)) || null, ageBoards, compare, teams, teamHref, catOf };
   return cache;
