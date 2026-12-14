@@ -58,7 +58,7 @@ export const ageText = (a) => (a ? `${a.y} ans et ${a.days} j` : "");
 
 // ---------- Statuts de fin de course ----------
 const STATUS_FR = [
-  [/^finished$|^\+\d+ laps?$/i, "Arrivé"], [/accident|crash/i, "Accident"], [/collision/i, "Collision"], [/spun/i, "Tête-à-queue"], [/disqualif|excluded/i, "Disqualification"],
+  [/^finished$|^\+\d+ laps?$|^lapped$/i, "Arrivé"], [/not classified/i, "Non classé"], [/accident|crash/i, "Accident"], [/collision/i, "Collision"], [/spun/i, "Tête-à-queue"], [/disqualif|excluded/i, "Disqualification"],
   [/power unit|^ers$|mgu|battery/i, "Groupe propulseur"], [/engine/i, "Moteur"], [/gearbox/i, "Boîte de vitesses"], [/transmission/i, "Transmission"], [/clutch/i, "Embrayage"],
   [/hydraulic/i, "Hydraulique"], [/brake/i, "Freins"], [/suspension/i, "Suspension"], [/electronic/i, "Électronique"], [/electric|alternator|ignition|spark|battery|magneto/i, "Électricité"],
   [/fuel/i, "Carburant"], [/oil/i, "Huile"], [/water|radiator|cooling|overheat/i, "Refroidissement"], [/turbo/i, "Turbo"], [/driveshaft|halfshaft|differential|axle/i, "Transmission"],
@@ -70,7 +70,7 @@ export const statusKind = (st) => {
   if (!st) return null;
   if (NON_START.test(st)) return "ns";
   const f = statusFr(st);
-  return f === "Arrivé" ? "fin" : ["Accident", "Collision", "Tête-à-queue", "Dégâts"].includes(f) ? "acc" : f === "Disqualification" ? "dsq" : f === "Pilote blessé ou malade" ? "oth" : "mec";
+  return f === "Arrivé" ? "fin" : ["Accident", "Collision", "Tête-à-queue", "Dégâts"].includes(f) ? "acc" : f === "Disqualification" ? "dsq" : ["Pilote blessé ou malade", "Non classé"].includes(f) ? "oth" : "mec";
 };
 // Bilan d'arrivées d'une liste de résultats [.., statut en 7e position]
 export function reliability(rows) {
