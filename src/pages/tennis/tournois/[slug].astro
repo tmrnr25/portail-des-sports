@@ -1,5 +1,6 @@
 ---
 import Base from "../../../layouts/Base.astro";
+import { editionDetails, SACKMANN_CREDIT } from "../../../lib/tennis-sack.js";
 import { roundLabels, isOlympic, heroBg, competitions, editionsByComp, streaksByComp, fsInfo, ageExtremes, ageLabel, coverage, coverageText, playerById, surf, initials, url, plural } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return competitions.map((c) => ({ params: { slug: c.slug }, props: { c } }));
@@ -61,8 +62,10 @@ const courts = lines(c.court), caps = lines(c.capacity).map(capaFmt);
 const ident = courts.length > 1 || caps.length > 1
   ? [[courts.length > 1 ? "Courts centraux" : "Court central", Array.from({ length: Math.max(courts.length, caps.length) }, (_, i) => [courts[i], caps[i]].filter(Boolean).join(" · "))]]
   : [courts[0] && ["Court central", [courts[0]]], caps[0] && ["Capacité", [caps[0]]]].filter(Boolean);
+const det = new Map(eds.map((e) => [e.id, editionDetails(e)]));
+const hasScores = [...det.values()].some((d) => d?.score);
 ---
-<Base title={c.name} nav="tournois" description={`Palmarès et éditions de ${c.name}.`}>
+<Base credit={hasScores ? SACKMANN_CREDIT : undefined} title={c.name} nav="tournois" description={`Palmarès et éditions de ${c.name}.`}>
   <header class="band hero" style={heroBg(c, S)}>
     <div class="wrap">
       <div class="art" style={c.logoBg ? `background:${c.logoBg}` : ""}>{c.logo ? <img src={c.logo} alt={`Logo ${c.name}`} /> : initials(c.name)}</div>
@@ -154,13 +157,14 @@ const ident = courts.length > 1 || caps.length > 1
         <span class="count" id="count">{plural(eds.length, "édition")}</span>
       </div>
       <table class="stack" id="eds">
-        <thead><tr><th>Année</th>{surfChanged && <th>Surface</th>}{COLS.map(([, l]) => <th>{l}</th>)}</tr></thead>
+        <thead><tr><th>Année</th>{surfChanged && <th>Surface</th>}{COLS.map(([, l]) => <th>{l}</th>)}{hasScores && <th>Score de la finale</th>}</tr></thead>
         <tbody>
           {eds.map((e) => (
             <tr data-s={search(e)}>
               <td class="y"><a href={url.edition(e)}>{e.year}</a></td>
               {surfChanged && <td><span class="chip"><i class="dot" style={`background:${surf(e.surface || c.surface).color}`}></i>{surf(e.surface || c.surface).label}</span></td>}
               {COLS.map(([k]) => <td>{e[k].map((id, i) => <>{i > 0 && <br />}{olympic && k === "v" && <i class="medal or" title="Médaille d'or"></i>}{olympic && k === "f" && <i class="medal argent" title="Médaille d'argent"></i>}{olympic && k === "sf" && (e.b || []).includes(id) && <i class="medal bronze" title="Médaille de bronze"></i>}<a href={url.player(P(id))}>{P(id).name}</a></>)}{k === "v" && fsInfo(e) && <small class="fs" title={fsInfo(e).text}>{fsInfo(e).short}</small>}</td>)}
+              {hasScores && <td class="sc-cell">{det.get(e.id)?.score || ""}</td>}
             </tr>
           ))}
         </tbody>

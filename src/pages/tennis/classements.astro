@@ -1,6 +1,7 @@
 ---
 // Classements historiques tous tournois confondus, calculés à partir des éditions de la base.
 import Base from "../../layouts/Base.astro";
+import { SACKMANN_CREDIT, sackAvailable } from "../../lib/tennis-sack.js";
 import { frShortDate, players, resultsByPlayer, surfaceOf, surf, SURFACES, url, plural, yearEndOf, yearEnd } from "../../lib/tennis.js";
 
 const TOP = 25;
@@ -71,7 +72,7 @@ const boards = [
   return { ...b, rows: rows.filter((r, i) => i < TOP || r.val === cut) };
 }).filter((b) => b.rows.length);
 ---
-<Base title="Classements historiques" nav="joueurs" description="Classements historiques du tennis masculin, tous tournois confondus : titres, finales, demi-finales, réussite en finale, saisons, surfaces.">
+<Base credit={sackAvailable ? SACKMANN_CREDIT : undefined} title="Classements historiques" nav="joueurs" description="Classements historiques du tennis masculin, tous tournois confondus : titres, finales, demi-finales, réussite en finale, saisons, surfaces.">
   <header class="band hero noart" style="background:var(--nuit)">
     <div class="wrap">
       <div>

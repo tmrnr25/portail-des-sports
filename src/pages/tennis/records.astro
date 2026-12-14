@@ -1,5 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
+import { longestStreaks, tourneyOf, SACKMANN_CREDIT } from "../../lib/tennis-sack.js";
+const winStreaks = longestStreaks(15);
 import { players, playerById, compById, statsById, featsByPlayer, streaks, url, plural, CAT_HISTORY, rivalries, titleAges, ageLabel, isGC } from "../../lib/tennis.js";
 const P = (id) => playerById.get(id);
 // Exploits en Grand Chelem, du plus rare au plus courant
@@ -36,7 +38,7 @@ const leaders = CATS.map(([k, label]) => {
   return { label, list: list.filter((x) => x.n >= cut).slice(0, 15) };
 });
 ---
-<Base title="Records du tennis" nav="tennis" description="Grand Chelem en carrière, Golden Slam, séries de titres et leaders par catégorie.">
+<Base credit={winStreaks.length ? SACKMANN_CREDIT : undefined} title="Records du tennis" nav="tennis" description="Grand Chelem en carrière, Golden Slam, séries de titres et leaders par catégorie.">
   <header class="band hero noart" style="background:#24476b">
     <div class="wrap">
       <div>
@@ -151,4 +153,17 @@ const leaders = CATS.map(([k, label]) => {
       </div>
     </div>
   </section>
+
+  {winStreaks.length > 0 && (
+    <section class="band flush" id="series-matchs">
+      <div class="wrap">
+        <h2>Plus longues séries de victoires</h2>
+        <p class="sub">Matchs gagnés d'affilée sur le circuit principal (les forfaits ne comptent pas). Meilleure série de chaque joueur.</p>
+        <table class="stack rec">
+          <thead><tr><th class="num">#</th><th>Joueur</th><th class="num">Matchs</th><th>De… à…</th></tr></thead>
+          <tbody>{winStreaks.map((x, i) => <tr><td class="num">{i + 1}</td><td><a href={url.player(playerById.get(x.pid))}>{playerById.get(x.pid).name}</a></td><td class="num"><b>{x.s.n}</b></td><td><small>{tourneyOf(x.s.from).name} {x.s.from.year} → {tourneyOf(x.s.to).name} {x.s.to.year}</small></td></tr>)}</tbody>
+        </table>
+      </div>
+    </section>
+  )}
 </Base>

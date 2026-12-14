@@ -3,6 +3,7 @@ import * as T from "./tennis.js";
 import { SPORTS, getSport } from "./sport.js";
 import { f1Stats, RACES } from "./f1-stats.js";
 import { f1Data } from "./f1.js";
+import { playerMatches } from "./tennis-sack.js";
 
 const TENNIS = { key: "tennis", label: "Tennis", color: "#24476b" };
 const sportsAll = () => SPORTS.map((cfg) => ({ cfg, s: getSport(cfg.key) }));
@@ -40,8 +41,11 @@ export function compareTennis() {
     const ye = T.yearEndOf(p.id);
     const V = st.results.filter((x) => x.r === "V").map((x) => x.e);
     const years = st.results.map((x) => x.e.year);
+    // face-à-face : tous les matchs du circuit principal (base Sackmann), sinon les finales seulement
     const h2h = {};
-    for (const [o, r] of T.h2hByPlayer.get(p.id) || []) if (idx.has(o)) h2h[idx.get(o)] = [r.w, r.l];
+    const pm = playerMatches(p.id);
+    if (pm) { for (const [o, h] of pm.h2h) { const q = T.sackPid(o); if (q && idx.has(q.id)) h2h[idx.get(q.id)] = [h.w, h.l, h.fw, h.fl]; } }
+    else for (const [o, r] of T.h2hByPlayer.get(p.id) || []) if (idx.has(o)) h2h[idx.get(o)] = [null, null, r.w, r.l];
     const surf = {};
     for (const e of V) { const k = T.surfaceOf(e) || "?"; surf[k] = (surf[k] || 0) + 1; }
     const rk = T.rankByPlayer.get(p.id);

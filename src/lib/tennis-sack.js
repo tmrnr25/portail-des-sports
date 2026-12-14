@@ -1,0 +1,153 @@
+// Base de Jeff Sackmann (donnees/tennis-sackmann/, écrite par scripts/fetch-sackmann.mjs) reliée aux fiches Notion :
+// matchs du circuit principal depuis 1968 (scores, têtes de série, tableaux, face-à-face, bilans)
+// et classement ATP depuis 1973 (semaines n° 1 et top 10, meilleur classement, courbe de carrière).
+import fs from "node:fs";
+import path from "node:path";
+import data from "../data/tennis.json";
+
+export const SACKMANN_CREDIT = { text: "Matchs et classements ATP : Jeff Sackmann (tennis_atp), licence CC BY-NC-SA 4.0", url: "https://github.com/JeffSackmann/tennis_atp" };
+
+const DIR = path.resolve(process.cwd(), "donnees/tennis-sackmann");
+const read = (f) => { try { return JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8")); } catch { return null; } };
+const JOUEURS = read("joueurs.json") || {};
+const RANKS = read("classements.json") || { months: [], ranks: {}, curves: {}, last: null };
+export const sackAvailable = Object.keys(JOUEURS).length > 0;
+
+const norm = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export const SURF_FR = { Hard: "Dur", Clay: "Terre battue", Grass: "Gazon", Carpet: "Moquette" };
+export const LEVEL_FR = { G: "Grand Chelem", M: "Masters 1000", F: "ATP Finals", O: "Jeux Olympiques", A: "ATP 500 et 250" };
+const ROUND_ORDER = { R128: 1, R64: 2, R32: 3, R16: 4, RR: 5, QF: 6, SF: 7, BR: 8, F: 9 };
+export const ROUND_FR = { R128: "1er tour", R64: "2e tour", R32: "3e tour", R16: "Huitième", RR: "Phase de groupe", QF: "Quart", SF: "Demie", BR: "Match pour le bronze", F: "Finale" };
+// Score : « RET » (abandon), « W/O » (forfait), « DEF » (disqualification)
+export const scoreFr = (s) => (s || "").replace(/\bRET\b/g, "ab.").replace(/W\/O/g, "forfait").replace(/\bDEF\b/g, "disq.").replace(/\s+/g, " ").trim();
+
+// ---------- Matchs ----------
+const YEARS = [];
+for (const f of (() => { try { return fs.readdirSync(DIR); } catch { return []; } })()) { const m = f.match(/^matchs-(\d{4})\.json$/); if (m) YEARS.push(+m[1]); }
+YEARS.sort((a, b) => a - b);
+export const TOURNEYS = new Map(); // tid -> { name, surface, draw, level, date, year }
+export const MATCHES = []; // { tid, round, w, l, ws, ls, score, n, date }
+for (const y of YEARS) {
+  const d = read(`matchs-${y}.json`);
+  for (const [tid, [name, surface, draw, level, date]] of Object.entries(d.tourneys)) TOURNEYS.set(tid, { tid, name, surface, draw, level, date, year: y });
+  for (const [tid, round, w, l, ws, ls, score, n] of d.m) MATCHES.push({ tid, round, w, l, ws, ls, score, n, date: TOURNEYS.get(tid).date, year: y });
+}
+MATCHES.sort((a, b) => a.date - b.date || (ROUND_ORDER[a.round] || 0) - (ROUND_ORDER[b.round] || 0) || a.n - b.n);
+const byPlayer = new Map(); // id Sackmann -> matchs
+for (const m of MATCHES) for (const id of [m.w, m.l]) { if (!byPlayer.has(id)) byPlayer.set(id, []); byPlayer.get(id).push(m); }
+const byTourney = new Map();
+for (const m of MATCHES) { if (!byTourney.has(m.tid)) byTourney.set(m.tid, []); byTourney.get(m.tid).push(m); }
+export const sackName = (id) => JOUEURS[id]?.[0] || "";
+
+// ---------- Joueurs : fiche Notion -> id Sackmann ----------
+const byName = new Map();
+for (const [id, [name, , dob]] of Object.entries(JOUEURS)) { const k = norm(name); if (!byName.has(k)) byName.set(k, []); byName.get(k).push({ id: +id, dob }); }
+export const sackIdOf = new Map(); // pid Notion -> id Sackmann
+export const pidOfSack = new Map();
+for (const p of data.players) {
+  const c = byName.get(norm(p.name)) || [];
+  let pick = null;
+  if (c.length === 1) pick = c[0];
+  else if (c.length > 1) {
+    const b = p.birth ? +p.birth.replace(/-/g, "") : null;
+    pick = (b && c.find((x) => x.dob === b)) || c.slice().sort((x, y) => (byPlayer.get(y.id)?.length || 0) - (byPlayer.get(x.id)?.length || 0))[0];
+  }
+  if (pick && (byPlayer.has(pick.id) || RANKS.ranks[pick.id]) && !pidOfSack.has(pick.id)) { sackIdOf.set(p.id, pick.id); pidOfSack.set(pick.id, p.id); }
+}
+
+// ---------- Éditions Notion -> tournoi Sackmann (par la finale : même année, même vainqueur, même finaliste) ----------
+const finalsByYearWinner = new Map();
+for (const m of MATCHES) if (m.round === "F") { const k = `${m.year}|${m.w}`; if (!finalsByYearWinner.has(k)) finalsByYearWinner.set(k, []); finalsByYearWinner.get(k).push(m); }
+const dnum = (s) => (s ? +s.replace(/-/g, "") : null);
+export const tidOfEdition = new Map();
+for (const e of data.editions) {
+  if (e.v?.length !== 1) continue;
+  const w = sackIdOf.get(e.v[0]);
+  if (!w) continue;
+  let c = finalsByYearWinner.get(`${e.year}|${w}`) || [];
+  const f = e.f?.length === 1 ? sackIdOf.get(e.f[0]) : null;
+  if (f) c = c.filter((m) => m.l === f);
+  const start = dnum(e.start || e.end);
+  if (c.length > 1 && start) c = c.slice().sort((a, b) => Math.abs(a.date - start) - Math.abs(b.date - start));
+  const m = c[0];
+  if (!m) continue;
+  if ((!f || c.length > 1) && start && Math.abs(daysBetween(m.date, start)) > 21) continue; // date trop éloignée : on s'abstient
+  if (!f && !start && c.length > 1) continue;
+  tidOfEdition.set(e.id, m.tid);
+}
+export const editionIdOfTid = new Map([...tidOfEdition].map(([e, t]) => [t, e]));
+function daysBetween(a, b) { const D = (n) => Date.UTC(Math.floor(n / 1e4), Math.floor(n / 100) % 100 - 1, n % 100); return (D(a) - D(b)) / 864e5; }
+
+// Détails d'une édition : score de la finale, taille du tableau, têtes de série, tableau final (quarts → finale)
+export function editionDetails(e) {
+  const tid = tidOfEdition.get(e.id);
+  if (!tid) return null;
+  const t = TOURNEYS.get(tid), ms = byTourney.get(tid) || [];
+  const seeds = new Map();
+  for (const m of ms) { if (m.ws) seeds.set(m.w, m.ws); if (m.ls) seeds.set(m.l, m.ls); }
+  const seedOf = (pid) => seeds.get(sackIdOf.get(pid)) || null;
+  const fin = ms.find((m) => m.round === "F");
+  const who = (id) => ({ id, pid: pidOfSack.get(id) || null, name: sackName(id), seed: seeds.get(id) || null });
+  const rounds = ["R16", "QF", "SF", "BR", "F"].map((r) => [r, ms.filter((m) => m.round === r).map((m) => ({ w: who(m.w), l: who(m.l), score: scoreFr(m.score) }))]).filter(([, l]) => l.length);
+  return { tid, draw: t.draw, score: fin ? scoreFr(fin.score) : null, seedOf, rounds, seeded: seeds.size > 0 };
+}
+
+// ---------- Bilans, séries, face-à-face d'un joueur ----------
+const cache = new Map();
+export function playerMatches(pid) {
+  if (cache.has(pid)) return cache.get(pid);
+  const id = sackIdOf.get(pid);
+  const ms = id ? byPlayer.get(id) || [] : [];
+  if (!ms.length) { cache.set(pid, null); return null; }
+  const out = { id, w: 0, l: 0, bySurf: {}, byLevel: {}, h2h: new Map(), streak: { n: 0 }, first: ms[0].year, last: ms.at(-1).year };
+  let cur = null;
+  for (const m of ms) {
+    if (/W\/O|walkover/i.test(m.score)) continue; // forfait avant le match : ni match joué, ni série interrompue (comme l'ATP)
+    const won = m.w === id, t = TOURNEYS.get(m.tid);
+    won ? out.w++ : out.l++;
+    const s = (out.bySurf[SURF_FR[t.surface] || t.surface || "?"] ||= [0, 0]); s[won ? 0 : 1]++;
+    const lv = (out.byLevel[t.level] ||= [0, 0]); lv[won ? 0 : 1]++;
+    const opp = won ? m.l : m.w;
+    const h = out.h2h.get(opp) || { w: 0, l: 0, fw: 0, fl: 0, list: [] };
+    won ? h.w++ : h.l++;
+    if (m.round === "F") won ? h.fw++ : h.fl++;
+    h.list.push(m);
+    out.h2h.set(opp, h);
+    // série de victoires (matchs du circuit principal)
+    if (won) { cur = cur ? { ...cur, n: cur.n + 1, to: m } : { n: 1, from: m, to: m }; if (cur.n > out.streak.n) out.streak = cur; }
+    else cur = null;
+  }
+  cache.set(pid, out);
+  return out;
+}
+export const tourneyOf = (m) => TOURNEYS.get(m.tid);
+
+// ---------- Classement ----------
+export function rankingOf(pid) {
+  const id = sackIdOf.get(pid);
+  const r = id ? RANKS.ranks[id] : null;
+  if (!r) return null;
+  const [best, bestDate, weeksNo1, weeksTop10] = r;
+  const iso = (d) => (d ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : null);
+  const curve = (RANKS.curves[id] || []).map((rank, i) => ({ date: iso(RANKS.months[i]), rank })).filter((x) => x.rank);
+  return { best: best < 9999 ? best : null, bestDate: iso(bestDate), weeksNo1, weeksTop10, curve, last: iso(RANKS.last) };
+}
+export const rankingsLast = RANKS.last ? `${RANKS.last.slice(0, 4)}-${RANKS.last.slice(4, 6)}-${RANKS.last.slice(6, 8)}` : null;
+
+// ---------- Séries de victoires et rivalités (joueurs ayant une fiche) ----------
+export function longestStreaks(n = 15) {
+  return data.players.map((p) => ({ pid: p.id, s: playerMatches(p.id)?.streak })).filter((x) => x.s?.n >= 10).sort((a, b) => b.s.n - a.s.n).slice(0, n);
+}
+export function rivalryPairs(min = 15) {
+  const out = [];
+  for (const p of data.players) {
+    const pm = playerMatches(p.id);
+    if (!pm) continue;
+    for (const [opp, h] of pm.h2h) {
+      const q = pidOfSack.get(opp);
+      if (!q || p.id >= q || h.w + h.l < min) continue;
+      out.push({ a: p.id, b: q, w: h.w, l: h.l, fw: h.fw, fl: h.fl, n: h.w + h.l, list: h.list });
+    }
+  }
+  return out.sort((x, y) => y.n - x.n);
+}

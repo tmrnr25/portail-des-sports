@@ -34,7 +34,7 @@ const cur = (k) => (active === k ? "page" : undefined);
     </div>
   </nav>
   <main><slot /></main>
-  <footer class="band site"><div class="wrap">Données mises à jour le {dataDate}.{meta.source !== "notion" && " (Données d'exemple.)"} · <a href="/etat/">État des données</a>{credit && <> · <a href={credit.url} rel="noopener">{credit.text}</a></>}</div></footer>
+  <footer class="band site"><div class="wrap">Données mises à jour le {dataDate}.{meta.source !== "notion" && " (Données d'exemple.)"} · <a href="/etat/">État des données</a>{[credit].flat().filter(Boolean).map((c) => <> · <a href={c.url} rel="noopener">{c.text}</a></>)}</div></footer>
   <script is:inline>
     // Recherche globale : l'index est chargé au premier usage
     {

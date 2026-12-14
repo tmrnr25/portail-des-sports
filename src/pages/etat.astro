@@ -4,6 +4,9 @@ import Base from "../layouts/Base.astro";
 import { SPORTS, getSport } from "../lib/sport.js";
 import * as tennis from "../lib/tennis.js";
 import { f1Stats } from "../lib/f1-stats.js";
+import { sackAvailable, sackIdOf, tidOfEdition, rankingsLast, MATCHES } from "../lib/tennis-sack.js";
+import tennisData from "../data/tennis.json";
+const SK = sackAvailable ? { players: sackIdOf.size, totalP: tennisData.players.length, eds: tidOfEdition.size, totalE: tennisData.editions.filter((e) => e.year >= 1968).length, matches: MATCHES.length, last: rankingsLast } : null;
 const files = import.meta.glob("../data/*.json", { eager: true, import: "default" });
 const t = files["../data/tennis.json"];
 const rows = [
@@ -68,6 +71,15 @@ const date = (iso) => (iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: 
         <p class="sub">Lu le {date(WD.generatedAt)} · {WD.requests} requêtes.</p>
         {WD.errors.length > 0 && <div style="border:2px solid #c0392b;border-radius:10px;padding:12px 16px">{WD.errors.map((e) => <p style="margin:4px 0">{e}</p>)}</div>}
         {WD.ok && <p>{WD.matched} coureurs sur {WD.total} retrouvés (un nom porté par plusieurs personnes est laissé de côté).</p>}
+      </div>
+    </section>
+  )}
+  {SK && (
+    <section class="band" id="sackmann">
+      <div class="wrap">
+        <h2>Matchs et classements ATP (Jeff Sackmann)</h2>
+        <p class="sub">Copie d'archive de tennis_atp : {SK.matches.toLocaleString("fr-FR")} matchs du circuit principal depuis 1968, classement jusqu'au {date(SK.last)}. À relancer à la main : <code>node scripts/fetch-sackmann.mjs</code>.</p>
+        <p>{SK.players} joueurs sur {SK.totalP} reliés (même nom ; date de naissance en cas d'homonymes) · {SK.eds} éditions sur {SK.totalE} depuis 1968 reliées (même année, même vainqueur, même finaliste) : elles ont le score, les têtes de série et le tableau.</p>
       </div>
     </section>
   )}

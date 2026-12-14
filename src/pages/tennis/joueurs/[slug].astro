@@ -1,7 +1,7 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import SubNav from "../../../components/SubNav.astro";
-import { players, statsById, compById, playerById, slams, surf, catLabel, isGC, initials, url, ROLES, plural, featsByPlayer, streaksByPlayer, catHistoryText, surfaceRecord, h2hByPlayer, SURFACES, fsInfo, rankByPlayer, ranking, frShortDate, profileOf, countryOf, yearEndOf, editionsByComp } from "../../../lib/tennis.js";
+import { players, editions, sackPid, statsById, compById, playerById, slams, surf, catLabel, isGC, initials, url, ROLES, plural, featsByPlayer, streaksByPlayer, catHistoryText, surfaceRecord, h2hByPlayer, SURFACES, fsInfo, rankByPlayer, ranking, frShortDate, profileOf, countryOf, yearEndOf, editionsByComp } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return players.map((p) => ({ params: { slug: p.slug }, props: { p } }));
 }
@@ -43,6 +43,14 @@ const h2h = [...(h2hByPlayer.get(p.id) || [])]
   .filter((x) => x.o)
   .sort((a, b) => b.n - a.n || b.w - a.w || a.o.name.localeCompare(b.o.name));
 const H2H_MAX = 10;
+// Base Sackmann : tous les matchs du circuit principal (face-à-face complets, bilans par surface et catégorie)
+const pm = playerMatches(p.id);
+const edById = new Map(editions.map((e) => [e.id, e]));
+const sackH2H = pm ? [...pm.h2h].map(([oid, h]) => {
+  const o = sackPid(oid);
+  return { o, name: o?.name || sackName(oid), n: h.w + h.l, ...h, list: h.list.slice().reverse().map((m) => { const t = tourneyOf(m); const e = edById.get(editionIdOfTid.get(m.tid)); return { year: m.year, t: t.name, e, round: ROUND_FR[m.round] || m.round, score: scoreFr(m.score), won: m.w === pm.id }; }) };
+}).sort((a, b) => b.n - a.n || b.w - a.w || a.name.localeCompare(b.name)) : null;
+const LV = ["G", "F", "M", "O", "A"];
 const edLabel = (e) => `${compById.get(e.compId)?.name || e.name} ${e.year}`;
 // saisons
 const allY = res.map((x) => x.e.year);
@@ -80,7 +88,7 @@ const SUBNAV = [
   ["grands-chelems", "Grands Chelems", years.length > 0],
   ["masters", "Masters 1000", mComps.length > 0],
   ["surfaces", "Surfaces et saisons", surfRows.length > 0 || V.length > 0],
-  ["face-a-face", "Face-à-face", h2h.length > 0],
+  ["face-a-face", "Face-à-face", h2h.length > 0 || !!sackH2H?.length],
   ["resultats", "Résultats", true],
 ].filter((x) => x[2]);
 const rk = rankByPlayer.get(p.id); // classement ATP actuel, si le joueur est dans le top 500
@@ -90,16 +98,19 @@ const nf = (n) => Number(n).toLocaleString("fr-FR");
 const matches = (p.wins ?? 0) + (p.losses ?? 0);
 const winPctFr = String(Math.round(((p.wins || 0) * 1000) / (matches || 1)) / 10).replace(".", ",") + " %";
 const career = [
-  p.wins != null && p.losses != null && matches > 0 && [`${nf(p.wins)}–${nf(p.losses)}`, "bilan en matchs", ""],
+  p.wins != null && p.losses != null && matches > 0 && [`${nf(p.wins)}–${nf(p.losses)}`, p.wlTour ? "bilan en matchs (circuit principal)" : "bilan en matchs", ""],
   matches > 0 && p.wins != null && p.losses != null && [winPctFr, "de victoires", ""],
   p.weeksNo1 > 0 && [nf(p.weeksNo1), p.weeksNo1 > 1 ? "semaines n° 1 mondial" : "semaine n° 1 mondial", "gold"],
   p.weeksTop10 > 0 && [nf(p.weeksTop10), p.weeksTop10 > 1 ? "semaines dans le top 10" : "semaine dans le top 10", ""],
 ].filter(Boolean);
 import RankChart from "../../../components/RankChart.astro";
+import { playerMatches, rankingOf, rankingsLast, sackName, tourneyOf, editionIdOfTid, scoreFr, ROUND_FR, LEVEL_FR, SACKMANN_CREDIT } from "../../../lib/tennis-sack.js";
 import { historyOf } from "../../../lib/tennis.js";
-const hist = historyOf(p);
+const sRank = rankingOf(p.id);
+const weekly = historyOf(p);
+const hist = [...(sRank?.curve || []).filter((x) => !weekly.length || x.date < weekly[0].date), ...weekly];
 ---
-<Base title={p.name} nav="joueurs" description={`Palmarès de ${p.name}.`}>
+<Base credit={pm || sRank ? SACKMANN_CREDIT : undefined} title={p.name} nav="joueurs" description={`Palmarès de ${p.name}.`}>
   <header class="band hero" style="background:var(--nuit)">
     <div class="wrap">
       <div class="art round">{p.photo ? <img src={p.photo} alt={`Photo de ${p.name}`} /> : initials(p.name)}</div>
@@ -129,15 +140,16 @@ const hist = historyOf(p);
       {kpis.map(([n, l, cl, tip]) => <div class={`kpi ${cl}`} title={tip}><b>{n}</b><span>{l}</span></div>)}
     </div>
     {career.length > 0 && <div class="wrap kpis career">{career.map(([n, l, cl]) => <div class={`kpi ${cl}`}><b>{n}</b><span>{l}</span></div>)}</div>}
-    {career.length > 0 && !p.retired && p.edited && <p class="wrap kpi-note">Bilan en matchs et semaines au classement à jour au {frShortDate(p.edited)}.</p>}
+    {career.length > 0 && !p.retired && p.edited && !p.wlTour && <p class="wrap kpi-note">Bilan en matchs à jour au {frShortDate(p.edited)}{p.weeksAsOf ? `, semaines au classement calculées jusqu'au ${frShortDate(p.weeksAsOf)}` : ""}.</p>}
+    {p.wlTour && <p class="wrap kpi-note">Bilan en matchs du circuit principal (hors Coupe Davis){p.weeksAsOf ? `, semaines au classement calculées jusqu'au ${frShortDate(p.weeksAsOf)}` : ""}.</p>}
     <p class="wrap kpi-note">Titres comptés selon la catégorie de l'édition l'année où elle s'est jouée. Les noms Masters 1000, ATP 500 et ATP 250 datent de 2009 et sont utilisés pour toutes les années : <a href={`${url.records}#categories`}>voir les anciens noms</a>.</p>
   </section>
 
   {hist.length > 1 && (
     <section class="band flush" id="classement">
       <div class="wrap">
-        <h2>Classement ATP semaine après semaine</h2>
-        <p class="sub">Depuis le {frShortDate(hist[0].date)} : meilleur rang n° {Math.min(...hist.map((h) => h.rank))}, actuellement n° {hist.at(-1).rank}.</p>
+        <h2>Classement ATP au fil de la carrière</h2>
+        <p class="sub">Du {frShortDate(hist[0].date)} au {frShortDate(hist.at(-1).date)}{sRank?.curve.length ? " (un point par mois, puis chaque semaine)" : ""} : meilleur rang n° {sRank?.best && sRank.best < Math.min(...hist.map((h) => h.rank)) ? sRank.best : Math.min(...hist.map((h) => h.rank))}{sRank?.bestDate && sRank.best === p.best ? `, atteint pour la première fois le ${frShortDate(sRank.bestDate)}` : ""}.</p>
         <RankChart points={hist} />
       </div>
     </section>
@@ -240,7 +252,52 @@ const hist = historyOf(p);
     </section>
   )}
 
-  {h2h.length > 0 && (
+  {sackH2H?.length > 0 && (
+    <section class="band flush" id="bilan">
+      <div class="wrap cols">
+        <div>
+          <h2>Bilan en matchs par catégorie</h2>
+          <p class="sub">Matchs du circuit principal (hors Coupe Davis), de {pm.first} à {pm.last}.</p>
+          <table class="stack rec">
+            <thead><tr><th>Catégorie</th><th class="num">Victoires</th><th class="num">Défaites</th><th class="num">%</th></tr></thead>
+            <tbody>{LV.filter((k) => pm.byLevel[k]).map((k) => <tr><td>{LEVEL_FR[k]}</td><td class="num">{pm.byLevel[k][0]}</td><td class="num">{pm.byLevel[k][1]}</td><td class="num"><b>{pct(pm.byLevel[k][0], pm.byLevel[k][0] + pm.byLevel[k][1])}</b></td></tr>)}
+              <tr><td><b>Total</b></td><td class="num"><b>{pm.w}</b></td><td class="num"><b>{pm.l}</b></td><td class="num"><b>{pct(pm.w, pm.w + pm.l)}</b></td></tr></tbody>
+          </table>
+        </div>
+        <div>
+          <h2>Bilan en matchs par surface</h2>
+          <p class="sub">{pm.streak.n >= 5 ? <>Plus longue série de victoires : <b>{pm.streak.n} matchs</b> ({pm.streak.from.year === pm.streak.to.year ? pm.streak.from.year : `${pm.streak.from.year}–${pm.streak.to.year}`}).</> : "Même périmètre."}</p>
+          <table class="stack rec">
+            <thead><tr><th>Surface</th><th class="num">Victoires</th><th class="num">Défaites</th><th class="num">%</th></tr></thead>
+            <tbody>{Object.entries(pm.bySurf).sort((a, b) => b[1][0] + b[1][1] - (a[1][0] + a[1][1])).map(([k, [w, l]]) => <tr><td>{k}</td><td class="num">{w}</td><td class="num">{l}</td><td class="num"><b>{pct(w, w + l)}</b></td></tr>)}</tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {sackH2H?.length > 0 ? (
+    <section class="band flush" id="face-a-face">
+      <div class="wrap">
+        <h2>Face-à-face</h2>
+        <p class="sub">Tous ses matchs du circuit principal contre chaque adversaire, du plus souvent affronté au moins souvent, avec le bilan en finale. Cliquez sur une ligne pour voir les matchs.</p>
+        <div class="h2h" id="h2h">
+          {sackH2H.map((x, i) => (
+            <details hidden={i >= H2H_MAX}>
+              <summary>
+                <span class="who">{x.o ? <a href={url.player(x.o)}>{x.name}</a> : x.name}{x.o?.nat && <small> {x.o.nat.emoji}</small>}</span>
+                <span class="n">{plural(x.n, "match", "matchs")}{x.fw + x.fl > 0 ? ` · finales ${x.fw}–${x.fl}` : ""}</span>
+                <span class={`score ${x.w > x.l ? "up" : x.w < x.l ? "down" : ""}`}>{x.w}–{x.l}</span>
+                <span class="bar"><i style={`width:${(x.w / x.n) * 100}%`}></i></span>
+              </summary>
+              <ul>{x.list.map((m) => <li><span class={`pill ${m.won ? "V" : "F"}`}>{m.won ? "Gagné" : "Perdu"}</span> {m.e ? <a href={url.edition(m.e)}>{m.t} {m.year}</a> : `${m.t} ${m.year}`} <small class="muted">{m.round} · {m.score}</small></li>)}</ul>
+            </details>
+          ))}
+        </div>
+        {sackH2H.length > H2H_MAX && <button class="more" id="h2h-more" type="button" data-n={sackH2H.length - H2H_MAX}>Voir plus ({sackH2H.length - H2H_MAX} autres adversaires)</button>}
+      </div>
+    </section>
+  ) : h2h.length > 0 && (
     <section class="band flush" id="face-a-face">
       <div class="wrap">
         <h2>Face-à-face en finale</h2>

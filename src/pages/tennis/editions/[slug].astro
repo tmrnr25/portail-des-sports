@@ -1,5 +1,6 @@
 ---
 import Base from "../../../layouts/Base.astro";
+import { editionDetails, SACKMANN_CREDIT, ROUND_FR } from "../../../lib/tennis-sack.js";
 import { roundLabels, isOlympic, isGroupStage, heroBg, editions, editionsByComp, compById, playerById, surf, catLabel, initials, url, frDate, fsInfo, winnerAge, ageLabel } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return editions.map((e) => ({ params: { slug: e.slug }, props: { e } }));
@@ -17,9 +18,12 @@ const bronze = new Set(e.b || []);
 const cols = [[RL.r16Col, e.r16, false, "r16"], [RL.qfCol, e.qf, false, "qf"], ["Demi-finales", e.sf, false, "sf"], [RL.fCol, e.f, false, "f"], [RL.vCol, e.v, true, "v"]].filter(([, ids, win]) => win || ids.length > 0);
 const medal = (k, id) => (!olympic ? null : k === "v" ? "or" : k === "f" ? "argent" : k === "sf" && bronze.has(id) ? "bronze" : null);
 const FS = fsInfo(e);
+const det = editionDetails(e); // score, tableau, têtes de série (base Sackmann)
+const seed = (id) => det?.seedOf(id);
+const RT = { R16: RL.r16Col, QF: RL.qfCol, SF: "Demi-finales", BR: "Match pour la 3e place", F: RL.fCol };
 const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)}` : `Le ${frDate(e.start, true)}`) : null;
 ---
-<Base title={`${c.name} ${e.year}`} nav="tournois" description={`Tableau final de ${c.name} ${e.year}.`}>
+<Base credit={det ? SACKMANN_CREDIT : undefined} title={`${c.name} ${e.year}`} nav="tournois" description={`Tableau final de ${c.name} ${e.year}.`}>
   <header class="band hero" style={heroBg(c, S)}>
     <div class="wrap">
       <div class="art" style={c.logoBg ? `background:${c.logoBg}` : ""}>{c.logo ? <img src={c.logo} alt={`Logo ${c.name}`} /> : initials(c.name)}</div>
@@ -27,9 +31,11 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
         <div class="crumb"><a href="/tennis/">Tennis</a> › <a href={url.comp(c)}>{c.name}</a> › {e.year}</div>
         <h1>{c.name} {e.year}</h1>
         {dates && <p>{dates}.</p>}
+        {det?.score && e.v.length === 1 && e.f.length === 1 && <p>Finale : <b>{P(e.v[0]).name}</b> bat {P(e.f[0]).name}, {det.score}.</p>}
         <div class="tags">
           {S.known && <span>{S.label}</span>}
           {e.category && <span>{catLabel(e.category)}</span>}
+          {det?.draw && <span>Tableau de {det.draw} joueurs</span>}
           {FS && <span title={FS.text}>Finale : {FS.label.toLowerCase()}</span>}
           {e.name !== c.name && <span>Nom cette année-là : {e.name}</span>}
           <a href={url.comp(c)}>Toutes les éditions</a>
@@ -48,7 +54,7 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
             {ids.map((id) => (
               <div class={`slot${win ? " win" : ""}`}>
                 <span class="mini">{P(id).photo ? <img src={P(id).photo} alt="" loading="lazy" /> : initials(P(id).name)}</span>
-                <a href={url.player(P(id))}>{P(id).name}</a>
+                <a href={url.player(P(id))}>{P(id).name}</a>{seed(id) && <small class="seed" title={`Tête de série n° ${seed(id)}`}>{seed(id)}</small>}
                 {medal(k, id) && <i class={`medal ${medal(k, id)}`} title={`Médaille ${medal(k, id) === "or" ? "d'or" : medal(k, id) === "argent" ? "d'argent" : "de bronze"}`} style="margin-left:auto"></i>}
               </div>
             ))}
@@ -57,6 +63,18 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
           </div>
         ))}
       </div>
+      {det?.rounds.length > 0 && (
+        <>
+          <h3 class="cmp-sec">Les scores</h3>
+          {det.seeded && <p class="sub">Le petit numéro après un nom est la tête de série.</p>}
+          {det.rounds.map(([r, ms]) => (
+            <div class="scores">
+              <h4>{RT[r] || ROUND_FR[r]}</h4>
+              <ul>{ms.map((m) => <li><b>{m.w.pid && P(m.w.pid) ? <a href={url.player(P(m.w.pid))}>{m.w.name}</a> : m.w.name}</b>{m.w.seed && <small class="seed">{m.w.seed}</small>} bat {m.l.pid && P(m.l.pid) ? <a href={url.player(P(m.l.pid))}>{m.l.name}</a> : m.l.name}{m.l.seed && <small class="seed">{m.l.seed}</small>} <span class="sc">{m.score}</span></li>)}</ul>
+            </div>
+          ))}
+        </>
+      )}
       <nav class="pager" aria-label="Éditions voisines">
         {prev ? <a href={url.edition(prev)}>‹ Édition {prev.year}</a> : <span></span>}
         {next && <a href={url.edition(next)}>Édition {next.year} ›</a>}

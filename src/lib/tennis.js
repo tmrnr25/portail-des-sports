@@ -1,5 +1,6 @@
 // Charge les données tennis et prépare tout ce dont les pages ont besoin.
 import data from "../data/tennis.json";
+import { rankingOf, playerMatches, rankingsLast, pidOfSack } from "./tennis-sack.js";
 
 export const meta = data.meta;
 
@@ -14,6 +15,7 @@ export const players = data.players;
 
 export const compById = new Map(competitions.map((c) => [c.id, c]));
 export const playerById = new Map(players.map((p) => [p.id, p]));
+export const sackPid = (sid) => playerById.get(pidOfSack.get(sid)) || null; // fiche d'un joueur de la base Sackmann
 
 export const SURFACES = {
   "Terre Battue": { label: "Terre battue", color: "var(--terre)" },
@@ -375,7 +377,16 @@ export const yearEnd = [...yeNotion, ...yeApi].sort((a, b) => b.year - a.year);
 // Meilleur classement : celui de la fiche, amélioré par le classement ATP actuel
 // ou un classement de fin de saison s'ils sont meilleurs
 for (const p of players) {
-  const cands = [p.best, rankByPlayer.get(p.id)?.rank, ...yearEnd.flatMap((y) => y.top.map((l, i) => (l.some((x) => x.pid === p.id) ? i + 1 : null)))].filter((r) => r > 0);
+  // Base Sackmann : semaines n° 1 et top 10 (on garde le plus grand des deux chiffres : les semaines ne font que s'ajouter),
+  // bilan en matchs seulement si la fiche n'en a pas
+  const sr = rankingOf(p.id);
+  if (sr) {
+    if (sr.weeksNo1 > (p.weeksNo1 || 0)) { p.weeksNo1 = sr.weeksNo1; p.weeksAsOf = rankingsLast; }
+    if (sr.weeksTop10 > (p.weeksTop10 || 0)) { p.weeksTop10 = sr.weeksTop10; p.weeksAsOf = rankingsLast; }
+  }
+  const sm = p.wins == null && p.losses == null ? playerMatches(p.id) : null;
+  if (sm) { p.wins = sm.w; p.losses = sm.l; p.wlTour = true; }
+  const cands = [p.best, sr?.best, rankByPlayer.get(p.id)?.rank, ...yearEnd.flatMap((y) => y.top.map((l, i) => (l.some((x) => x.pid === p.id) ? i + 1 : null)))].filter((r) => r > 0);
   const best = cands.length ? Math.min(...cands) : null;
   p.bestNow = best != null && rankByPlayer.get(p.id)?.rank === best; // atteint avec le classement actuel
   p.best = best;

@@ -1,8 +1,10 @@
 ---
 // Comparateur : deux joueurs de tennis ou deux pilotes de F1 côte à côte.
 import Base from "../../layouts/Base.astro";
+import { SACKMANN_CREDIT } from "../../lib/tennis-sack.js";
+import { F1_CREDIT } from "../../lib/f1.js";
 ---
-<Base title="Comparer" nav="comparer" description="Comparez deux joueurs de tennis, deux pilotes de Formule 1 ou deux coureurs cyclistes : titres, victoires, carrière et face-à-face.">
+<Base credit={[SACKMANN_CREDIT, F1_CREDIT]} title="Comparer" nav="comparer" description="Comparez deux joueurs de tennis, deux pilotes de Formule 1 ou deux coureurs cyclistes : titres, victoires, carrière et face-à-face.">
   <header class="band hero noart" style="background:linear-gradient(160deg,#2b3d34,#0d1a14)">
     <div class="wrap">
       <div>
@@ -84,7 +86,8 @@ import Base from "../../layouts/Base.astro";
         // Face-à-face
         if (sport === "tennis") {
           const h = A.h2h[ib];
-          html += `<div class="cmp-h2h"><h3>Face-à-face en finale</h3>${h ? `<p><b>${h[0]}</b> – <b>${h[1]}</b> : ${h[0] === h[1] ? "égalité" : `avantage ${esc(h[0] > h[1] ? A.n : B.n)}`} en ${h[0] + h[1]} finale${h[0] + h[1] > 1 ? "s" : ""}.</p>` : `<p class="muted">Ils ne se sont jamais affrontés en finale.</p>`}</div>`;
+          const fin = h && h[2] + h[3] > 0 ? `${h[2]}–${h[3]} en finale` : "";
+          html += `<div class="cmp-h2h"><h3>Face-à-face</h3>${h && h[0] != null ? `<p><b>${esc(A.n)} ${h[0]}</b> – <b>${h[1]} ${esc(B.n)}</b> en ${h[0] + h[1]} match${h[0] + h[1] > 1 ? "s" : ""} du circuit principal${fin ? `, dont ${fin}` : ""}.</p>` : h ? `<p>En finale : <b>${esc(A.n)} ${h[2]}</b> – <b>${h[3]} ${esc(B.n)}</b>.</p>` : `<p class="muted">Ils ne se sont jamais affrontés sur le circuit principal.</p>`}</div>`;
         } else if (sport === "cyclisme") {
           const h = A.h2h[ib];
           html += `<div class="cmp-h2h"><h3>Face-à-face</h3>${h ? `<p>Devant l'autre dans une même course (au moins l'un des deux sur le podium) : <b>${esc(A.n)} ${h[0]}</b> – <b>${h[1]} ${esc(B.n)}</b>.</p>` : `<p class="muted">Ils ne se sont jamais retrouvés ensemble dans le haut d'un classement.</p>`}</div>`;

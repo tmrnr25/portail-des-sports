@@ -395,3 +395,10 @@ details.riv table{margin:8px 0 6px 2.6em;max-width:640px}
 .up{color:light-dark(#1b7a3d,#4cc97a)}.down{color:light-dark(#b3202a,#ff7b72)}
 table.cmp .cmp-bar{display:flex;height:6px;min-height:0;padding:0;border:0}
 table.cmp .cmp-bar.empty{background:var(--line);opacity:.5}
+/* Tennis : têtes de série et scores */
+.seed{display:inline-block;font:700 10px/1 Barlow,sans-serif;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:2px 4px;margin-left:5px;vertical-align:middle}
+.scores{margin:10px 0}
+.scores h4{margin:0 0 4px;font-size:15px;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+.scores ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.scores .sc{font-variant-numeric:tabular-nums;color:var(--mute);margin-left:6px;white-space:nowrap}
+.sc-cell{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute);font-size:14px}
