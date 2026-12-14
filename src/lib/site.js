@@ -106,6 +106,14 @@ export function compareF1() {
 
 // ---------- 3. Ce jour-là ----------
 // Événements par mois : { "MM-JJ": [[année, sport, texte, adresse, vainqueur, adresse du vainqueur]] }
+// Éditions passées sans vainqueur connu, par compétition (un record n'y est pas fiable)
+function missingWinners(today) {
+  const m = new Map();
+  const add = (k, ok) => { const x = m.get(k) || { n: 0, miss: 0 }; x.n++; if (!ok) x.miss++; m.set(k, x); };
+  for (const e of T.editions) if ((e.end || e.start || `${e.year}`) <= today) add(`t-${e.compId}`, e.v.length > 0);
+  for (const { cfg, s } of sportsAll()) for (const e of s.editions) if ((e.end || e.start || `${e.year}`) <= today) add(`${cfg.key}-${e.compId}`, !!e.pos.P1?.length);
+  return m;
+}
 function allWins() {
   const out = [];
   for (const e of T.editions) {
@@ -153,9 +161,12 @@ export function latest(n = 8, today = new Date().toISOString().slice(0, 10)) {
 export function recentRecords(today = new Date().toISOString().slice(0, 10)) {
   const since = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
   const counts = new Map(); // compétition -> Map(vainqueur -> victoires)
+  const cover = missingWinners(today);
   const out = [];
   for (const x of allWins()) {
     if (x.date > today) continue;
+    const cv = cover.get(x.compId);
+    if (!cv || cv.miss > 0 || cv.n < 10) continue; // vainqueurs incomplets ou compétition trop jeune
     if (!counts.has(x.compId)) counts.set(x.compId, new Map());
     const m = counts.get(x.compId);
     x.winIds.forEach((id, i) => {
