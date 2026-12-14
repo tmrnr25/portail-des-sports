@@ -25,12 +25,14 @@ export const scoreFr = (s) => (s || "").replace(/\bRET\b/g, "ab.").replace(/W\/O
 const YEARS = [];
 for (const f of (() => { try { return fs.readdirSync(DIR); } catch { return []; } })()) { const m = f.match(/^matchs-(\d{4})\.json$/); if (m) YEARS.push(+m[1]); }
 YEARS.sort((a, b) => a - b);
+// épreuves par équipes (comme la Coupe Davis, laissées de côté)
+const TEAM = /world team cup|nations cup|atp cup|united cup|laver cup|hopman|team championship/i;
 export const TOURNEYS = new Map(); // tid -> { name, surface, draw, level, date, year }
 export const MATCHES = []; // { tid, round, w, l, ws, ls, score, n, date }
 for (const y of YEARS) {
   const d = read(`matchs-${y}.json`);
-  for (const [tid, [name, surface, draw, level, date]] of Object.entries(d.tourneys)) TOURNEYS.set(tid, { tid, name, surface, draw, level, date, year: y });
-  for (const [tid, round, w, l, ws, ls, score, n] of d.m) MATCHES.push({ tid, round, w, l, ws, ls, score, n, date: TOURNEYS.get(tid).date, year: y });
+  for (const [tid, [name, surface, draw, level, date]] of Object.entries(d.tourneys)) if (!TEAM.test(name)) TOURNEYS.set(tid, { tid, name, surface, draw, level, date, year: y });
+  for (const [tid, round, w, l, ws, ls, score, n] of d.m) if (TOURNEYS.has(tid)) MATCHES.push({ tid, round, w, l, ws, ls, score, n, date: TOURNEYS.get(tid).date, year: y });
 }
 MATCHES.sort((a, b) => a.date - b.date || (ROUND_ORDER[a.round] || 0) - (ROUND_ORDER[b.round] || 0) || a.n - b.n);
 const byPlayer = new Map(); // id Sackmann -> matchs

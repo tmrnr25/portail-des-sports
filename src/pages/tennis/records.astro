@@ -158,7 +158,7 @@ const leaders = CATS.map(([k, label]) => {
     <section class="band flush" id="series-matchs">
       <div class="wrap">
         <h2>Plus longues séries de victoires</h2>
-        <p class="sub">Matchs gagnés d'affilée sur le circuit principal (les forfaits ne comptent pas). Meilleure série de chaque joueur.</p>
+        <p class="sub">Matchs gagnés d'affilée sur le circuit principal, hors Coupe Davis et épreuves par équipes (les forfaits ne comptent pas). Meilleure série de chaque joueur.</p>
         <table class="stack rec">
           <thead><tr><th class="num">#</th><th>Joueur</th><th class="num">Matchs</th><th>De… à…</th></tr></thead>
           <tbody>{winStreaks.map((x, i) => <tr><td class="num">{i + 1}</td><td><a href={url.player(playerById.get(x.pid))}>{playerById.get(x.pid).name}</a></td><td class="num"><b>{x.s.n}</b></td><td><small>{tourneyOf(x.s.from).name} {x.s.from.year} → {tourneyOf(x.s.to).name} {x.s.to.year}</small></td></tr>)}</tbody>
