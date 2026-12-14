@@ -367,6 +367,14 @@ const yeApi = (rk?.yearEnd || [])
   .filter((y) => !yeNotion.some((n) => n.year === y.year))
   .map((y) => ({ year: y.year, source: "api", date: y.date, top: Array.from({ length: 10 }, (_, i) => y.top.filter((r) => r.rank === i + 1).map((r) => ({ pid: r.pid && playerById.has(r.pid) ? r.pid : null, name: r.name }))) }));
 export const yearEnd = [...yeNotion, ...yeApi].sort((a, b) => b.year - a.year);
+// Meilleur classement : celui de la fiche, amélioré par le classement ATP actuel
+// ou un classement de fin de saison s'ils sont meilleurs
+for (const p of players) {
+  const cands = [p.best, rankByPlayer.get(p.id)?.rank, ...yearEnd.flatMap((y) => y.top.map((l, i) => (l.some((x) => x.pid === p.id) ? i + 1 : null)))].filter((r) => r > 0);
+  const best = cands.length ? Math.min(...cands) : null;
+  p.bestNow = best != null && rankByPlayer.get(p.id)?.rank === best; // atteint avec le classement actuel
+  p.best = best;
+}
 export const yearEndByPlayer = new Map(); // pid -> [{ year, rank }]
 for (const y of yearEnd) y.top.forEach((slot, i) => slot.forEach(({ pid }) => {
   if (!pid) return;
