@@ -89,3 +89,11 @@ Avant 1994 la pole est déduite de la grille ; pour les voitures partagées des 
 ### Profils des coureurs (Wikidata)
 
 `scripts/fetch-wikidata-riders.mjs`, lancé pendant la construction, cherche chaque coureur de la base dans Wikidata (même nom, métier « coureur cycliste » ; un nom porté par plusieurs personnes est laissé de côté) et récupère sa date de naissance, sa nationalité, sa taille, son poids et ses équipes successives. Wikidata est sous licence CC0 : aucune mention de source n'est exigée. Le résultat s'affiche sur les fiches coureurs, et le nombre de coureurs retrouvés sur `/etat/`.
+
+## Recherche, comparateur, « Ce jour-là » et accueil
+
+`src/lib/site.js` prépare les données transverses :
+- **Recherche globale** : `/recherche.json` (nom, type, sport, adresse, détail) est chargé par la barre de recherche de l'en-tête au premier usage (`src/layouts/Base.astro`).
+- **Comparateur** `/comparer/` : `/comparer/tennis.json` et `/comparer/f1.json` (palmarès, carrière, face-à-face en finale pour le tennis ; face-à-face en course et duels de coéquipiers pour la F1). L'adresse garde la sélection (`?sport=f1&a=…&b=…`) ; les fiches joueurs et pilotes ont un lien « Comparer ».
+- **Ce jour-là** : `/ce-jour/MM.json` donne, pour chaque jour du mois, les victoires (date de fin des éditions de tennis et de cyclisme, date des Grands Prix). La page d'accueil choisit le jour dans le navigateur ; s'il n'y a rien ce jour-là, elle montre les jours voisins.
+- **Accueil** : derniers résultats (tous sports) et records récents (record de victoires dans une même compétition battu ou égalé dans les 12 derniers mois), calculés à chaque mise à jour.

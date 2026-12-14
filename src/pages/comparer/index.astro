@@ -1,0 +1,117 @@
+---
+// Comparateur : deux joueurs de tennis ou deux pilotes de F1 côte à côte.
+import Base from "../../layouts/Base.astro";
+---
+<Base title="Comparer" nav="comparer" description="Comparez deux joueurs de tennis ou deux pilotes de Formule 1 : titres, victoires, carrière et face-à-face.">
+  <header class="band hero noart" style="background:linear-gradient(160deg,#2b3d34,#0d1a14)">
+    <div class="wrap">
+      <div>
+        <div class="crumb"><a href="/">Portail des sports</a> › Comparer</div>
+        <h1>Comparer</h1>
+        <p>Choisissez deux joueurs ou deux pilotes pour voir leurs palmarès côte à côte, et leurs face-à-face.</p>
+      </div>
+    </div>
+  </header>
+  <section class="band">
+    <div class="wrap">
+      <div class="cmp-tabs" role="tablist">
+        <button type="button" role="tab" data-sport="tennis">Tennis</button>
+        <button type="button" role="tab" data-sport="f1">Formule 1</button>
+      </div>
+      <div class="cmp-pick">
+        <label><span>Premier</span><input id="ca" list="cl" autocomplete="off" placeholder="Nom…" /></label>
+        <button type="button" id="swap" aria-label="Inverser">⇄</button>
+        <label><span>Second</span><input id="cb" list="cl" autocomplete="off" placeholder="Nom…" /></label>
+        <datalist id="cl"></datalist>
+      </div>
+      <p class="cmp-ideas" id="ideas"></p>
+      <div id="out" aria-live="polite"><p class="muted">Chargement…</p></div>
+    </div>
+  </section>
+  <script is:inline>
+    {
+      const IDEAS = { tennis: [["Roger Federer", "Rafael Nadal"], ["Novak Djokovic", "Rafael Nadal"], ["Jannik Sinner", "Carlos Alcaraz"], ["Pete Sampras", "Andre Agassi"]], f1: [["Lewis Hamilton", "Michael Schumacher"], ["Ayrton Senna", "Alain Prost"], ["Max Verstappen", "Lewis Hamilton"], ["Fernando Alonso", "Sebastian Vettel"]] };
+      const ROWS = {
+        tennis: [
+          ["Titres", [["titles", "Titres"], ["gc", "Grands Chelems"], ["finals", "ATP Finals"], ["m1000", "Masters 1000"], ["jo", "Jeux Olympiques (or)"], ["a500", "ATP 500"], ["a250", "ATP 250"]]],
+          ["Grands Chelems", "slams"],
+          ["Parcours", [["fin", "Finales jouées"], ["sf", "Demi-finales (ou mieux)"]]],
+          ["Carrière", [["wins", "Matchs gagnés"], ["losses", "Matchs perdus", -1], ["pct", "% de victoires", 1, "%"], ["no1w", "Semaines n°1 mondial"], ["top10w", "Semaines dans le top 10"], ["yeNo1", "Saisons finies n°1"], ["yeTop10", "Saisons finies dans le top 10"], ["best", "Meilleur classement", -1, "", "n°"], ["rank", "Classement actuel", -1, "", "n°"]]],
+          ["Titres par surface", "surf"],
+        ],
+        f1: [
+          ["Palmarès", [["titles", "Titres de champion du monde"], ["wins", "Victoires"], ["podiums", "Podiums"], ["poles", "Pole positions"], ["fastest", "Meilleurs tours"], ["best", "Meilleur classement au championnat", -1, "", ""]]],
+          ["Carrière", [["starts", "Grands Prix disputés"], ["winPct", "% de victoires", 1, "%"], ["points", "Points (barème actuel)"]]],
+        ],
+      };
+      const $ = (id) => document.getElementById(id);
+      const params = new URLSearchParams(location.search);
+      let sport = params.get("sport") === "f1" ? "f1" : "tennis";
+      const data = {};
+      const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      const fmt = (v, unit = "") => (v == null ? "—" : (typeof v === "number" ? v.toLocaleString("fr-FR") : v) + unit);
+      const n = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+      const find = (v) => { const d = data[sport]; if (!d || !v) return -1; const k = n(v); let i = d.players.findIndex((p) => n(p.n) === k || p.s === v); if (i < 0) { const c = d.players.map((p, j) => [j, n(p.n)]).filter(([, m]) => m.includes(k)); if (c.length === 1) i = c[0][0]; } return i; };
+      const load = (sp) => (data[sp] ? Promise.resolve(data[sp]) : fetch(`/comparer/${sp}.json`).then((r) => r.json()).then((d) => (data[sp] = d)));
+      const row = (label, a, b, dir = 1, unit = "", pre = "") => {
+        const hasA = a != null, hasB = b != null;
+        const lead = hasA && hasB && a !== b ? ((a > b) === dir > 0 ? "a" : "b") : null;
+        let wa = 50;
+        if (hasA && hasB && dir > 0 && a + b > 0) wa = (a / (a + b)) * 100;
+        else if (hasA && hasB && dir < 0 && a + b > 0) wa = (b / (a + b)) * 100;
+        const bar = hasA && hasB && (a || b) ? `<span class="cmp-bar"><i class="a" style="width:${wa}%"></i><i class="b" style="width:${100 - wa}%"></i></span>` : `<span class="cmp-bar empty"></span>`;
+        return `<tr><td class="va${lead === "a" ? " lead" : ""}">${hasA ? pre + fmt(a, unit) : "—"}</td><td class="lbl">${esc(label)}${bar}</td><td class="vb${lead === "b" ? " lead" : ""}">${hasB ? pre + fmt(b, unit) : "—"}</td></tr>`;
+      };
+      const render = () => {
+        const d = data[sport];
+        if (!d) return;
+        const ia = find($("ca").value), ib = find($("cb").value);
+        const u = new URL(location.href);
+        u.searchParams.set("sport", sport);
+        ia >= 0 ? u.searchParams.set("a", d.players[ia].s) : u.searchParams.delete("a");
+        ib >= 0 ? u.searchParams.set("b", d.players[ib].s) : u.searchParams.delete("b");
+        history.replaceState(null, "", u);
+        if (ia < 0 || ib < 0) { $("out").innerHTML = `<p class="muted">Choisissez ${ia < 0 && ib < 0 ? "deux noms" : "un second nom"} dans la liste (${d.players.length} ${sport === "f1" ? "pilotes" : "joueurs"}).</p>`; return; }
+        const A = d.players[ia], B = d.players[ib];
+        const head = (p, cls) => `<div class="cmp-who ${cls}"><a href="${esc(p.u)}"><b>${esc(p.n)}</b></a><span>${esc(p.nat)}${p.y ? ` · ${p.y[0] === p.y[1] ? p.y[0] : p.y[0] + "–" + p.y[1]}` : ""}</span></div>`;
+        let html = `<div class="cmp-head">${head(A, "a")}<span class="vs">contre</span>${head(B, "b")}</div>`;
+        // Face-à-face
+        if (sport === "tennis") {
+          const h = A.h2h[ib];
+          html += `<div class="cmp-h2h"><h3>Face-à-face en finale</h3>${h ? `<p><b>${h[0]}</b> – <b>${h[1]}</b> : ${h[0] === h[1] ? "égalité" : `avantage ${esc(h[0] > h[1] ? A.n : B.n)}`} en ${h[0] + h[1]} finale${h[0] + h[1] > 1 ? "s" : ""}.</p>` : `<p class="muted">Ils ne se sont jamais affrontés en finale.</p>`}</div>`;
+        } else {
+          const h = A.h2h[ib], m = A.mates[ib];
+          html += `<div class="cmp-h2h"><h3>Face-à-face en course</h3>${h ? `<p>Devant l'autre à l'arrivée : <b>${esc(A.n)} ${h[0]}</b> – <b>${h[1]} ${esc(B.n)}</b> (courses où les deux ont été classés).</p>` : `<p class="muted">Ils n'ont jamais été classés dans la même course.</p>`}`
+            + (m ? `<p>Coéquipiers : en qualifications <b>${m[0]} – ${m[1]}</b>, en course <b>${m[2]} – ${m[3]}</b>.</p>` : "") + `</div>`;
+        }
+        for (const [title, rows] of ROWS[sport]) {
+          let body = "";
+          if (rows === "slams") d.slams.forEach((name, i) => (body += row(name, A.slams[i], B.slams[i])));
+          else if (rows === "surf") d.surfaces.forEach((name) => { const a = A.surf[name] || 0, b = B.surf[name] || 0; if (a || b) body += row(name, a, b); });
+          else for (const [k, label, dir = 1, unit = "", pre = ""] of rows) { if (A.m[k] == null && B.m[k] == null) continue; body += row(label + (k === "fastest" && d.flFrom ? ` (depuis ${d.flFrom})` : ""), A.m[k], B.m[k], dir, unit, pre); }
+          if (body) html += `<h3 class="cmp-sec">${esc(title)}</h3><table class="cmp"><tbody>${body}</tbody></table>`;
+        }
+        if (sport === "f1") html += `<p class="muted cmp-note">Points recalculés au barème actuel (25-18-15-12-10-8-6-4-2-1) pour comparer les époques.</p>`;
+        $("out").innerHTML = html;
+      };
+      const setSport = (sp, keep) => {
+        sport = sp;
+        document.querySelectorAll(".cmp-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.sport === sp));
+        if (!keep) { $("ca").value = ""; $("cb").value = ""; }
+        $("out").innerHTML = `<p class="muted">Chargement…</p>`;
+        load(sp).then((d) => {
+          $("cl").innerHTML = d.players.map((p) => `<option value="${esc(p.n)}"></option>`).join("");
+          const ok = IDEAS[sp].filter(([a, b]) => find(a) >= 0 && find(b) >= 0);
+          $("ideas").innerHTML = ok.length ? "Par exemple : " + ok.map(([a, b]) => `<button type="button" class="link" data-a="${esc(a)}" data-b="${esc(b)}">${esc(a)} – ${esc(b)}</button>`).join(" · ") : "";
+          if (keep) { const ia = find(params.get("a")), ib = find(params.get("b")); if (ia >= 0) $("ca").value = d.players[ia].n; if (ib >= 0) $("cb").value = d.players[ib].n; }
+          render();
+        });
+      };
+      document.querySelectorAll(".cmp-tabs button").forEach((b) => b.addEventListener("click", () => setSport(b.dataset.sport, false)));
+      $("ca").addEventListener("input", render); $("cb").addEventListener("input", render);
+      $("swap").addEventListener("click", () => { const t = $("ca").value; $("ca").value = $("cb").value; $("cb").value = t; render(); });
+      $("ideas").addEventListener("click", (ev) => { const b = ev.target.closest("button[data-a]"); if (!b) return; $("ca").value = b.dataset.a; $("cb").value = b.dataset.b; render(); });
+      setSport(sport, true);
+    }
+  </script>
+</Base>

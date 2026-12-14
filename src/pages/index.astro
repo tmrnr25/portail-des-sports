@@ -2,6 +2,10 @@
 import Base from "../layouts/Base.astro";
 import { competitions, editions, players } from "../lib/tennis.js";
 import { SPORTS, getSport } from "../lib/sport.js";
+import { latest, recentRecords } from "../lib/site.js";
+const news = latest(8);
+const recs = recentRecords();
+const dFr = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const sports = [
   { name: "Tennis", href: "/tennis/", color: "#24476b", line: `${competitions.length} tournois · ${editions.length} éditions · ${players.length} joueurs` },
   ...SPORTS.map((cfg) => {
@@ -38,4 +42,83 @@ const sports = [
       </div>
     </div>
   </section>
+
+  <section class="band flush">
+    <div class="wrap cols wide home-live">
+      <div>
+        <h2>Derniers résultats</h2>
+        <ul class="news">
+          {news.map((x) => (
+            <li>
+              <span class="chip" style={`--c:${x.color}`}>{x.sport}</span>
+              <div>
+                <b>{x.who.map((w, i) => <>{i > 0 && " et "}{w.href ? <a href={w.href}>{w.name}</a> : w.name}</>)}</b> {x.who.length > 1 ? "remportent" : "remporte"} <a href={x.href}>{x.what} {x.year}</a>
+                <small>{dFr(x.date)}</small>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h2 id="cj-title">Ce jour-là</h2>
+        <p class="sub" id="cj-sub">Les victoires remportées à la même date, les années précédentes.</p>
+        <ul class="news" id="cj"><li class="muted">Chargement…</li></ul>
+      </div>
+    </div>
+  </section>
+
+  {recs.length > 0 && (
+    <section class="band flush">
+      <div class="wrap">
+        <h2>Records récents</h2>
+        <p class="sub">Records de victoires dans une même compétition, battus ou égalés ces douze derniers mois.</p>
+        <ul class="feats">
+          {recs.map((r) => (
+            <li class={`feat ${r.kind === "battu" ? "gold" : ""}`}>
+              <b>{r.who.href ? <a href={r.who.href}>{r.who.name}</a> : r.who.name} · {r.n} victoires</b>
+              <span>{r.kind === "battu" ? "Record" : "Record égalé"} : <a href={r.href}>{r.what} {r.year}</a> ({r.sport})</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <section class="band flush">
+    <div class="wrap home-cta">
+      <div>
+        <h2>Comparer deux champions</h2>
+        <p class="sub">Titres, victoires, carrière et face-à-face, côte à côte : Federer ou Nadal ? Senna ou Prost ?</p>
+      </div>
+      <a class="btn" href="/comparer/">Ouvrir le comparateur ›</a>
+    </div>
+  </section>
+  <script is:inline>
+    {
+      const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+      const now = new Date(), y = now.getFullYear();
+      const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      const pad = (n) => String(n).padStart(2, "0");
+      const box = document.getElementById("cj"), title = document.getElementById("cj-title"), sub = document.getElementById("cj-sub");
+      const COLORS = { Tennis: "#24476b" };
+      document.querySelectorAll(".news .chip").forEach((c) => (COLORS[c.textContent] = getComputedStyle(c).getPropertyValue("--c")));
+      // jours à regarder : aujourd'hui, puis les jours voisins si rien ce jour-là
+      const days = [0, -1, 1, -2, 2, -3, 3].map((k) => new Date(y, now.getMonth(), now.getDate() + k));
+      const months = [...new Set(days.map((d) => pad(d.getMonth() + 1)))];
+      Promise.all(months.map((m) => fetch(`/ce-jour/${m}.json`).then((r) => r.json()).catch(() => ({})))).then((files) => {
+        const all = Object.assign({}, ...files);
+        const key = (d) => `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const today = all[key(days[0])] || [];
+        let list = today, label = `Un ${now.getDate()} ${MOIS[now.getMonth()]}`;
+        if (!list.length) {
+          list = days.slice(1).flatMap((d) => (all[key(d)] || []).map((e) => [...e, d]));
+          label = "Cette semaine-là";
+          sub.textContent = "Rien un " + now.getDate() + " " + MOIS[now.getMonth()] + " : voici les victoires des jours voisins, les années précédentes.";
+        } else sub.textContent = "Les victoires remportées un " + now.getDate() + " " + MOIS[now.getMonth()] + ", les années précédentes.";
+        title.textContent = "Ce jour-là · " + label;
+        list = list.filter((e) => !(e[0] === y && e[6] && e[6] > now)).sort((a, b) => b[0] - a[0]).slice(0, 8);
+        box.innerHTML = list.length ? list.map((e) => `<li><span class="chip" style="--c:${COLORS[e[1]] || "#444"}">${esc(e[1])}</span><div><b>${e[5] ? `<a href="${esc(e[5])}">${esc(e[4])}</a>` : esc(e[4])}</b> remporte <a href="${esc(e[3])}">${esc(e[2])} ${e[0]}</a><small>${e[6] ? e[6].getDate() + " " + MOIS[e[6].getMonth()] + " " : ""}${e[0]} · il y a ${y - e[0]} an${y - e[0] > 1 ? "s" : ""}</small></div></li>`).join("") : `<li class="muted">Aucune victoire enregistrée autour de cette date.</li>`;
+      });
+    }
+  </script>
 </Base>

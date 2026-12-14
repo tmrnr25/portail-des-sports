@@ -26,11 +26,48 @@ const cur = (k) => (active === k ? "page" : undefined);
       <a class="brand" href="/" aria-current={cur("accueil")}>Portail des sports</a>
       <a href="/tennis/" aria-current={cur("tennis")}>Tennis</a>
       {SPORTS.map((sp) => <a href={`/${sp.key}/`} aria-current={cur(sp.key)}>{sp.key === "f1" ? "F1" : sp.label}</a>)}
+      <a href="/comparer/" aria-current={cur("comparer")}>Comparer</a>
+      <div class="gsearch" role="search">
+        <input type="search" id="gq" placeholder="Rechercher un joueur, un pilote, une course…" aria-label="Rechercher sur le site" autocomplete="off" aria-controls="gres" aria-expanded="false" />
+        <ul id="gres" role="listbox" hidden></ul>
+      </div>
     </div>
   </nav>
   <main><slot /></main>
   <footer class="band site"><div class="wrap">Données mises à jour le {dataDate}.{meta.source !== "notion" && " (Données d'exemple.)"} · <a href="/etat/">État des données</a>{credit && <> · <a href={credit.url} rel="noopener">{credit.text}</a></>}</div></footer>
   <script is:inline>
+    // Recherche globale : l'index est chargé au premier usage
+    {
+      const q = document.getElementById("gq"), box = document.getElementById("gres");
+      let idx = null, loading = null, sel = -1, items = [];
+      const n = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/ +/g, " ").trim();
+      const load = () => (loading ||= fetch("/recherche.json").then((r) => r.json()).then((d) => (idx = d.map((x) => ({ x, k: n(x[0]), w: n(x[0]).split(" ") })))));
+      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      const show = () => {
+        const v = n(q.value);
+        if (!v || !idx) { box.hidden = true; q.setAttribute("aria-expanded", "false"); return; }
+        const terms = v.split(" ");
+        items = idx.map((e) => {
+          if (!terms.every((t) => e.k.includes(t))) return null;
+          let sc = e.k === v ? 0 : e.k.startsWith(v) ? 1 : terms.every((t) => e.w.some((w) => w.startsWith(t))) ? 2 : 3;
+          if (/Joueur|Pilote|Coureur/.test(e.x[1])) sc -= 0.5;
+          return [sc, e.x];
+        }).filter(Boolean).sort((a, b) => a[0] - b[0] || a[1][0].length - b[1][0].length).slice(0, 10).map((a) => a[1]);
+        sel = items.length ? 0 : -1;
+        box.innerHTML = items.length ? items.map((x, i) => `<li role="option" id="gr${i}"${i === sel ? ' aria-selected="true"' : ""}><a href="${esc(x[3])}"><b>${esc(x[0])}</b><span>${esc(x[1])} · ${esc(x[2])}${x[4] ? " · " + esc(x[4]) : ""}</span></a></li>`).join("") : `<li class="none">Aucun résultat</li>`;
+        box.hidden = false; q.setAttribute("aria-expanded", "true");
+      };
+      const mark = () => [...box.children].forEach((li, i) => (i === sel ? li.setAttribute("aria-selected", "true") : li.removeAttribute("aria-selected")));
+      q.addEventListener("focus", () => load().then(show));
+      q.addEventListener("input", () => (idx ? show() : load().then(show)));
+      q.addEventListener("keydown", (ev) => {
+        if (ev.key === "ArrowDown" && items.length) { sel = (sel + 1) % items.length; mark(); ev.preventDefault(); }
+        else if (ev.key === "ArrowUp" && items.length) { sel = (sel - 1 + items.length) % items.length; mark(); ev.preventDefault(); }
+        else if (ev.key === "Enter" && items[sel]) { location.href = items[sel][3]; ev.preventDefault(); }
+        else if (ev.key === "Escape") { box.hidden = true; q.blur(); }
+      });
+      document.addEventListener("click", (ev) => { if (!ev.target.closest(".gsearch")) box.hidden = true; });
+    }
     // Étiquettes des cellules pour l'affichage des tableaux sur téléphone
     for (const t of document.querySelectorAll("table.stack")) {
       const heads = [...t.querySelectorAll("thead th")].map((th) => th.textContent);

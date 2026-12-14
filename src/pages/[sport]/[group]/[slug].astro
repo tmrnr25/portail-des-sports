@@ -91,6 +91,7 @@ const posLabel = (k) => POS[k].label;
           {Object.values(x.info || {}).map((v) => <span>{v}</span>)}
           {cfg.entities[x.group].retired && <span>{x.retired ? "Retraité" : "En activité"}</span>}
           {teams.map((t) => (s.hasPage(t) ? <a href={s.url.entity(t)}>{t.name}</a> : <span>{t.name}</span>))}
+          {cfg.key === "f1" && x.group === "main" && car && <a href={`/comparer/?sport=f1&a=${x.slug}`}>Comparer ›</a>}
         </div>
         {rp.items.length > 0 && <dl class="profile">{rp.items.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       </div>

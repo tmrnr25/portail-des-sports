@@ -108,6 +108,7 @@ const career = [
           {p.nat && (countryOf(p) ? <a href={url.country(countryOf(p))}>{p.nat.emoji} {p.nat.name}</a> : <span>{p.nat.emoji} {p.nat.name}</span>)}
           {p.best && <span>Meilleur classement : n° {p.best}</span>}
           <span>{p.retired ? (p.retiredYear ? `Retraité en ${p.retiredYear}` : "Retraité") : "En activité"}</span>
+          <a href={`/comparer/?sport=tennis&a=${p.slug}`}>Comparer ›</a>
         </div>
         {prof && (
           <dl class="profile">
