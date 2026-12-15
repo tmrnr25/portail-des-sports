@@ -1,7 +1,7 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import { editionDetails, SACKMANN_CREDIT } from "../../../lib/tennis-sack.js";
-import { roundLabels, isOlympic, heroBg, competitions, editionsByComp, streaksByComp, fsInfo, ageExtremes, ageLabel, coverage, coverageText, playerById, surf, initials, url, plural } from "../../../lib/tennis.js";
+import { roundLabels, isOlympic, heroBg, competitions, editionsByComp, streaksByComp, fsInfo, ageExtremes, ageLabel, coverage, coverageText, playerById, surf, initials, url, plural, titleNumber } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return competitions.map((c) => ({ params: { slug: c.slug }, props: { c } }));
 }
@@ -156,6 +156,7 @@ const hasScores = [...det.values()].some((d) => d?.score);
         <input type="search" id="q" placeholder="Chercher un joueur ou une année" aria-label="Chercher un joueur ou une année" />
         <span class="count" id="count">{plural(eds.length, "édition")}</span>
       </div>
+      <p class="sub">Le chiffre après le vainqueur indique combien de fois il avait gagné le tournoi à cette date (1 : première victoire).</p>
       <table class="stack" id="eds">
         <thead><tr><th>Année</th>{surfChanged && <th>Surface</th>}{COLS.map(([, l]) => <th>{l}</th>)}{hasScores && <th>Score de la finale</th>}</tr></thead>
         <tbody>
@@ -163,7 +164,7 @@ const hasScores = [...det.values()].some((d) => d?.score);
             <tr data-s={search(e)}>
               <td class="y"><a href={url.edition(e)}>{e.year}</a></td>
               {surfChanged && <td><span class="chip"><i class="dot" style={`background:${surf(e.surface || c.surface).color}`}></i>{surf(e.surface || c.surface).label}</span></td>}
-              {COLS.map(([k]) => <td>{e[k].map((id, i) => <>{i > 0 && <br />}{olympic && k === "v" && <i class="medal or" title="Médaille d'or"></i>}{olympic && k === "f" && <i class="medal argent" title="Médaille d'argent"></i>}{olympic && k === "sf" && (e.b || []).includes(id) && <i class="medal bronze" title="Médaille de bronze"></i>}<a href={url.player(P(id))}>{P(id).name}</a></>)}{(e.extra?.[k] || []).map((n, i) => <>{(i > 0 || e[k].length > 0) && <br />}{n}</>)}{k === "v" && fsInfo(e) && <small class="fs" title={fsInfo(e).text}>{fsInfo(e).short}</small>}</td>)}
+              {COLS.map(([k]) => <td>{e[k].map((id, i) => <>{i > 0 && <br />}{olympic && k === "v" && <i class="medal or" title="Médaille d'or"></i>}{olympic && k === "f" && <i class="medal argent" title="Médaille d'argent"></i>}{olympic && k === "sf" && (e.b || []).includes(id) && <i class="medal bronze" title="Médaille de bronze"></i>}{P(id).nat?.emoji && <span class="flag" aria-hidden="true">{P(id).nat.emoji} </span>}<a href={url.player(P(id))}>{P(id).name}</a>{k === "v" && <small class="nth-n" title={`${titleNumber(e, id)}e victoire de ${P(id).name} dans ce tournoi`}>{titleNumber(e, id)}</small>}</>)}{(e.extra?.[k] || []).map((x, i) => <>{(i > 0 || e[k].length > 0) && <br />}{x.flag && <span class="flag" aria-hidden="true">{x.flag} </span>}{x.name}</>)}{k === "v" && fsInfo(e) && <small class="fs" title={fsInfo(e).text}>{fsInfo(e).short}</small>}</td>)}
               {hasScores && <td class="sc-cell">{det.get(e.id)?.score || ""}</td>}
             </tr>
           ))}

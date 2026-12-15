@@ -447,3 +447,7 @@ table.cmp .cmp-bar.empty{background:var(--line);opacity:.5}
 .bk-p:not(.won) a{color:var(--mute)}
 .bk-p.won a{font-weight:700}
 .bk-m.champ .bk-p a,.bk-m.champ .bk-p span:not(.mini){white-space:normal}
+/* Drapeaux et combientième victoire */
+.flag{font-size:15px;line-height:1;margin-right:5px;flex:none}
+.fs-note.nth{color:inherit}
+.nth-n{display:inline-block;font:700 11px/1 Barlow,sans-serif;color:#7a5a00;background:color-mix(in srgb,var(--or,#d4a017) 30%,transparent);border-radius:999px;padding:3px 6px;margin-left:6px;vertical-align:middle}

@@ -528,3 +528,10 @@ export const eras = (() => {
       byTitles: list.sort((a, b) => b.titles - a.titles || b.gc - a.gc).slice(0, 8), no1 };
   }).sort((a, b) => b.decade - a.decade);
 })();
+
+// Combientième victoire dans ce tournoi pour ce vainqueur (éditions du même tournoi jusqu'à celle-ci comprise)
+export function titleNumber(e, pid) {
+  const key = (x) => `${x.year}|${x.end || x.start || ""}`;
+  return editions.filter((x) => x.compId === e.compId && x.v.includes(pid) && key(x) <= key(e)).length;
+}
+export const ordinalFr = (n) => (n === 1 ? "1re" : `${n}e`);

@@ -1,7 +1,7 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import { editionDetails, editionBracket, SACKMANN_CREDIT, ROUND_FR } from "../../../lib/tennis-sack.js";
-import { roundLabels, isOlympic, isGroupStage, heroBg, editions, editionsByComp, compById, playerById, surf, catLabel, initials, url, frDate, fsInfo, winnerAge, ageLabel } from "../../../lib/tennis.js";
+import { roundLabels, isOlympic, isGroupStage, heroBg, editions, editionsByComp, compById, playerById, surf, catLabel, initials, url, frDate, fsInfo, winnerAge, ageLabel, titleNumber, ordinalFr } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return editions.map((e) => ({ params: { slug: e.slug }, props: { e } }));
 }
@@ -24,7 +24,9 @@ const seed = (id) => det?.seedOf(id);
 // tableau à élimination (scores et têtes de série) : huitièmes pour les Grands Chelems, demi-finales pour les Finals, sinon quarts
 const bk = det ? editionBracket(e, { from: e.category === "Grand Chelem" ? "R16" : isGroupStage(c) ? "SF" : "QF" }) : null;
 const BKT = { R16: "Huitièmes de finale", QF: "Quarts de finale", SF: "Demi-finales", F: "Finale" };
-const groupIds = isGroupStage(c) ? [...e.qf.map((id) => P(id)?.name).filter(Boolean), ...X("qf")] : [];
+const groupIds = isGroupStage(c) ? [...e.qf.map((id) => P(id)).filter(Boolean).map((p) => `${p.nat?.emoji ? p.nat.emoji + " " : ""}${p.name}`), ...X("qf").map((x) => `${x.flag ? x.flag + " " : ""}${x.name}`)] : [];
+const flag = (id) => P(id)?.nat?.emoji || "";
+const nth = (id) => titleNumber(e, id); // combientième victoire dans ce tournoi
 const RT = { R16: RL.r16Col, QF: RL.qfCol, SF: "Demi-finales", BR: "Match pour la 3e place", F: RL.fCol };
 const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)}` : `Le ${frDate(e.start, true)}`) : null;
 ---
@@ -63,6 +65,7 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
                     <div class="bk-m">
                       {[m.top, m.bot].map((x) => (
                         <div class={`bk-p${x.won ? " won" : ""}`}>
+                          {x.flag && <span class="flag" aria-hidden="true">{x.flag}</span>}
                           {x.pid && P(x.pid) ? <a href={url.player(P(x.pid))}>{x.name}</a> : <span>{x.name}</span>}
                           {x.seed && <small class="seed" title={`Tête de série n° ${x.seed}`}>{x.seed}</small>}
                         </div>
@@ -77,7 +80,8 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
               <h3>{RL.vCol}</h3>
               <div class="bk-list">
                 <div class="bk-m champ">
-                  {e.v.map((id) => P(id)).filter(Boolean).map((p) => <div class="bk-p won"><span class="mini">{p.photo ? <img src={p.photo} alt="" loading="lazy" /> : initials(p.name)}</span><a href={url.player(p)}>{p.name}</a>{seed(p.id) && <small class="seed">{seed(p.id)}</small>}{medal("v", p.id) && <i class={`medal ${medal("v", p.id)}`} style="margin-left:auto"></i>}</div>)}
+                  {e.v.map((id) => P(id)).filter(Boolean).map((p) => <div class="bk-p won"><span class="mini">{p.photo ? <img src={p.photo} alt="" loading="lazy" /> : initials(p.name)}</span>{flag(p.id) && <span class="flag" aria-hidden="true">{flag(p.id)}</span>}<a href={url.player(p)}>{p.name}</a>{seed(p.id) && <small class="seed">{seed(p.id)}</small>}{medal("v", p.id) && <i class={`medal ${medal("v", p.id)}`} style="margin-left:auto"></i>}</div>)}
+                  {e.v.map((id) => P(id)).filter(Boolean).map((p) => <p class="fs-note nth"><b>{ordinalFr(nth(p.id))} victoire</b> {e.v.length > 1 ? `de ${p.name} ` : ""}à {c.name}</p>)}
                   {FS && <p class="fs-note">{FS.text}.</p>}
                   {e.v.length === 1 && winnerAge(e, e.v[0]) && <p class="fs-note">Vainqueur à {ageLabel(winnerAge(e, e.v[0]), true)}.</p>}
                 </div>
@@ -87,7 +91,7 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
           {bk.bronze && (
             <div class="bk-bronze">
               <h3>Match pour la médaille de bronze</h3>
-              <div class="bk-m">{[bk.bronze.top, bk.bronze.bot].map((x) => <div class={`bk-p${x.won ? " won" : ""}`}>{x.pid && P(x.pid) ? <a href={url.player(P(x.pid))}>{x.name}</a> : <span>{x.name}</span>}{x.won && <i class="medal bronze" style="margin-left:auto"></i>}</div>)}<div class="bk-s">{bk.bronze.score}</div></div>
+              <div class="bk-m">{[bk.bronze.top, bk.bronze.bot].map((x) => <div class={`bk-p${x.won ? " won" : ""}`}>{x.flag && <span class="flag" aria-hidden="true">{x.flag}</span>}{x.pid && P(x.pid) ? <a href={url.player(P(x.pid))}>{x.name}</a> : <span>{x.name}</span>}{x.won && <i class="medal bronze" style="margin-left:auto"></i>}</div>)}<div class="bk-s">{bk.bronze.score}</div></div>
             </div>
           )}
           {groupIds.length > 0 && <p class="sub">Phase de groupe : {groupIds.join(", ")}.</p>}
@@ -101,11 +105,13 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
             {ids.map((id) => (
               <div class={`slot${win ? " win" : ""}`}>
                 <span class="mini">{P(id).photo ? <img src={P(id).photo} alt="" loading="lazy" /> : initials(P(id).name)}</span>
+                {flag(id) && <span class="flag" aria-hidden="true">{flag(id)}</span>}
                 <a href={url.player(P(id))}>{P(id).name}</a>{seed(id) && <small class="seed" title={`Tête de série n° ${seed(id)}`}>{seed(id)}</small>}
                 {medal(k, id) && <i class={`medal ${medal(k, id)}`} title={`Médaille ${medal(k, id) === "or" ? "d'or" : medal(k, id) === "argent" ? "d'argent" : "de bronze"}`} style="margin-left:auto"></i>}
               </div>
             ))}
-            {X(k).map((name) => <div class="slot"><span class="mini">{initials(name)}</span><span>{name}</span></div>)}
+            {X(k).map((x) => <div class="slot"><span class="mini">{initials(x.name)}</span>{x.flag && <span class="flag" aria-hidden="true">{x.flag}</span>}<span>{x.name}</span></div>)}
+            {win && e.v.map((id) => P(id)).filter(Boolean).map((p) => <p class="fs-note nth"><b>{ordinalFr(nth(p.id))} victoire</b> {e.v.length > 1 ? `de ${p.name} ` : ""}à {c.name}</p>)}
             {win && FS && <p class="fs-note">{FS.text}.</p>}
             {win && e.v.length === 1 && winnerAge(e, e.v[0]) && <p class="fs-note">Vainqueur à {ageLabel(winnerAge(e, e.v[0]), true)}.</p>}
           </div>

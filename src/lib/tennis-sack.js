@@ -132,6 +132,9 @@ export function iocCountry(code) {
   const emoji = flagOf(a2);
   return natByEmoji.get(emoji) || { name: FRN?.of(a2) || code, emoji };
 }
+// drapeau d'un joueur de la base : celui de sa fiche Notion, sinon celui de son pays dans la base
+const natOfPid = new Map(data.players.map((p) => [p.id, p.nat]));
+export const flagOfSack = (id) => natOfPid.get(pidOfSack.get(id))?.emoji || iocCountry(JOUEURS[id]?.[1])?.emoji || "";
 export const autoFilled = { rounds: 0, fs: 0, birth: 0, height: 0, hand: 0, nat: 0 };
 {
   const compById = new Map(data.competitions.map((c) => [c.id, c]));
@@ -148,7 +151,7 @@ export const autoFilled = { rounds: 0, fs: 0, birth: 0, height: 0, hand: 0, nat:
     for (const [k, ids] of Object.entries(want)) {
       if (!ids.length || (e[k] && e[k].length)) continue;
       e[k] = ids.map((x) => pidOfSack.get(x)).filter(Boolean);
-      const other = ids.filter((x) => !pidOfSack.has(x)).map(sackName).filter(Boolean);
+      const other = ids.filter((x) => !pidOfSack.has(x) && sackName(x)).map((x) => ({ name: sackName(x), flag: flagOfSack(x) }));
       if (other.length) e.extra[k] = other; // joueurs sans fiche : affichés sans lien
       autoFilled.rounds++;
     }
@@ -202,7 +205,7 @@ export function editionBracket(e, { from = "QF" } = {}) {
   while (start < 3 && !avail.includes(ORDER[start])) start++;
   const seeds = new Map();
   for (const m of ms) { if (m.ws) seeds.set(m.w, m.ws); if (m.ls) seeds.set(m.l, m.ls); }
-  const who = (id) => (id ? { id, pid: pidOfSack.get(id) || null, name: sackName(id), seed: seeds.get(id) || null } : null);
+  const who = (id) => (id ? { id, pid: pidOfSack.get(id) || null, name: sackName(id), seed: seeds.get(id) || null, flag: flagOfSack(id) } : null);
   const wonIn = (r, id) => ms.find((m) => m.round === r && m.w === id) || null;
   // colonnes de la finale vers le premier tour affiché ; null = match absent de la base
   const cols = [[fin]];
