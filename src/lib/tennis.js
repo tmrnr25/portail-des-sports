@@ -1,6 +1,6 @@
 // Charge les données tennis et prépare tout ce dont les pages ont besoin.
 import data from "../data/tennis.json";
-import { rankingOf, playerMatches, rankingsLast, pidOfSack } from "./tennis-sack.js";
+import { rankingOf, playerMatches, rankingsLast, pidOfSack, ISO3, sackYearEnd } from "./tennis-sack.js";
 
 export const meta = data.meta;
 
@@ -373,7 +373,8 @@ const yeNotion = (data.yearEnd || []).map((y) => ({ year: y.year, source: "notio
 const yeApi = (rk?.yearEnd || [])
   .filter((y) => !yeNotion.some((n) => n.year === y.year))
   .map((y) => ({ year: y.year, source: "api", date: y.date, top: Array.from({ length: 10 }, (_, i) => y.top.filter((r) => r.rank === i + 1).map((r) => ({ pid: r.pid && playerById.has(r.pid) ? r.pid : null, name: r.name }))) }));
-export const yearEnd = [...yeNotion, ...yeApi].sort((a, b) => b.year - a.year);
+const yeSack = sackYearEnd.filter((y) => !yeNotion.some((n) => n.year === y.year));
+export const yearEnd = [...yeNotion, ...yeSack, ...yeApi.filter((y) => !yeSack.some((z) => z.year === y.year))].sort((a, b) => b.year - a.year);
 // Meilleur classement : celui de la fiche, amélioré par le classement ATP actuel
 // ou un classement de fin de saison s'ils sont meilleurs
 for (const p of players) {
@@ -472,7 +473,6 @@ export const seasons = (() => {
 })();
 
 // ---------- Classement ATP : pays et historique ----------
-const ISO3 = { ARG: "AR", AUS: "AU", AUT: "AT", BEL: "BE", BIH: "BA", BLR: "BY", BOL: "BO", BRA: "BR", BUL: "BG", CAN: "CA", CHI: "CL", CHN: "CN", COL: "CO", CRO: "HR", CYP: "CY", CZE: "CZ", DEN: "DK", DOM: "DO", ECU: "EC", EGY: "EG", ESP: "ES", EST: "EE", FIN: "FI", FRA: "FR", GBR: "GB", GEO: "GE", GER: "DE", GRE: "GR", HKG: "HK", HUN: "HU", IND: "IN", INA: "ID", IRL: "IE", ISR: "IL", ITA: "IT", JPN: "JP", KAZ: "KZ", KOR: "KR", LAT: "LV", LTU: "LT", LUX: "LU", MAR: "MA", MDA: "MD", MEX: "MX", MON: "MC", NED: "NL", NOR: "NO", NZL: "NZ", PAR: "PY", PER: "PE", PHI: "PH", POL: "PL", POR: "PT", PUR: "PR", ROU: "RO", RSA: "ZA", RUS: "RU", SRB: "RS", SLO: "SI", SUI: "CH", SVK: "SK", SWE: "SE", TPE: "TW", THA: "TH", TUN: "TN", TUR: "TR", UKR: "UA", URU: "UY", USA: "US", UZB: "UZ", VEN: "VE", ZIM: "ZW", LBN: "LB", JOR: "JO", QAT: "QA", KSA: "SA", UAE: "AE", BAR: "BB", CRC: "CR", ESA: "SV", GUA: "GT", IRI: "IR", PAK: "PK", SGP: "SG", VIE: "VN", MLT: "MT", ISL: "IS", ARM: "AM", AZE: "AZ", MKD: "MK", MNE: "ME", ALB: "AL", KOS: "XK" };
 const FRN = (() => { try { return new Intl.DisplayNames(["fr"], { type: "region" }); } catch { return null; } })();
 const flagOf = (a2) => (a2 && a2.length === 2 ? [...a2].map((c) => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 65)).join("") : "");
 // Pays d'une ligne du classement : la fiche du joueur d'abord, sinon le code du pays

@@ -38,7 +38,7 @@ const cityLines = (c.city || "").split("\n").map((s) => s.trim()).filter(Boolean
 // Colonnes du tableau : on ne garde que les tours renseignés au moins une fois
 const RL = roundLabels(c);
 const olympic = isOlympic(c);
-const COLS = [["v", RL.v], ["f", RL.f], ["sf", RL.sf], ["qf", RL.qf], ["r16", RL.r16]].filter(([k]) => k === "v" || eds.some((e) => e[k].length));
+const COLS = [["v", RL.v], ["f", RL.f], ["sf", RL.sf], ["qf", RL.qf], ["r16", RL.r16]].filter(([k]) => k === "v" || eds.some((e) => e[k].length || e.extra?.[k]?.length));
 // Historique des surfaces (d'après la surface de chaque édition)
 const surfRuns = [];
 eds.slice().reverse().forEach((e) => {
@@ -163,7 +163,7 @@ const hasScores = [...det.values()].some((d) => d?.score);
             <tr data-s={search(e)}>
               <td class="y"><a href={url.edition(e)}>{e.year}</a></td>
               {surfChanged && <td><span class="chip"><i class="dot" style={`background:${surf(e.surface || c.surface).color}`}></i>{surf(e.surface || c.surface).label}</span></td>}
-              {COLS.map(([k]) => <td>{e[k].map((id, i) => <>{i > 0 && <br />}{olympic && k === "v" && <i class="medal or" title="Médaille d'or"></i>}{olympic && k === "f" && <i class="medal argent" title="Médaille d'argent"></i>}{olympic && k === "sf" && (e.b || []).includes(id) && <i class="medal bronze" title="Médaille de bronze"></i>}<a href={url.player(P(id))}>{P(id).name}</a></>)}{k === "v" && fsInfo(e) && <small class="fs" title={fsInfo(e).text}>{fsInfo(e).short}</small>}</td>)}
+              {COLS.map(([k]) => <td>{e[k].map((id, i) => <>{i > 0 && <br />}{olympic && k === "v" && <i class="medal or" title="Médaille d'or"></i>}{olympic && k === "f" && <i class="medal argent" title="Médaille d'argent"></i>}{olympic && k === "sf" && (e.b || []).includes(id) && <i class="medal bronze" title="Médaille de bronze"></i>}<a href={url.player(P(id))}>{P(id).name}</a></>)}{(e.extra?.[k] || []).map((n, i) => <>{(i > 0 || e[k].length > 0) && <br />}{n}</>)}{k === "v" && fsInfo(e) && <small class="fs" title={fsInfo(e).text}>{fsInfo(e).short}</small>}</td>)}
               {hasScores && <td class="sc-cell">{det.get(e.id)?.score || ""}</td>}
             </tr>
           ))}

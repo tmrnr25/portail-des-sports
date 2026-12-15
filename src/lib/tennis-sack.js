@@ -118,6 +118,61 @@ for (const e of data.editions) {
 export const editionIdOfTid = new Map([...tidOfEdition].map(([e, t]) => [t, e]));
 function daysBetween(a, b) { const D = (n) => Date.UTC(Math.floor(n / 1e4), Math.floor(n / 100) % 100 - 1, n % 100); return (D(a) - D(b)) / 864e5; }
 
+
+// ---------- Compléments automatiques des données Notion (éditions et joueurs reliés) ----------
+// Codes pays (CIO, comme dans la base et le classement ATP) -> code ISO à deux lettres
+export const ISO3 = { ARG: "AR", AUS: "AU", AUT: "AT", BEL: "BE", BIH: "BA", BLR: "BY", BOL: "BO", BRA: "BR", BUL: "BG", CAN: "CA", CHI: "CL", CHN: "CN", COL: "CO", CRO: "HR", CYP: "CY", CZE: "CZ", DEN: "DK", DOM: "DO", ECU: "EC", EGY: "EG", ESP: "ES", EST: "EE", FIN: "FI", FRA: "FR", GBR: "GB", GEO: "GE", GER: "DE", GRE: "GR", HKG: "HK", HUN: "HU", IND: "IN", INA: "ID", IRL: "IE", ISR: "IL", ITA: "IT", JPN: "JP", KAZ: "KZ", KOR: "KR", LAT: "LV", LTU: "LT", LUX: "LU", MAR: "MA", MDA: "MD", MEX: "MX", MON: "MC", NED: "NL", NOR: "NO", NZL: "NZ", PAR: "PY", PER: "PE", PHI: "PH", POL: "PL", POR: "PT", PUR: "PR", ROU: "RO", RSA: "ZA", RUS: "RU", SRB: "RS", SLO: "SI", SUI: "CH", SVK: "SK", SWE: "SE", TPE: "TW", THA: "TH", TUN: "TN", TUR: "TR", UKR: "UA", URU: "UY", USA: "US", UZB: "UZ", VEN: "VE", ZIM: "ZW", LBN: "LB", JOR: "JO", QAT: "QA", KSA: "SA", UAE: "AE", BAR: "BB", CRC: "CR", ESA: "SV", GUA: "GT", IRI: "IR", PAK: "PK", SGP: "SG", VIE: "VN", MLT: "MT", ISL: "IS", ARM: "AM", AZE: "AZ", MKD: "MK", MNE: "ME", ALB: "AL", KOS: "XK" };
+const FRN = (() => { try { return new Intl.DisplayNames(["fr"], { type: "region" }); } catch { return null; } })();
+const flagOf = (a2) => (a2 && a2.length === 2 ? [...a2].map((c) => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 65)).join("") : "");
+// pays d'un code : le nom déjà utilisé dans la base Notion pour ce drapeau, sinon le nom français
+const natByEmoji = new Map(data.players.filter((p) => p.nat?.emoji).map((p) => [p.nat.emoji, p.nat]));
+export function iocCountry(code) {
+  const a2 = ISO3[code];
+  if (!a2) return null;
+  const emoji = flagOf(a2);
+  return natByEmoji.get(emoji) || { name: FRN?.of(a2) || code, emoji };
+}
+export const autoFilled = { rounds: 0, fs: 0, birth: 0, height: 0, hand: 0, nat: 0 };
+{
+  const compById = new Map(data.competitions.map((c) => [c.id, c]));
+  for (const e of data.editions) {
+    const tid = tidOfEdition.get(e.id);
+    if (!tid) continue;
+    const ms = byTourney.get(tid) || [];
+    const c = compById.get(e.compId) || {};
+    const group = c.category === "ATP Finals" || e.category === "Masters" || /finals/i.test(c.name || "");
+    const losers = (r) => [...new Set(ms.filter((m) => m.round === r).map((m) => m.l))];
+    const top = new Set([...ms.filter((m) => ["SF", "F"].includes(m.round)).flatMap((m) => [m.w, m.l])]);
+    const want = { sf: losers("SF"), qf: group ? [...new Set(ms.filter((m) => m.round === "RR").flatMap((m) => [m.w, m.l]))].filter((x) => !top.has(x)) : losers("QF"), r16: e.category === "Grand Chelem" ? losers("R16") : [] };
+    e.extra = e.extra || {};
+    for (const [k, ids] of Object.entries(want)) {
+      if (!ids.length || (e[k] && e[k].length)) continue;
+      e[k] = ids.map((x) => pidOfSack.get(x)).filter(Boolean);
+      const other = ids.filter((x) => !pidOfSack.has(x)).map(sackName).filter(Boolean);
+      if (other.length) e.extra[k] = other; // joueurs sans fiche : affichés sans lien
+      autoFilled.rounds++;
+    }
+    // médaille de bronze olympique : vainqueur du match pour la 3e place
+    const br = ms.find((m) => m.round === "BR");
+    if (br && !(e.b || []).length && pidOfSack.get(br.w)) e.b = [pidOfSack.get(br.w)];
+    // statut de la finale d'après le score
+    const fin = ms.find((m) => m.round === "F");
+    if (fin && !e.fs) { const st = /W\/O/.test(fin.score) ? "Forfait" : /\bRET\b/.test(fin.score) ? "Abandon" : /\bDEF\b/.test(fin.score) ? "Disqualification" : null; if (st) { e.fs = st; autoFilled.fs++; } }
+  }
+  // joueurs : naissance, taille, main et nationalité quand la fiche ne les a pas
+  for (const p of data.players) {
+    const j = JOUEURS[sackIdOf.get(p.id)];
+    if (!j) continue;
+    const [, ioc, dob, hand, ht] = j;
+    if (!p.birth && dob) { const d = String(dob); p.birth = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`; autoFilled.birth++; }
+    if (!p.height && ht) { p.height = `${ht} cm`; autoFilled.height++; }
+    if (!p.hand && hand) { p.hand = hand === "L" ? "Gaucher" : "Droitier"; autoFilled.hand++; }
+    if (!p.nat?.name && ioc) { const n = iocCountry(ioc); if (n) { p.nat = n; autoFilled.nat++; } }
+  }
+}
+// Top 10 de fin d'année (1973 à la dernière saison terminée de la base) : [{ year, top: [[{ pid, name }]] }]
+export const sackYearEnd = Object.entries(RANKS.yearEnd || {}).map(([y, rows]) => ({ year: +y, source: "sackmann", top: Array.from({ length: 10 }, (_, i) => rows.filter(([, r]) => r === i + 1).map(([id]) => ({ pid: pidOfSack.get(id) || null, name: sackName(id) }))) }));
+
 // Détails d'une édition : score de la finale, taille du tableau, têtes de série, tableau final (quarts → finale)
 export function editionDetails(e) {
   const tid = tidOfEdition.get(e.id);

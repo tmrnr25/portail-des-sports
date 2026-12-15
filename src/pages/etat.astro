@@ -4,7 +4,7 @@ import Base from "../layouts/Base.astro";
 import { SPORTS, getSport } from "../lib/sport.js";
 import * as tennis from "../lib/tennis.js";
 import { f1Stats } from "../lib/f1-stats.js";
-import { sackAvailable, sackIdOf, tidOfEdition, rankingsLast, MATCHES, linkIssues } from "../lib/tennis-sack.js";
+import { sackAvailable, sackIdOf, tidOfEdition, rankingsLast, MATCHES, linkIssues, autoFilled, sackYearEnd } from "../lib/tennis-sack.js";
 const ISS = sackAvailable ? linkIssues() : null;
 const notionUrl = (id) => `https://www.notion.so/${String(id).replace(/-/g, "")}`;
 import tennisData from "../data/tennis.json";
@@ -82,6 +82,7 @@ const date = (iso) => (iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: 
         <h2>Matchs et classements ATP (Jeff Sackmann)</h2>
         <p class="sub">Copie d'archive de tennis_atp : {SK.matches.toLocaleString("fr-FR")} matchs du circuit principal depuis 1968, classement jusqu'au {date(SK.last)}. À relancer à la main : <code>node scripts/fetch-sackmann.mjs</code>.</p>
         <p>{SK.players} joueurs sur {SK.totalP} reliés (même nom ; date de naissance en cas d'homonymes) · {SK.eds} éditions sur {SK.totalE} depuis 1968 reliées (même année, même vainqueur, même finaliste) : elles ont le score, les têtes de série et le tableau.</p>
+        <p>Complété automatiquement quand Notion ne l'a pas : {autoFilled.rounds} tours d'éditions (demi-finales, quarts ou phase de groupe, huitièmes des Grands Chelems), {autoFilled.fs} statuts de finale (abandon, forfait), naissance de {autoFilled.birth} joueurs, taille de {autoFilled.height}, main de {autoFilled.hand}, nationalité de {autoFilled.nat}, et le top 10 de fin d'année des saisons absentes de la base « Classement fin de saison » ({sackYearEnd.length} saisons disponibles, {sackYearEnd[0]?.year}–{sackYearEnd.at(-1)?.year}).</p>
         {ISS?.editions.length > 0 && (
           <details style="margin-top:8px">
             <summary>{ISS.editions.length} éditions non reliées, avec la raison</summary>

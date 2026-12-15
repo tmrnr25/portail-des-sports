@@ -78,7 +78,12 @@ const curves = {};
 for (const [id, x] of P) if (x.b <= 200) curves[id] = months.map((d) => { const r = byDate.get(d).get(id); return r && r <= 500 ? r : 0; });
 const ranks = {};
 for (const [id, x] of P) if (x.b <= 500 || used.has(id)) ranks[id] = [x.b, x.bd, x.n1, x.t10];
-await fs.writeFile(path.join(OUT, "classements.json"), JSON.stringify({ last: dates.at(-1), months, ranks, curves }));
+// top 10 de fin d'année : dernier classement publié de chaque année terminée (en décembre)
+const yearEnd = {};
+for (const d of dates) { const y = +d.slice(0, 4); if (d.slice(4, 6) === "12" || d.slice(4, 6) === "11") yearEnd[y] = d; }
+const ye = {};
+for (const [y, d] of Object.entries(yearEnd)) ye[y] = [...byDate.get(d)].filter(([, r]) => r <= 10).sort((a, b) => a[1] - b[1]).map(([p, r]) => [p, r]);
+await fs.writeFile(path.join(OUT, "classements.json"), JSON.stringify({ last: dates.at(-1), months, ranks, curves, yearEnd: ye }));
 console.log(`Classements : ${dates.length} semaines (${dates[0]} → ${dates.at(-1)}), ${Object.keys(curves).length} courbes`);
 
 // 3. Joueurs (ceux qui ont joué sur le circuit principal ou été classés dans le top 500)
@@ -86,7 +91,8 @@ const players = {};
 for (const r of (await csv("atp_players.csv")) || []) {
   const id = +r.player_id;
   if (!used.has(id) && !ranks[id]) continue;
-  players[id] = [`${r.name_first} ${r.name_last}`.trim(), r.ioc || null, r.dob ? +r.dob : null];
+  // [nom, pays (code CIO), naissance, main (R/L), taille en cm]
+  players[id] = [`${r.name_first} ${r.name_last}`.trim(), r.ioc || null, r.dob ? +r.dob : null, r.hand === "R" || r.hand === "L" ? r.hand : null, +r.height || null];
 }
 await fs.writeFile(path.join(OUT, "joueurs.json"), JSON.stringify(players));
 console.log(`Joueurs : ${Object.keys(players).length}`);

@@ -15,7 +15,8 @@ const P = (id) => playerById.get(id);
 const RL = roundLabels(c);
 const olympic = isOlympic(c);
 const bronze = new Set(e.b || []);
-const cols = [[RL.r16Col, e.r16, false, "r16"], [RL.qfCol, e.qf, false, "qf"], ["Demi-finales", e.sf, false, "sf"], [RL.fCol, e.f, false, "f"], [RL.vCol, e.v, true, "v"]].filter(([, ids, win]) => win || ids.length > 0);
+const X = (k) => e.extra?.[k] || []; // joueurs sans fiche (complétés par la base Sackmann)
+const cols = [[RL.r16Col, e.r16, false, "r16"], [RL.qfCol, e.qf, false, "qf"], ["Demi-finales", e.sf, false, "sf"], [RL.fCol, e.f, false, "f"], [RL.vCol, e.v, true, "v"]].filter(([, ids, win, k]) => win || ids.length > 0 || X(k).length > 0);
 const medal = (k, id) => (!olympic ? null : k === "v" ? "or" : k === "f" ? "argent" : k === "sf" && bronze.has(id) ? "bronze" : null);
 const FS = fsInfo(e);
 const det = editionDetails(e); // score, tableau, têtes de série (base Sackmann)
@@ -46,7 +47,7 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
   <section class="band">
     <div class="wrap">
       <h2>Tableau final</h2>
-      <p class="sub">{e.r16.length ? "Des huitièmes au titre." : e.qf.length ? (isGroupStage(c) ? "De la phase de groupe au titre." : "Des quarts au titre.") : e.sf.length ? "Des demi-finales au titre." : "La finale."} Chaque nom ouvre la fiche du joueur.{olympic && bronze.size > 0 && " Le rond de bronze indique le vainqueur du match pour la 3e place."}</p>
+      <p class="sub">{e.r16.length || X("r16").length ? "Des huitièmes au titre." : e.qf.length ? (isGroupStage(c) ? "De la phase de groupe au titre." : "Des quarts au titre.") : e.sf.length ? "Des demi-finales au titre." : "La finale."} Chaque nom ouvre la fiche du joueur.{olympic && bronze.size > 0 && " Le rond de bronze indique le vainqueur du match pour la 3e place."}</p>
       <div class="draw" style={`--cols:${cols.length}`}>
         {cols.map(([title, ids, win, k]) => (
           <div class="col">
@@ -58,6 +59,7 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
                 {medal(k, id) && <i class={`medal ${medal(k, id)}`} title={`Médaille ${medal(k, id) === "or" ? "d'or" : medal(k, id) === "argent" ? "d'argent" : "de bronze"}`} style="margin-left:auto"></i>}
               </div>
             ))}
+            {X(k).map((name) => <div class="slot"><span class="mini">{initials(name)}</span><span>{name}</span></div>)}
             {win && FS && <p class="fs-note">{FS.text}.</p>}
             {win && e.v.length === 1 && winnerAge(e, e.v[0]) && <p class="fs-note">Vainqueur à {ageLabel(winnerAge(e, e.v[0]), true)}.</p>}
           </div>
