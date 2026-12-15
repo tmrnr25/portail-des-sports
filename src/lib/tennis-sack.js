@@ -40,6 +40,7 @@ for (const m of MATCHES) for (const id of [m.w, m.l]) { if (!byPlayer.has(id)) b
 const byTourney = new Map();
 for (const m of MATCHES) { if (!byTourney.has(m.tid)) byTourney.set(m.tid, []); byTourney.get(m.tid).push(m); }
 export const sackName = (id) => JOUEURS[id]?.[0] || "";
+export const LAST_MATCH = MATCHES.length ? MATCHES.at(-1).date : null; // date du dernier tournoi de la base
 
 // ---------- Joueurs : fiche Notion -> id Sackmann ----------
 // Plusieurs écritures sont essayées : trémas (ö = oe), tirets, apostrophes, « Sr. »/« Jr. », initiales,
@@ -196,8 +197,10 @@ export function linkIssues() {
   const pName = new Map(data.players.map((p) => [p.id, p.name]));
   const comp = new Map(data.competitions.map((c) => [c.id, c.name]));
   const eds = [];
+  let later = 0;
   for (const e of data.editions) {
     if (e.year < 1968 || tidOfEdition.has(e.id)) continue;
+    if (LAST_MATCH && (dnum(e.start || e.end) || e.year * 1e4 + 1231) > LAST_MATCH) { later++; continue; } // après la fin de la base
     const label = `${comp.get(e.compId) || e.name} ${e.year}`;
     let why;
     if (!e.v?.length) why = "Vainqueur non renseigné";
@@ -231,5 +234,5 @@ export function linkIssues() {
     const c = (byLast.get(last) || []).filter((n) => norm(n).split(" ")[0][0] === first[0]).slice(0, 3);
     return { id: p.id, slug: p.slug, name: p.name, near: c };
   });
-  return { editions: eds.sort((a, b) => a.why.localeCompare(b.why) || b.year - a.year), players };
+  return { editions: eds.sort((a, b) => a.why.localeCompare(b.why) || b.year - a.year), players, later };
 }

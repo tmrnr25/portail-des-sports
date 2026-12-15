@@ -85,7 +85,7 @@ const date = (iso) => (iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: 
         {ISS?.editions.length > 0 && (
           <details style="margin-top:8px">
             <summary>{ISS.editions.length} éditions non reliées, avec la raison</summary>
-            <p class="muted">Corriger la fiche dans Notion (lien « Notion ») suffit : l'édition sera reliée à la mise à jour suivante.</p>
+            <p class="muted">Corriger la fiche dans Notion (lien « Notion ») suffit : l'édition sera reliée à la mise à jour suivante.{ISS.later > 0 && ` Les ${ISS.later} éditions jouées après la fin de la base (juin 2026) ne sont pas listées : elles ne peuvent pas être reliées.`}</p>
             <table class="stack rec">
               <thead><tr><th>Édition</th><th>Raison</th><th></th></tr></thead>
               <tbody>{ISS.editions.map((e) => <tr><td><a href={`/tennis/editions/${e.slug}/`}>{e.label}</a></td><td>{e.why}</td><td><a href={notionUrl(e.id)} rel="noopener">Notion</a></td></tr>)}</tbody>
