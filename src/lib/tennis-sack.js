@@ -111,7 +111,9 @@ for (const e of data.editions) {
   if (c.length > 1 && start) c = c.slice().sort((a, b) => Math.abs(a.date - start) - Math.abs(b.date - start));
   const m = c[0];
   if (!m) continue;
-  if ((!f || c.length > 1) && start && Math.abs(daysBetween(m.date, start)) > 21) continue; // date trop éloignée : on s'abstient
+  // date trop éloignée : on s'abstient (45 jours de marge quand le finaliste correspond aussi, car la même finale
+  // peut se jouer deux fois dans l'année, ex. Sinner–Zverev à Miami et à Wimbledon 2026)
+  if (start && Math.abs(daysBetween(m.date, start)) > (f && c.length === 1 ? 45 : 21)) continue;
   if (!f && !start && c.length > 1) continue;
   tidOfEdition.set(e.id, m.tid);
 }
