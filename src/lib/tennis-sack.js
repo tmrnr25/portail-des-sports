@@ -153,3 +153,46 @@ export function rivalryPairs(min = 15) {
   }
   return out.sort((x, y) => y.n - x.n);
 }
+
+// ---------- Éditions et joueurs non reliés (pour la page « État des données ») ----------
+export function linkIssues() {
+  const pName = new Map(data.players.map((p) => [p.id, p.name]));
+  const comp = new Map(data.competitions.map((c) => [c.id, c.name]));
+  const eds = [];
+  for (const e of data.editions) {
+    if (e.year < 1968 || tidOfEdition.has(e.id)) continue;
+    const label = `${comp.get(e.compId) || e.name} ${e.year}`;
+    let why;
+    if (!e.v?.length) why = "Vainqueur non renseigné";
+    else if (e.v.length > 1) why = "Plusieurs vainqueurs renseignés";
+    else if (!sackIdOf.get(e.v[0])) why = `Vainqueur « ${pName.get(e.v[0])} » introuvable dans la base`;
+    else {
+      const w = sackIdOf.get(e.v[0]);
+      const same = finalsByYearWinner.get(`${e.year}|${w}`) || [];
+      const f = e.f?.length === 1 ? sackIdOf.get(e.f[0]) : null;
+      const near = [e.year - 1, e.year + 1].filter((y) => (finalsByYearWinner.get(`${y}|${w}`) || []).some((m) => !f || m.l === f));
+      if (!same.length) why = near.length ? `Aucune finale de ${pName.get(e.v[0])} en ${e.year} dans la base, mais une en ${near.join(" ou ")} : année à vérifier` : `Aucune finale gagnée par ${pName.get(e.v[0])} en ${e.year} dans la base (tournoi hors circuit principal ?)`;
+      else if (e.f?.length === 1 && !f) why = `Finaliste « ${pName.get(e.f[0])} » introuvable dans la base`;
+      else if (f && !same.some((m) => m.l === f)) {
+        const st = dnum(e.start || e.end);
+        const near1 = st ? same.slice().sort((a, b) => Math.abs(daysBetween(a.date, st)) - Math.abs(daysBetween(b.date, st)))[0] : null;
+        why = near1 && Math.abs(daysBetween(near1.date, st)) <= 21
+          ? `La finale gagnée par ${pName.get(e.v[0])} à cette date l'oppose à ${sackName(near1.l)}, pas à ${pName.get(e.f[0])} : finaliste à vérifier`
+          : `Aucune finale de ${pName.get(e.v[0])} contre ${pName.get(e.f[0])} en ${e.year} dans la base : vainqueur, finaliste ou année à vérifier`;
+      }
+      else if (e.f?.length > 1) why = "Plusieurs finalistes renseignés";
+      else why = "Finale trouvée, mais à une autre date que l'édition : dates à vérifier";
+    }
+    eds.push({ id: e.id, slug: e.slug, label, why, year: e.year });
+  }
+  // joueurs : nom absent de la base, avec un nom proche s'il y en a un (même nom de famille)
+  const byLast = new Map();
+  for (const [id, [name]] of Object.entries(JOUEURS)) { const k = norm(name).split(" ").at(-1); if (!byLast.has(k)) byLast.set(k, []); byLast.get(k).push(name); }
+  const players = data.players.filter((p) => !sackIdOf.has(p.id)).map((p) => {
+    const last = norm(p.name).split(" ").at(-1);
+    const first = norm(p.name).split(" ")[0];
+    const c = (byLast.get(last) || []).filter((n) => norm(n).split(" ")[0][0] === first[0]).slice(0, 3);
+    return { id: p.id, slug: p.slug, name: p.name, near: c };
+  });
+  return { editions: eds.sort((a, b) => a.why.localeCompare(b.why) || b.year - a.year), players };
+}

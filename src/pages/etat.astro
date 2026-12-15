@@ -4,7 +4,9 @@ import Base from "../layouts/Base.astro";
 import { SPORTS, getSport } from "../lib/sport.js";
 import * as tennis from "../lib/tennis.js";
 import { f1Stats } from "../lib/f1-stats.js";
-import { sackAvailable, sackIdOf, tidOfEdition, rankingsLast, MATCHES } from "../lib/tennis-sack.js";
+import { sackAvailable, sackIdOf, tidOfEdition, rankingsLast, MATCHES, linkIssues } from "../lib/tennis-sack.js";
+const ISS = sackAvailable ? linkIssues() : null;
+const notionUrl = (id) => `https://www.notion.so/${String(id).replace(/-/g, "")}`;
 import tennisData from "../data/tennis.json";
 const SK = sackAvailable ? { players: sackIdOf.size, totalP: tennisData.players.length, eds: tidOfEdition.size, totalE: tennisData.editions.filter((e) => e.year >= 1968).length, matches: MATCHES.length, last: rankingsLast } : null;
 const files = import.meta.glob("../data/*.json", { eager: true, import: "default" });
@@ -80,6 +82,26 @@ const date = (iso) => (iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: 
         <h2>Matchs et classements ATP (Jeff Sackmann)</h2>
         <p class="sub">Copie d'archive de tennis_atp : {SK.matches.toLocaleString("fr-FR")} matchs du circuit principal depuis 1968, classement jusqu'au {date(SK.last)}. À relancer à la main : <code>node scripts/fetch-sackmann.mjs</code>.</p>
         <p>{SK.players} joueurs sur {SK.totalP} reliés (même nom ; date de naissance en cas d'homonymes) · {SK.eds} éditions sur {SK.totalE} depuis 1968 reliées (même année, même vainqueur, même finaliste) : elles ont le score, les têtes de série et le tableau.</p>
+        {ISS?.editions.length > 0 && (
+          <details style="margin-top:8px">
+            <summary>{ISS.editions.length} éditions non reliées, avec la raison</summary>
+            <p class="muted">Corriger la fiche dans Notion (lien « Notion ») suffit : l'édition sera reliée à la mise à jour suivante.</p>
+            <table class="stack rec">
+              <thead><tr><th>Édition</th><th>Raison</th><th></th></tr></thead>
+              <tbody>{ISS.editions.map((e) => <tr><td><a href={`/tennis/editions/${e.slug}/`}>{e.label}</a></td><td>{e.why}</td><td><a href={notionUrl(e.id)} rel="noopener">Notion</a></td></tr>)}</tbody>
+            </table>
+          </details>
+        )}
+        {ISS?.players.length > 0 && (
+          <details style="margin-top:8px">
+            <summary>{ISS.players.length} joueurs non reliés</summary>
+            <p class="muted">Nom introuvable tel quel dans la base (orthographe, prénom d'usage, accents…). Un nom proche est proposé quand il en existe un : il suffit alors d'écrire le nom de la fiche de la même façon. Les joueurs d'avant 1968 n'y sont pas.</p>
+            <table class="stack rec">
+              <thead><tr><th>Joueur</th><th>Nom proche dans la base</th><th></th></tr></thead>
+              <tbody>{ISS.players.map((p) => <tr><td><a href={`/tennis/joueurs/${p.slug}/`}>{p.name}</a></td><td>{p.near.join(", ")}</td><td><a href={notionUrl(p.id)} rel="noopener">Notion</a></td></tr>)}</tbody>
+            </table>
+          </details>
+        )}
       </div>
     </section>
   )}
