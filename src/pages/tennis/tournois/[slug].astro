@@ -65,7 +65,7 @@ const ident = courts.length > 1 || caps.length > 1
 const det = new Map(eds.map((e) => [e.id, editionDetails(e)]));
 const hasScores = [...det.values()].some((d) => d?.score);
 ---
-<Base credit={hasScores ? SACKMANN_CREDIT : undefined} title={c.name} nav="tournois" description={`Palmarès et éditions de ${c.name}.`}>
+<Base credit={[...det.values()].some((d) => d?.src === "sackmann" && d.score) ? SACKMANN_CREDIT : undefined} title={c.name} nav="tournois" description={`Palmarès et éditions de ${c.name}.`}>
   <header class="band hero" style={heroBg(c, S)}>
     <div class="wrap">
       <div class="art" style={c.logoBg ? `background:${c.logoBg}` : ""}>{c.logo ? <img src={c.logo} alt={`Logo ${c.name}`} /> : initials(c.name)}</div>

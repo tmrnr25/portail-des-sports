@@ -20,6 +20,9 @@ export const COLS = {
     winner: "Vainqueur", finalist: "Finaliste", semi: "Demi-finaliste", quarter: "Quart de finaliste", r16: "1/8 de finaliste", place: "Lieu",
     bronze: "Médaille de bronze", // facultatif (Jeux olympiques)
     finalStatus: "Statut finale", // facultatif : Non jouée, Abandon, Forfait, Disqualification
+    // Scores et têtes de série (facultatif, utilisés quand la base Sackmann n'a pas l'édition)
+    finalScore: "Score finale", seedW: "TdS vainqueur", seedF: "TdS finaliste", seeds: "Têtes de série",
+    sfScores: "Scores 1/2 finales", qfScores: "Scores 1/4 de finale", r16Scores: "Scores 1/8 de finale",
   },
   player: {
     name: "Joueurs", best: "Meilleur classement", retired: "Retraité", photo: "Photo", nationality: "Nationalité",

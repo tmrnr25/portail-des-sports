@@ -177,58 +177,125 @@ export const autoFilled = { rounds: 0, fs: 0, birth: 0, height: 0, hand: 0, nat:
 export const sackYearEnd = Object.entries(RANKS.yearEnd || {}).map(([y, rows]) => ({ year: +y, source: "sackmann", top: Array.from({ length: 10 }, (_, i) => rows.filter(([, r]) => r === i + 1).map(([id]) => ({ pid: pidOfSack.get(id) || null, name: sackName(id) }))) }));
 
 // Détails d'une édition : score de la finale, taille du tableau, têtes de série, tableau final (quarts → finale)
-export function editionDetails(e) {
-  const tid = tidOfEdition.get(e.id);
-  if (!tid) return null;
-  const t = TOURNEYS.get(tid), ms = byTourney.get(tid) || [];
-  const seeds = new Map();
-  for (const m of ms) { if (m.ws) seeds.set(m.w, m.ws); if (m.ls) seeds.set(m.l, m.ls); }
-  const seedOf = (pid) => seeds.get(sackIdOf.get(pid)) || null;
-  const fin = ms.find((m) => m.round === "F");
-  const who = (id) => ({ id, pid: pidOfSack.get(id) || null, name: sackName(id), seed: seeds.get(id) || null });
-  const rounds = ["R16", "QF", "SF", "BR", "F"].map((r) => [r, ms.filter((m) => m.round === r).map((m) => ({ w: who(m.w), l: who(m.l), score: scoreFr(m.score) }))]).filter(([, l]) => l.length);
-  return { tid, draw: t.draw, score: fin ? scoreFr(fin.score) : null, seedOf, rounds, seeded: seeds.size > 0 };
+// ---------- Scores saisis dans Notion (éditions que la base Sackmann n'a pas, ex. après juin 2026) ----------
+// Lignes du type « Sinner (1) bat Djokovic (7) : 6-4 6-4 6-4 » ; les noms sont retrouvés parmi les joueurs de l'édition.
+const PBY = new Map(data.players.map((p) => [p.id, p]));
+const cleanScore = (s) => (s || "").replace(/\s*\(\s*/g, "(").replace(/\s*\)/g, ")").replace(/\s+/g, " ").trim();
+function notionMatcher(e) {
+  const pool = [...new Set([...e.v, ...e.f, ...e.sf, ...e.qf, ...(e.r16 || []), ...(e.b || [])])].map((id) => PBY.get(id)).filter(Boolean);
+  const find = (list, last, ini) => {
+    let c = list.filter((p) => { const n = norm(p.name); return n === last || n.endsWith(" " + last); });
+    if (ini && c.length > 1) c = c.filter((p) => norm(p.name)[0] === ini);
+    return c;
+  };
+  return (raw) => {
+    const t = raw.trim(), m = t.match(/^(\p{L})\.\s*(.+)$/u);
+    const ini = m ? norm(m[1]) : null, last = norm(m ? m[2] : t);
+    if (!last) return null;
+    const a = find(pool, last, ini); if (a.length) return a[0].id;
+    const b = find(data.players, last, ini); return b.length === 1 ? b[0].id : null;
+  };
+}
+const LINE = /^(.+?)(?:\s*\(([^)]*)\))?\s+bat\s+(.+?)(?:\s*\(([^)]*)\))?\s*:\s*(.+)$/i;
+const ncache = new Map();
+function notionMatches(e) {
+  if (ncache.has(e.id)) return ncache.get(e.id);
+  const nx = e.nx || {};
+  let out = null;
+  if (nx.finalScore || nx.sfScores || nx.qfScores || nx.r16Scores) {
+    const pidOf = notionMatcher(e), names = new Map(), seeds = new Map();
+    const key = (txt) => { const pid = pidOf(txt); const k = pid || "t:" + txt.trim(); if (!pid) names.set(k, txt.trim()); return k; };
+    const setSeed = (k, v) => { if (k && v && !seeds.has(k)) seeds.set(k, v.trim()); };
+    const ms = [];
+    for (const [r, f] of [["R16", "r16Scores"], ["QF", "qfScores"], ["SF", "sfScores"]]) {
+      (nx[f] || "").split(/\n+/).map((l) => l.trim()).filter(Boolean).forEach((l, n) => {
+        const x = l.match(LINE); if (!x) return;
+        const w = key(x[1]), lo = key(x[3]);
+        setSeed(w, x[2]); setSeed(lo, x[4]);
+        ms.push({ round: r, w, l: lo, score: cleanScore(x[5]), n });
+      });
+    }
+    if (e.v.length === 1 && e.f.length === 1) {
+      ms.push({ round: "F", w: e.v[0], l: e.f[0], score: cleanScore(nx.finalScore), n: 0 });
+      setSeed(e.v[0], nx.seedW); setSeed(e.f[0], nx.seedF);
+    }
+    for (const l of (nx.seeds || "").split(/\n+/)) {
+      const x = l.trim().match(/^(\S+)\s*[–—:-]\s*(.+)$/); if (!x) continue;
+      const pid = pidOf(x[2]); if (pid) setSeed(pid, x[1]);
+    }
+    const who = (k) => (k ? { id: k, pid: PBY.has(k) ? k : null, name: PBY.get(k)?.name || names.get(k) || "?", seed: seeds.get(k) || null, flag: natOfPid.get(k)?.emoji || "" } : null);
+    out = { ms, seeds, who };
+  }
+  ncache.set(e.id, out);
+  return out;
 }
 
-
-// Tableau à élimination d'une édition reliée : colonnes du premier tour affiché à la finale, chaque match placé
-// sous celui qu'il alimente (on remonte depuis la finale : chaque joueur vient du match qu'il a gagné au tour d'avant)
-export function editionBracket(e, { from = "QF" } = {}) {
+export function editionDetails(e) {
   const tid = tidOfEdition.get(e.id);
-  if (!tid) return null;
-  const ms = byTourney.get(tid) || [];
+  const sms = tid ? byTourney.get(tid) || [] : [];
+  if (tid && (sms.some((m) => m.round === "F") || !e.nx)) {
+    const t = TOURNEYS.get(tid), ms = sms;
+    const seeds = new Map();
+    for (const m of ms) { if (m.ws) seeds.set(m.w, m.ws); if (m.ls) seeds.set(m.l, m.ls); }
+    const seedOf = (pid) => seeds.get(sackIdOf.get(pid)) || null;
+    const fin = ms.find((m) => m.round === "F");
+    const who = (id) => ({ id, pid: pidOfSack.get(id) || null, name: sackName(id), seed: seeds.get(id) || null });
+    const rounds = ["R16", "QF", "SF", "BR", "F"].map((r) => [r, ms.filter((m) => m.round === r).map((m) => ({ w: who(m.w), l: who(m.l), score: scoreFr(m.score) }))]).filter(([, l]) => l.length);
+    return { src: "sackmann", tid, draw: t.draw, score: fin ? scoreFr(fin.score) : null, seedOf, rounds, seeded: seeds.size > 0 };
+  }
+  const nm = notionMatches(e);
+  if (!nm) return null;
+  const fin = nm.ms.find((m) => m.round === "F");
+  const rounds = ["R16", "QF", "SF", "F"].map((r) => [r, nm.ms.filter((m) => m.round === r).map((m) => ({ w: nm.who(m.w), l: nm.who(m.l), score: m.score }))]).filter(([, l]) => l.length);
+  return { src: "notion", tid: null, draw: null, score: fin?.score || null, seedOf: (pid) => nm.seeds.get(pid) || null, rounds, seeded: nm.seeds.size > 0 };
+}
+
+const ORDER = ["R16", "QF", "SF", "F"];
+// colonnes de la finale vers le premier tour affiché (chaque joueur vient du match qu'il a gagné au tour d'avant)
+function buildBracket(ms, who, start, conv = (s) => s) {
   const fin = ms.find((m) => m.round === "F");
-  if (!fin) return null;
-  const ORDER = ["R16", "QF", "SF", "F"];
-  const avail = ORDER.filter((r) => ms.some((m) => m.round === r));
-  let start = ORDER.indexOf(from);
-  while (start < 3 && !avail.includes(ORDER[start])) start++;
-  const seeds = new Map();
-  for (const m of ms) { if (m.ws) seeds.set(m.w, m.ws); if (m.ls) seeds.set(m.l, m.ls); }
-  const who = (id) => (id ? { id, pid: pidOfSack.get(id) || null, name: sackName(id), seed: seeds.get(id) || null, flag: flagOfSack(id) } : null);
   const wonIn = (r, id) => ms.find((m) => m.round === r && m.w === id) || null;
-  // colonnes de la finale vers le premier tour affiché ; null = match absent de la base
   const cols = [[fin]];
   for (let i = 3; i > start; i--) {
     const prev = [];
     for (const m of cols[0]) {
       if (!m) { prev.push(null, null); continue; }
       const a = wonIn(ORDER[i - 1], m.w), b = wonIn(ORDER[i - 1], m.l);
-      // le match au plus petit numéro en haut
-      const pair = [a, b].sort((x, y) => (x?.n ?? 1e9) - (y?.n ?? 1e9));
-      prev.push(...pair);
+      prev.push(...[a, b].sort((x, y) => (x?.n ?? 1e9) - (y?.n ?? 1e9))); // le match au plus petit numéro en haut
     }
     cols.unshift(prev);
   }
   // dans chaque match, le joueur venu du haut du tableau en premier
-  const view = cols.map((col, ci) => col.map((m, mi) => {
+  return cols.map((col, ci) => col.map((m, mi) => {
     if (!m) return null;
     let top = m.w, bot = m.l;
     if (ci > 0) { const up = cols[ci - 1][mi * 2]; if (up && up.w === m.l) [top, bot] = [m.l, m.w]; }
-    return { round: ORDER[start + ci], top: { ...who(top), won: top === m.w }, bot: { ...who(bot), won: bot === m.w }, score: scoreFr(m.score) };
+    return { round: ORDER[start + ci], top: { ...who(top), won: top === m.w }, bot: { ...who(bot), won: bot === m.w }, score: conv(m.score) };
   }));
-  const br = ms.find((m) => m.round === "BR");
-  return { cols: view, rounds: ORDER.slice(start), bronze: br ? { top: { ...who(br.w), won: true }, bot: { ...who(br.l), won: false }, score: scoreFr(br.score) } : null };
+}
+
+// Tableau à élimination d'une édition : base Sackmann si elle a l'édition, sinon scores saisis dans Notion
+export function editionBracket(e, { from = "QF" } = {}) {
+  const tid = tidOfEdition.get(e.id);
+  const ms = tid ? byTourney.get(tid) || [] : [];
+  if (ms.some((m) => m.round === "F")) {
+    const avail = ORDER.filter((r) => ms.some((m) => m.round === r));
+    let start = ORDER.indexOf(from);
+    while (start < 3 && !avail.includes(ORDER[start])) start++;
+    const seeds = new Map();
+    for (const m of ms) { if (m.ws) seeds.set(m.w, m.ws); if (m.ls) seeds.set(m.l, m.ls); }
+    const who = (id) => (id ? { id, pid: pidOfSack.get(id) || null, name: sackName(id), seed: seeds.get(id) || null, flag: flagOfSack(id) } : null);
+    const br = ms.find((m) => m.round === "BR");
+    return { cols: buildBracket(ms, who, start, scoreFr), rounds: ORDER.slice(start), bronze: br ? { top: { ...who(br.w), won: true }, bot: { ...who(br.l), won: false }, score: scoreFr(br.score) } : null };
+  }
+  const nm = notionMatches(e);
+  if (!nm || !nm.ms.some((m) => m.round === "F")) return null;
+  // premier tour à afficher : celui demandé, ou plus tard si Notion n'a pas les joueurs de ce tour
+  const rel = (e.r16 || []).length ? 0 : e.qf.length ? 1 : e.sf.length ? 2 : 3;
+  const start = Math.max(ORDER.indexOf(from), rel);
+  // il faut les scores de chaque tour affiché, sinon on garde l'affichage par colonnes
+  for (let i = start; i < 3; i++) if (!nm.ms.some((m) => m.round === ORDER[i])) return null;
+  return { cols: buildBracket(nm.ms, nm.who, start), rounds: ORDER.slice(start), bronze: null, src: "notion" };
 }
 
 // ---------- Bilans, séries, face-à-face d'un joueur ----------

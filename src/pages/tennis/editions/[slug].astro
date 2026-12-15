@@ -30,7 +30,7 @@ const nth = (id) => titleNumber(e, id); // combientième victoire dans ce tourno
 const RT = { R16: RL.r16Col, QF: RL.qfCol, SF: "Demi-finales", BR: "Match pour la 3e place", F: RL.fCol };
 const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)}` : `Le ${frDate(e.start, true)}`) : null;
 ---
-<Base credit={det ? SACKMANN_CREDIT : undefined} title={`${c.name} ${e.year}`} nav="tournois" description={`Tableau final de ${c.name} ${e.year}.`}>
+<Base credit={det?.src === "sackmann" ? SACKMANN_CREDIT : undefined} title={`${c.name} ${e.year}`} nav="tournois" description={`Tableau final de ${c.name} ${e.year}.`}>
   <header class="band hero" style={heroBg(c, S)}>
     <div class="wrap">
       <div class="art" style={c.logoBg ? `background:${c.logoBg}` : ""}>{c.logo ? <img src={c.logo} alt={`Logo ${c.name}`} /> : initials(c.name)}</div>
