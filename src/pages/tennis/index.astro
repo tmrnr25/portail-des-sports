@@ -1,7 +1,8 @@
 ---
 import Base from "../../layouts/Base.astro";
 import SubNav from "../../components/SubNav.astro";
-import { compColor, competitions, editions, players, groupCompetitions, statsById, compById, playerById, surf, initials, url, plural, fsInfo, ranking, frShortDate, countries, yearEnd, yearEndByPlayer } from "../../lib/tennis.js";
+import { compColor, competitions, editions, players, groupCompetitions, statsById, compById, playerById, surf, initials, url, plural, fsInfo, ranking, frShortDate, countries, yearEnd, yearEndByPlayer, seasons, eras, isGC, titleAges, ageLabel } from "../../lib/tennis.js";
+import { rivalryPairs, longestStreaks } from "../../lib/tennis-sack.js";
 const groups = groupCompetitions();
 const top = players.map((p) => ({ p, s: statsById.get(p.id) })).filter((x) => x.s.titles).sort((a, b) => b.s.gc - a.s.gc || b.s.titles - a.s.titles).slice(0, 10);
 const recent = editions.filter((e) => e.v.length).slice(0, 8);
@@ -13,8 +14,21 @@ const maxC = Math.max(1, ...topC.map((c) => c.tot.titles));
 const no1 = [...yearEndByPlayer].map(([pid, l]) => ({ p: playerById.get(pid), n: l.filter((x) => x.rank === 1).length })).filter((x) => x.p && x.n).sort((a, b) => b.n - a.n).slice(0, 8);
 const maxN = Math.max(1, ...no1.map((x) => x.n));
 const lastNo1 = yearEnd.slice(0, 6).map((y) => ({ year: y.year, who: y.top[0] || [] }));
+// « À explorer » : un aperçu de chaque page d'analyse
+const lastSeason = seasons.find((y) => y.gc.length) || seasons[0];
+const prevSeasons = seasons.filter((y) => y.year < (lastSeason?.year || 0) && y.winners.length).slice(0, 3);
+const eraCards = eras.filter((e) => e.byGc.length).slice(0, 4).map((e) => ({ e, lead: e.byGc[0] }));
+const maxEra = Math.max(1, ...eraCards.map((x) => x.lead.gc));
+const rivals = rivalryPairs(15).slice(0, 3).map((r) => (r.w >= r.l ? r : { ...r, a: r.b, b: r.a, w: r.l, l: r.w }));
+const topTitles = players.map((p) => ({ p, n: statsById.get(p.id).titles })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 5);
+const maxTitles = Math.max(1, ...topTitles.map((x) => x.n));
+const gcLead = players.map((p) => ({ p, n: statsById.get(p.id).gc })).sort((a, b) => b.n - a.n)[0];
+const streak = longestStreaks(1)[0];
+const youngGC = titleAges.filter((x) => isGC(x.e)).sort((a, b) => a.a.total - b.a.total)[0];
+const wk1 = players.filter((p) => p.weeksNo1).sort((a, b) => b.weeksNo1 - a.weeksNo1)[0];
+const P = (id) => playerById.get(id);
 // Sous-menu
-const SUBNAV = [["palmares", "Palmarès"], ...(ranking ? [["classement", "Classement ATP"]] : []), ["pays", "Pays"], ...(yearEnd.length ? [["fin-de-saison", "Fin de saison"]] : []), ["tournois", "Tournois"]];
+const SUBNAV = [["palmares", "Palmarès"], ["explorer", "À explorer"], ...(ranking ? [["classement", "Classement ATP"]] : []), ["pays", "Pays"], ...(yearEnd.length ? [["fin-de-saison", "Fin de saison"]] : []), ["tournois", "Tournois"]];
 ---
 <Base title="Tennis" nav="tennis">
   <header class="band hero noart" style="background:#24476b">
@@ -57,7 +71,60 @@ const SUBNAV = [["palmares", "Palmarès"], ...(ranking ? [["classement", "Classe
           ))}
         </div>
         <div class="legend" style="margin-top:12px"><span><i style="background:var(--or)"></i>Grands Chelems</span><span><i style="background:light-dark(var(--nuit),#5b78c2)"></i>Autres titres</span></div>
-        <p><a href={url.players}>Tous les joueurs ›</a> · <a href={url.seasons}>Saisons ›</a> · <a href={url.eras}>Époques ›</a> · <a href={url.rivalries}>Rivalités ›</a> · <a href={url.rankings}>Classements historiques ›</a> · <a href={url.records}>Records et exploits ›</a> · <a href={url.coverage}>Couverture des données ›</a></p>
+        <p><a href={url.players}>Tous les joueurs ›</a> · <a href={url.coverage}>Couverture des données ›</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band flush" id="explorer">
+    <div class="wrap">
+      <h2>À explorer</h2>
+      <p class="sub">Les saisons, les époques, les rivalités, les classements de tous les temps et les records, en un coup d'œil.</p>
+      <div class="xgrid">
+        {lastSeason && (
+          <a class="xcard" href={url.season(lastSeason.year)}>
+            <span class="xk">Saisons</span>
+            <b class="xt">Saison {lastSeason.year}</b>
+            <ul class="xlist">{lastSeason.gc.map((e) => <li><span>{compById.get(e.compId)?.name}</span><b>{e.v.map((id) => P(id)?.name).filter(Boolean).join(", ")}</b></li>)}</ul>
+            {prevSeasons.length > 0 && <small class="xs">Les plus titrés avant : {prevSeasons.map((y) => `${P(y.winners[0].id)?.name} (${y.year})`).join(" · ")}</small>}
+            <span class="xgo">Toutes les saisons ›</span>
+          </a>
+        )}
+        {eraCards.length > 0 && (
+          <a class="xcard" href={url.eras}>
+            <span class="xk">Époques</span>
+            <b class="xt">Le maître de chaque décennie</b>
+            <ul class="xbars">{eraCards.map(({ e, lead }) => <li><span class="yr">{e.decade}s</span><span class="nm">{P(lead.id)?.name}</span><span class="bar"><i style={`width:${(lead.gc / maxEra) * 100}%`}></i></span><b>{lead.gc}</b></li>)}</ul>
+            <small class="xs">Grands Chelems gagnés pendant la décennie</small>
+            <span class="xgo">Toutes les époques ›</span>
+          </a>
+        )}
+        {rivals.length > 0 && (
+          <a class="xcard" href={url.rivalries}>
+            <span class="xk">Rivalités</span>
+            <b class="xt">Les duels les plus joués</b>
+            <ul class="xriv">{rivals.map((r) => <li><span>{P(r.a)?.name}</span><b>{r.w}–{r.l}</b><span>{P(r.b)?.name}</span><small>{r.w + r.l} matchs</small></li>)}</ul>
+            <span class="xgo">Toutes les rivalités ›</span>
+          </a>
+        )}
+        <a class="xcard" href={url.rankings}>
+          <span class="xk">Classements historiques</span>
+          <b class="xt">Les plus titrés de l'histoire</b>
+          <ul class="xbars">{topTitles.map((x, i) => <li><span class="yr">{i + 1}</span><span class="nm">{x.p.name}</span><span class="bar"><i style={`width:${(x.n / maxTitles) * 100}%`}></i></span><b>{x.n}</b></li>)}</ul>
+          <small class="xs">Et aussi : finales, victoires, semaines n° 1, surfaces…</small>
+          <span class="xgo">Tous les classements ›</span>
+        </a>
+        <a class="xcard" href={url.records}>
+          <span class="xk">Records et exploits</span>
+          <b class="xt">Quelques records</b>
+          <ul class="xfacts">
+            {gcLead?.n > 0 && <li><b>{gcLead.n}</b><span>Grands Chelems pour {gcLead.p.name}</span></li>}
+            {wk1 && <li><b>{wk1.weeksNo1}</b><span>semaines n° 1 mondial pour {wk1.name}</span></li>}
+            {streak && <li><b>{streak.s.n}</b><span>victoires d'affilée pour {P(streak.pid)?.name}</span></li>}
+            {youngGC && <li><b>{youngGC.a.y} ans</b><span>{P(youngGC.pid)?.name}, plus jeune vainqueur en Grand Chelem ({compById.get(youngGC.e.compId)?.name} {youngGC.e.year})</span></li>}
+          </ul>
+          <span class="xgo">Tous les records ›</span>
+        </a>
       </div>
     </div>
   </section>
