@@ -42,17 +42,54 @@ for (const m of MATCHES) { if (!byTourney.has(m.tid)) byTourney.set(m.tid, []); 
 export const sackName = (id) => JOUEURS[id]?.[0] || "";
 
 // ---------- Joueurs : fiche Notion -> id Sackmann ----------
-const byName = new Map();
-for (const [id, [name, , dob]] of Object.entries(JOUEURS)) { const k = norm(name); if (!byName.has(k)) byName.set(k, []); byName.get(k).push({ id: +id, dob }); }
+// Plusieurs écritures sont essayées : trémas (ö = oe), tirets, apostrophes, « Sr. »/« Jr. », initiales,
+// ordre des noms (Chung Hyeon = Hyeon Chung), puis même nom de famille et même initiale s'il n'y a qu'un candidat.
+const deumlaut = (s) => (s || "").toLowerCase().replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ä/g, "ae").replace(/ß/g, "ss");
+const keysOf = (name) => {
+  const out = new Set();
+  for (const base of [name, deumlaut(name)]) {
+    const n = norm(base.replace(/['’]/g, ""));
+    const w = n.split(" ").filter((x) => !/^(sr|jr|ii|iii)$/.test(x));
+    const v = [w, w.filter((x) => x.length > 1)];
+    for (const t of v) { out.add(t.join(" ")); out.add(t.slice().sort().join(" ")); out.add(t.join("")); }
+  }
+  return [...out].filter(Boolean);
+};
+const byKey = new Map();
+for (const [id, [name, , dob]] of Object.entries(JOUEURS)) for (const k of keysOf(name)) { if (!byKey.has(k)) byKey.set(k, []); const l = byKey.get(k); if (!l.some((x) => x.id === +id)) l.push({ id: +id, dob, name }); }
+const byLastInit = new Map();
+for (const [id, [name, , dob]] of Object.entries(JOUEURS)) { const w = norm(deumlaut(name)).split(" "); const k = `${w.at(-1)}|${w[0]?.[0]}`; if (!byLastInit.has(k)) byLastInit.set(k, []); byLastInit.get(k).push({ id: +id, dob, name }); }
+const weight = (id) => byPlayer.get(id)?.length || 0;
 export const sackIdOf = new Map(); // pid Notion -> id Sackmann
 export const pidOfSack = new Map();
 for (const p of data.players) {
-  const c = byName.get(norm(p.name)) || [];
+  const b = p.birth ? +p.birth.replace(/-/g, "") : null;
+  const choose = (c) => { if (!c.length) return null; if (c.length === 1) return c[0]; return (b && c.find((x) => x.dob === b)) || c.slice().sort((x, y) => weight(y.id) - weight(x.id))[0]; };
   let pick = null;
-  if (c.length === 1) pick = c[0];
-  else if (c.length > 1) {
-    const b = p.birth ? +p.birth.replace(/-/g, "") : null;
-    pick = (b && c.find((x) => x.dob === b)) || c.slice().sort((x, y) => (byPlayer.get(y.id)?.length || 0) - (byPlayer.get(x.id)?.length || 0))[0];
+  for (const k of keysOf(p.name)) { pick = choose(byKey.get(k) || []); if (pick) break; }
+  // prénoms d'usage et translittérations courantes
+  const al = norm(deumlaut(p.name)).replace(/^bobby /, "robert ").replace(/^stanislas /, "stan ").replace(/^ievgueni /, "yevgeny ").replace(/^evgueni /, "yevgeny ");
+  if (!pick) pick = choose(byKey.get(al) || []);
+  if (!pick) {
+    // nom de famille composé : « Ramos-Viñolas » -> « Ramos » ; puis même nom de famille et même initiale
+    const w = norm(deumlaut(p.name)).split(" ").filter((x) => !/^(sr|jr)$/.test(x));
+    const lasts = [w.at(-1), norm(p.name.split("-")[0]).split(" ").at(-1)];
+    for (const last of lasts) {
+      const c = (byLastInit.get(`${last}|${w[0]?.[0]}`) || []).filter((x) => !b || !x.dob || x.dob === b);
+      if (c.length === 1 || (b && c.some((x) => x.dob === b))) { pick = choose(c); break; }
+    }
+  }
+  if (!pick) {
+    // noms inclus l'un dans l'autre (« Daniel Mérida » = « Daniel Merida Aguilar »)
+    {
+      const w = new Set(al.split(" ").filter((x) => x.length > 1 && !/^(sr|jr)$/.test(x)));
+      const c = [];
+      for (const [id, [name, , dob]] of Object.entries(JOUEURS)) {
+        const v = new Set(norm(deumlaut(name)).split(" "));
+        if (w.size >= 2 && [...w].every((x) => v.has(x))) c.push({ id: +id, dob, name });
+      }
+      if (c.length === 1 || (b && c.some((x) => x.dob === b))) pick = choose(c);
+    }
   }
   if (pick && (byPlayer.has(pick.id) || RANKS.ranks[pick.id]) && !pidOfSack.has(pick.id)) { sackIdOf.set(p.id, pick.id); pidOfSack.set(pick.id, p.id); }
 }
