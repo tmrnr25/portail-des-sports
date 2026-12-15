@@ -425,3 +425,25 @@ table.cmp .cmp-bar.empty{background:var(--line);opacity:.5}
 .xriv li small{grid-column:1/-1;text-align:center;color:var(--mute);font-size:12px;margin-top:-4px}
 .xfacts li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:baseline;font-size:14px}
 .xfacts li b{font:800 20px Barlow,sans-serif;min-width:3.2em;font-variant-numeric:tabular-nums}
+/* Tennis : tableau à élimination (éditions) */
+.bk{display:grid;grid-template-columns:repeat(var(--n),minmax(200px,1fr));gap:0 26px;overflow-x:auto;padding-bottom:8px;margin-top:10px}
+.bk-col{display:flex;flex-direction:column;min-width:200px}
+.bk-col h3{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:0 0 8px}
+.bk-list{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.bk-m{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:visible}
+.bk-col:not(:last-child) .bk-m::after{content:"";position:absolute;right:-27px;top:50%;width:26px;border-top:1px solid var(--line)}
+.bk-p{display:flex;align-items:center;gap:4px;padding:6px 10px;font-size:14px;color:var(--mute);border-bottom:1px solid var(--line)}
+.bk-p a,.bk-p span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-p.won{color:inherit;font-weight:700}
+.bk-p .mini{flex:none}
+.bk-s{padding:4px 10px 6px;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.bk-m.empty .bk-p{color:var(--line)}
+.bk-m.champ{border:2px solid var(--or,#d4a017)}
+.bk-m.champ .bk-p{border-bottom:0;font-size:16px;gap:8px}
+.bk-m.champ .fs-note{margin:0 10px 8px}
+.bk-bronze{max-width:260px;margin-top:16px}
+.bk-bronze h3{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:0 0 8px}
+.bk-p a{font-weight:inherit}
+.bk-p:not(.won) a{color:var(--mute)}
+.bk-p.won a{font-weight:700}
+.bk-m.champ .bk-p a,.bk-m.champ .bk-p span:not(.mini){white-space:normal}

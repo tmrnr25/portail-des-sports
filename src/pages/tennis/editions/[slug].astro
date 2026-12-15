@@ -1,6 +1,6 @@
 ---
 import Base from "../../../layouts/Base.astro";
-import { editionDetails, SACKMANN_CREDIT, ROUND_FR } from "../../../lib/tennis-sack.js";
+import { editionDetails, editionBracket, SACKMANN_CREDIT, ROUND_FR } from "../../../lib/tennis-sack.js";
 import { roundLabels, isOlympic, isGroupStage, heroBg, editions, editionsByComp, compById, playerById, surf, catLabel, initials, url, frDate, fsInfo, winnerAge, ageLabel } from "../../../lib/tennis.js";
 export function getStaticPaths() {
   return editions.map((e) => ({ params: { slug: e.slug }, props: { e } }));
@@ -21,6 +21,10 @@ const medal = (k, id) => (!olympic ? null : k === "v" ? "or" : k === "f" ? "arge
 const FS = fsInfo(e);
 const det = editionDetails(e); // score, tableau, têtes de série (base Sackmann)
 const seed = (id) => det?.seedOf(id);
+// tableau à élimination (scores et têtes de série) : huitièmes pour les Grands Chelems, demi-finales pour les Finals, sinon quarts
+const bk = det ? editionBracket(e, { from: e.category === "Grand Chelem" ? "R16" : isGroupStage(c) ? "SF" : "QF" }) : null;
+const BKT = { R16: "Huitièmes de finale", QF: "Quarts de finale", SF: "Demi-finales", F: "Finale" };
+const groupIds = isGroupStage(c) ? [...e.qf.map((id) => P(id)?.name).filter(Boolean), ...X("qf")] : [];
 const RT = { R16: RL.r16Col, QF: RL.qfCol, SF: "Demi-finales", BR: "Match pour la 3e place", F: RL.fCol };
 const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)}` : `Le ${frDate(e.start, true)}`) : null;
 ---
@@ -48,6 +52,48 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
     <div class="wrap">
       <h2>Tableau final</h2>
       <p class="sub">{e.r16.length || X("r16").length ? "Des huitièmes au titre." : e.qf.length ? (isGroupStage(c) ? "De la phase de groupe au titre." : "Des quarts au titre.") : e.sf.length ? "Des demi-finales au titre." : "La finale."} Chaque nom ouvre la fiche du joueur.{olympic && bronze.size > 0 && " Le rond de bronze indique le vainqueur du match pour la 3e place."}</p>
+      {bk ? (
+        <>
+          <div class="bk" style={`--n:${bk.cols.length + 1}`}>
+            {bk.cols.map((col, ci) => (
+              <div class="bk-col">
+                <h3>{BKT[bk.rounds[ci]]}</h3>
+                <div class="bk-list">
+                  {col.map((m) => m ? (
+                    <div class="bk-m">
+                      {[m.top, m.bot].map((x) => (
+                        <div class={`bk-p${x.won ? " won" : ""}`}>
+                          {x.pid && P(x.pid) ? <a href={url.player(P(x.pid))}>{x.name}</a> : <span>{x.name}</span>}
+                          {x.seed && <small class="seed" title={`Tête de série n° ${x.seed}`}>{x.seed}</small>}
+                        </div>
+                      ))}
+                      <div class="bk-s">{m.score}</div>
+                    </div>
+                  ) : <div class="bk-m empty"><div class="bk-p">—</div><div class="bk-p">—</div></div>)}
+                </div>
+              </div>
+            ))}
+            <div class="bk-col">
+              <h3>{RL.vCol}</h3>
+              <div class="bk-list">
+                <div class="bk-m champ">
+                  {e.v.map((id) => P(id)).filter(Boolean).map((p) => <div class="bk-p won"><span class="mini">{p.photo ? <img src={p.photo} alt="" loading="lazy" /> : initials(p.name)}</span><a href={url.player(p)}>{p.name}</a>{seed(p.id) && <small class="seed">{seed(p.id)}</small>}{medal("v", p.id) && <i class={`medal ${medal("v", p.id)}`} style="margin-left:auto"></i>}</div>)}
+                  {FS && <p class="fs-note">{FS.text}.</p>}
+                  {e.v.length === 1 && winnerAge(e, e.v[0]) && <p class="fs-note">Vainqueur à {ageLabel(winnerAge(e, e.v[0]), true)}.</p>}
+                </div>
+              </div>
+            </div>
+          </div>
+          {bk.bronze && (
+            <div class="bk-bronze">
+              <h3>Match pour la médaille de bronze</h3>
+              <div class="bk-m">{[bk.bronze.top, bk.bronze.bot].map((x) => <div class={`bk-p${x.won ? " won" : ""}`}>{x.pid && P(x.pid) ? <a href={url.player(P(x.pid))}>{x.name}</a> : <span>{x.name}</span>}{x.won && <i class="medal bronze" style="margin-left:auto"></i>}</div>)}<div class="bk-s">{bk.bronze.score}</div></div>
+            </div>
+          )}
+          {groupIds.length > 0 && <p class="sub">Phase de groupe : {groupIds.join(", ")}.</p>}
+          {det.seeded && <p class="sub">Le petit numéro après un nom est la tête de série ; le score est celui du vainqueur du match, en gras.</p>}
+        </>
+      ) : (
       <div class="draw" style={`--cols:${cols.length}`}>
         {cols.map(([title, ids, win, k]) => (
           <div class="col">
@@ -65,17 +111,6 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
           </div>
         ))}
       </div>
-      {det?.rounds.length > 0 && (
-        <>
-          <h3 class="cmp-sec">Les scores</h3>
-          {det.seeded && <p class="sub">Le petit numéro après un nom est la tête de série.</p>}
-          {det.rounds.map(([r, ms]) => (
-            <div class="scores">
-              <h4>{RT[r] || ROUND_FR[r]}</h4>
-              <ul>{ms.map((m) => <li><b>{m.w.pid && P(m.w.pid) ? <a href={url.player(P(m.w.pid))}>{m.w.name}</a> : m.w.name}</b>{m.w.seed && <small class="seed">{m.w.seed}</small>} bat {m.l.pid && P(m.l.pid) ? <a href={url.player(P(m.l.pid))}>{m.l.name}</a> : m.l.name}{m.l.seed && <small class="seed">{m.l.seed}</small>} <span class="sc">{m.score}</span></li>)}</ul>
-            </div>
-          ))}
-        </>
       )}
       <nav class="pager" aria-label="Éditions voisines">
         {prev ? <a href={url.edition(prev)}>‹ Édition {prev.year}</a> : <span></span>}

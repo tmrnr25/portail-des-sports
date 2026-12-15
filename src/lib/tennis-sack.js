@@ -187,6 +187,47 @@ export function editionDetails(e) {
   return { tid, draw: t.draw, score: fin ? scoreFr(fin.score) : null, seedOf, rounds, seeded: seeds.size > 0 };
 }
 
+
+// Tableau à élimination d'une édition reliée : colonnes du premier tour affiché à la finale, chaque match placé
+// sous celui qu'il alimente (on remonte depuis la finale : chaque joueur vient du match qu'il a gagné au tour d'avant)
+export function editionBracket(e, { from = "QF" } = {}) {
+  const tid = tidOfEdition.get(e.id);
+  if (!tid) return null;
+  const ms = byTourney.get(tid) || [];
+  const fin = ms.find((m) => m.round === "F");
+  if (!fin) return null;
+  const ORDER = ["R16", "QF", "SF", "F"];
+  const avail = ORDER.filter((r) => ms.some((m) => m.round === r));
+  let start = ORDER.indexOf(from);
+  while (start < 3 && !avail.includes(ORDER[start])) start++;
+  const seeds = new Map();
+  for (const m of ms) { if (m.ws) seeds.set(m.w, m.ws); if (m.ls) seeds.set(m.l, m.ls); }
+  const who = (id) => (id ? { id, pid: pidOfSack.get(id) || null, name: sackName(id), seed: seeds.get(id) || null } : null);
+  const wonIn = (r, id) => ms.find((m) => m.round === r && m.w === id) || null;
+  // colonnes de la finale vers le premier tour affiché ; null = match absent de la base
+  const cols = [[fin]];
+  for (let i = 3; i > start; i--) {
+    const prev = [];
+    for (const m of cols[0]) {
+      if (!m) { prev.push(null, null); continue; }
+      const a = wonIn(ORDER[i - 1], m.w), b = wonIn(ORDER[i - 1], m.l);
+      // le match au plus petit numéro en haut
+      const pair = [a, b].sort((x, y) => (x?.n ?? 1e9) - (y?.n ?? 1e9));
+      prev.push(...pair);
+    }
+    cols.unshift(prev);
+  }
+  // dans chaque match, le joueur venu du haut du tableau en premier
+  const view = cols.map((col, ci) => col.map((m, mi) => {
+    if (!m) return null;
+    let top = m.w, bot = m.l;
+    if (ci > 0) { const up = cols[ci - 1][mi * 2]; if (up && up.w === m.l) [top, bot] = [m.l, m.w]; }
+    return { round: ORDER[start + ci], top: { ...who(top), won: top === m.w }, bot: { ...who(bot), won: bot === m.w }, score: scoreFr(m.score) };
+  }));
+  const br = ms.find((m) => m.round === "BR");
+  return { cols: view, rounds: ORDER.slice(start), bronze: br ? { top: { ...who(br.w), won: true }, bot: { ...who(br.l), won: false }, score: scoreFr(br.score) } : null };
+}
+
 // ---------- Bilans, séries, face-à-face d'un joueur ----------
 const cache = new Map();
 export function playerMatches(pid) {
