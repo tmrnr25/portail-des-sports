@@ -451,3 +451,5 @@ table.cmp .cmp-bar.empty{background:var(--line);opacity:.5}
 .flag{font-size:15px;line-height:1;margin-right:5px;flex:none}
 .fs-note.nth{color:inherit}
 .nth-n{display:inline-block;font:700 11px/1 Barlow,sans-serif;color:#7a5a00;background:color-mix(in srgb,var(--or,#d4a017) 30%,transparent);border-radius:999px;padding:3px 6px;margin-left:6px;vertical-align:middle}
+/* pastille du nombre de victoires : contraste renforcé */
+.nth-n{font:800 12px/1 Barlow,sans-serif;color:light-dark(#fff,#14120a);background:light-dark(#1d3a57,#e8c35a);padding:4px 7px;min-width:1.4em;text-align:center}
