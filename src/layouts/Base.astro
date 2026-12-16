@@ -105,12 +105,6 @@ const inTennis = path.startsWith("/tennis/");
         b.addEventListener("click", () => { const open = rows[max].hidden; rows.slice(max).forEach((r) => (r.hidden = !open)); label(); if (!open) t.scrollIntoView({ block: "nearest" }); });
         label(); t.after(b);
       }
-      // Hauteur des barres collées en haut : les en-têtes de tableau se placent juste dessous
-      const setStick = () => {
-        const top = document.querySelector("nav.top"), sub = document.querySelector(".subnav");
-        document.documentElement.style.setProperty("--stick", (top?.offsetHeight || 0) + (sub?.offsetHeight || 0) + "px");
-      };
-      setStick(); addEventListener("resize", setStick);
     }
   </script>
 </body>

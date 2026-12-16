@@ -34,7 +34,7 @@ const lastGC = editions.find((e) => isGC(e) && e.v.length);
 const lastEd = recent[0];
 const curYear = lastEd?.year;
 // Tournois : seulement les grandes catégories sur l'accueil, la liste complète est sur /tennis/tournois/
-const mainGroups = groups.filter((g) => /grand chelem|masters 1000|finals/i.test(g.title)).slice(0, 3);
+const mainGroups = groups.filter((g) => /grands? chelem|masters 1000/i.test(g.title));
 // Sous-menu
 const SUBNAV = [["maintenant", "En ce moment"], ["saison", "Dernières éditions"], ["explorer", "À explorer"], ...(ranking ? [["classement", "Classement ATP"]] : []), ["pays", "Pays"], ...(yearEnd.length ? [["fin-de-saison", "Fin de saison"]] : []), ["tournois", "Tournois"]];
 ---
@@ -220,7 +220,7 @@ const SUBNAV = [["maintenant", "En ce moment"], ["saison", "Dernières éditions
   <section class="band flush" id="tournois">
     <div class="wrap">
       <h2>Tournois</h2>
-      <p class="sub">Les plus grands tournois. <a href="/tennis/tournois/">Tous les tournois ({competitions.length}) ›</a></p>
+      <p class="sub">Les Grands Chelems et les Masters 1000. <a href="/tennis/tournois/">Tous les tournois ({competitions.length}) ›</a></p>
       {mainGroups.map((g) => (
         <>
           <h3 style="font-size:24px;margin:22px 0 12px">{g.title}</h3>
