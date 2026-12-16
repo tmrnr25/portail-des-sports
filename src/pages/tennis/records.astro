@@ -72,7 +72,7 @@ const leaders = CATS.map(([k, label]) => {
     <div class="wrap">
       <h2>Plus longues séries sur un même tournoi</h2>
       <p class="sub">Titres remportés sur des éditions successives ; une édition annulée (comme Wimbledon 2020) ne coupe pas la série. À partir de 4 titres.</p>
-      <table class="stack">
+      <table data-limit="10" class="stack">
         <thead><tr><th>Titres d'affilée</th><th>Joueur</th><th>Tournoi</th><th>Années</th></tr></thead>
         <tbody>
           {longStreaks.map((x) => (
@@ -109,7 +109,7 @@ const leaders = CATS.map(([k, label]) => {
     <div class="wrap">
       <h2>Les finales les plus jouées</h2>
       <p class="sub">Les duels les plus fréquents en finale, tous tournois confondus.</p>
-      <table class="stack">
+      <table data-limit="10" class="stack">
         <thead><tr><th>Finales</th><th>Duel</th><th>Bilan</th><th>Période</th></tr></thead>
         <tbody>
           {topRiv.map((r) => { const ys = r.eds.map((x) => x.e.year); return (
@@ -139,6 +139,24 @@ const leaders = CATS.map(([k, label]) => {
       </div>
     </div>
   </section>
+  <section class="band flush" id="lexique">
+    <div class="wrap">
+      <h2>Lexique</h2>
+      <p class="sub">Les mots du site ont toujours le même sens, sur toutes les pages du tennis.</p>
+      <dl class="lexique">
+        <div><dt>Titre</dt><dd>Un tournoi gagné. « 3e titre à Roland-Garros » : le troisième Roland-Garros gagné par ce joueur.</dd></div>
+        <div><dt>Finale perdue</dt><dd>Une finale jouée et perdue. Les « finales » d'un joueur comptent les titres et les finales perdues.</dd></div>
+        <div><dt>Tour atteint</dt><dd>Le dernier tour joué dans un tournoi : titre, finale, demi-finale, quart, huitième. Les tours avant les quarts ne sont pas toujours renseignés.</dd></div>
+        <div><dt>Bilan</dt><dd>Victoires–défaites, en matchs (ex. 1 117–234) ou en finales (ex. 14–2). Le pourcentage est la part de victoires.</dd></div>
+        <div><dt>Matchs du circuit principal</dt><dd>Les matchs des tournois ATP, Grands Chelems, ATP Finals et Jeux olympiques, hors Coupe Davis et hors qualifications. Un forfait avant le match n'est pas compté.</dd></div>
+        <div><dt>Tête de série</dt><dd>Le petit numéro après un nom : le rang du joueur parmi les favoris du tournoi. WC : invité, Q : qualifié, LL : repêché.</dd></div>
+        <div><dt>Édition</dt><dd>Un tournoi une année donnée (Wimbledon 2026). La page d'une édition montre son tableau final.</dd></div>
+        <div><dt>Catégorie</dt><dd>Le niveau du tournoi l'année où il s'est joué (Grand Chelem, Masters 1000, ATP 500…). <a href="#categories">Voir les anciens noms</a>.</dd></div>
+        <div><dt>Semaines n° 1</dt><dd>Le nombre de semaines passées en tête du classement ATP, depuis 1973.</dd></div>
+        <div><dt>Abandon, forfait, disqualification</dt><dd>ab. : un joueur abandonne en cours de match ; forfait : il ne se présente pas ; disq. : il est disqualifié.</dd></div>
+      </dl>
+    </div>
+  </section>
   <section class="band flush" id="categories">
     <div class="wrap">
       <h2>Les catégories et leurs anciens noms</h2>
@@ -159,7 +177,7 @@ const leaders = CATS.map(([k, label]) => {
       <div class="wrap">
         <h2>Plus longues séries de victoires</h2>
         <p class="sub">Matchs gagnés d'affilée sur le circuit principal (les forfaits ne comptent pas). Meilleure série de chaque joueur.</p>
-        <table class="stack rec">
+        <table data-limit="10" class="stack rec">
           <thead><tr><th class="num">#</th><th>Joueur</th><th class="num">Matchs</th><th>De… à…</th></tr></thead>
           <tbody>{winStreaks.map((x, i) => <tr><td class="num">{i + 1}</td><td><a href={url.player(playerById.get(x.pid))}>{playerById.get(x.pid).name}</a></td><td class="num"><b>{x.s.n}</b></td><td><small>{tourneyOf(x.s.from).name} {x.s.from.year} → {tourneyOf(x.s.to).name} {x.s.to.year}</small></td></tr>)}</tbody>
         </table>

@@ -81,15 +81,13 @@ const yeFeats = [
   ...(ye.no1.length ? [{ gold: true, label: ye.no1.length > 1 ? `${ye.no1.length} fois n° 1 mondial en fin d'année` : "N° 1 mondial en fin d'année", detail: ye.no1.join(", ") }] : []),
   ...(ye.top10.length ? [{ gold: false, label: `${ye.top10.length} saison${ye.top10.length > 1 ? "s" : ""} dans le top 10 de fin d'année`, detail: ye.top10.length > 5 ? `${ye.top10[0]}–${ye.top10.at(-1)}, meilleur rang : n° ${ye.best}` : `${ye.top10.join(", ")} · meilleur rang : n° ${ye.best}` }] : []),
 ];
-// Sous-menu : seulement les sections présentes sur la fiche
+// Sous-menu : les quatre parties de la fiche (seulement celles qui ont du contenu)
+const hasExploits = feats.length > 0 || myStreaks.length > 0 || yeFeats.length > 0;
 const SUBNAV = [
-  ["chiffres", "Chiffres", true],
-  ["exploits", "Exploits", feats.length > 0 || myStreaks.length > 0 || yeFeats.length > 0],
-  ["grands-chelems", "Grands Chelems", years.length > 0],
-  ["masters", "Masters 1000", mComps.length > 0],
-  ["surfaces", "Surfaces et saisons", surfRows.length > 0 || V.length > 0],
-  ["face-a-face", "Face-à-face", h2h.length > 0 || !!sackH2H?.length],
-  ["resultats", "Résultats", true],
+  ["resume", "Résumé", true],
+  ["palmares", "Palmarès", true],
+  ["matchs", "Matchs", true],
+  ["exploits", "Exploits", hasExploits],
 ].filter((x) => x[2]);
 const rk = rankByPlayer.get(p.id); // classement ATP actuel, si le joueur est dans le top 500
 const prof = profileOf(p); // BALLDONTLIE d'abord, complété par Notion (naissance, revers…)
@@ -109,6 +107,30 @@ import { historyOf } from "../../../lib/tennis.js";
 const sRank = rankingOf(p.id);
 const weekly = historyOf(p);
 const hist = [...(sRank?.curve || []).filter((x) => !weekly.length || x.date < weekly[0].date), ...weekly];
+// Bilan par surface fusionné : titres et finales (éditions de la base) + matchs (base Sackmann), par libellé de surface
+const sKey = (lab) => String(lab || "").toLowerCase();
+const surfMap = new Map(surfRows.map((r) => { const label = surf(r.k).label || "Non renseignée"; return [sKey(label), { ...r, label, color: surf(r.k).color, mw: 0, ml: 0 }]; }));
+const SURF_KEY = { "terre battue": "Terre Battue", dur: "Dur", gazon: "Gazon", moquette: "Moquette" };
+for (const [lab, [w, l]] of Object.entries(pm?.bySurf || {})) {
+  const k = sKey(lab);
+  const nk = SURF_KEY[k] || lab;
+  const r = surfMap.get(k) || { k: nk, V: 0, F: 0, L: 0, SF: 0, label: surf(nk).label || lab, color: surf(nk).color, mw: 0, ml: 0 };
+  r.mw += w; r.ml += l; surfMap.set(k, r);
+}
+const surfMerged = [...surfMap.values()].sort((a, b) => b.V - a.V || b.mw + b.ml - (a.mw + a.ml) || (SORD.indexOf(a.k) + 1 || 99) - (SORD.indexOf(b.k) + 1 || 99));
+const hasMatchs = surfMerged.length > 0 || !!pm || h2h.length > 0;
+if (!hasMatchs) SUBNAV.splice(SUBNAV.findIndex((x) => x[0] === "matchs"), 1);
+// Phrase d'accroche : l'essentiel de la carrière en une ligne
+const nfr = (n) => Number(n).toLocaleString("fr-FR");
+const pitchBits = [
+  s.titles > 0 && `${plural(s.titles, "titre")}${s.gc > 0 ? ` dont ${plural(s.gc, "Grand Chelem", "Grands Chelems")}` : ""}`,
+  p.weeksNo1 > 0 && `${nfr(p.weeksNo1)} semaine${p.weeksNo1 > 1 ? "s" : ""} n° 1 mondial`,
+  !p.weeksNo1 && p.best && `meilleur classement n° ${p.best}`,
+  p.wins > 0 && `${nfr(p.wins)} victoires en match`,
+  s.lostFinals > 0 && `${plural(s.lostFinals, "finale perdue", "finales perdues")}`,
+].filter(Boolean);
+const pitch = pitchBits.length ? pitchBits.join(", ").replace(/^./, (c) => c.toUpperCase()) + "." : "";
+
 ---
 <Base credit={pm || sRank ? SACKMANN_CREDIT : undefined} title={p.name} nav="joueurs" description={`Palmarès de ${p.name}.`}>
   <header class="band hero" style="background:var(--nuit)">
@@ -135,14 +157,18 @@ const hist = [...(sRank?.curve || []).filter((x) => !weekly.length || x.date < w
 
   <SubNav items={SUBNAV} label="Sections de la fiche" />
 
-  <section class="band" id="chiffres">
+  <div class="band part-h part" id="resume"><div class="wrap"><p class="part-t">Résumé</p><p class="part-l">Les chiffres clés et le classement au fil de la carrière.</p></div></div>
+  <section class="band flush" id="chiffres">
+    {pitch && <p class="wrap pitch">{pitch}</p>}
     <div class="wrap kpis">
       {kpis.map(([n, l, cl, tip]) => <div class={`kpi ${cl}`} title={tip}><b>{n}</b><span>{l}</span></div>)}
     </div>
     {career.length > 0 && <div class="wrap kpis career">{career.map(([n, l, cl]) => <div class={`kpi ${cl}`}><b>{n}</b><span>{l}</span></div>)}</div>}
-    {career.length > 0 && !p.retired && p.edited && !p.wlTour && <p class="wrap kpi-note">Bilan en matchs à jour au {frShortDate(p.edited)}{p.weeksAsOf ? `, semaines au classement calculées jusqu'au ${frShortDate(p.weeksAsOf)}` : ""}.</p>}
-    {p.wlTour && <p class="wrap kpi-note">Bilan en matchs du circuit principal (hors Coupe Davis){p.weeksAsOf ? `, semaines au classement calculées jusqu'au ${frShortDate(p.weeksAsOf)}` : ""}.</p>}
-    <p class="wrap kpi-note">Titres comptés selon la catégorie de l'édition l'année où elle s'est jouée. Les noms Masters 1000, ATP 500 et ATP 250 datent de 2009 et sont utilisés pour toutes les années : <a href={`${url.records}#categories`}>voir les anciens noms</a>.</p>
+    <details class="wrap info"><summary><span aria-hidden="true">i</span> À propos de ces chiffres</summary>
+    {career.length > 0 && !p.retired && p.edited && !p.wlTour && <p>Bilan en matchs à jour au {frShortDate(p.edited)}{p.weeksAsOf ? `, semaines au classement calculées jusqu'au ${frShortDate(p.weeksAsOf)}` : ""}.</p>}
+    {p.wlTour && <p>Bilan en matchs du circuit principal (hors Coupe Davis){p.weeksAsOf ? `, semaines au classement calculées jusqu'au ${frShortDate(p.weeksAsOf)}` : ""}.</p>}
+    <p>Titres comptés selon la catégorie de l'édition l'année où elle s'est jouée. Les noms Masters 1000, ATP 500 et ATP 250 datent de 2009 et sont utilisés pour toutes les années : <a href={`${url.records}#categories`}>voir les anciens noms</a>.</p>
+    </details>
   </section>
 
   {hist.length > 1 && (
@@ -155,20 +181,7 @@ const hist = [...(sRank?.curve || []).filter((x) => !weekly.length || x.date < w
     </section>
   )}
 
-  {(feats.length > 0 || myStreaks.length > 0 || yeFeats.length > 0) && (
-    <section class="band flush" id="exploits">
-      <div class="wrap">
-        <h2>Exploits et séries</h2>
-        <p class="sub">Calculés à partir des éditions de la base. <a href={url.records}>Tous les records</a></p>
-        <ul class="feats">
-          {yeFeats.map((f) => <li class={`feat${f.gold ? " gold" : ""}`}><b><a href={url.yearEnd}>{f.label}</a></b><span>{f.detail}</span></li>)}
-          {feats.map((f) => <li class="feat gold"><b>{f.label}</b><span>{f.detail}</span></li>)}
-          {myStreaks.map((x) => <li class="feat"><b>{x.n} titres d'affilée à <a href={url.comp(compById.get(x.compId))}>{compById.get(x.compId).name}</a></b><span>de {x.from.year} à {x.to.year}</span></li>)}
-        </ul>
-      </div>
-    </section>
-  )}
-
+  <div class="band part-h part" id="palmares"><div class="wrap"><p class="part-t">Palmarès</p><p class="part-l">Grands Chelems, Masters 1000, titres par saison et tous ses résultats.</p></div></div>
   {years.length > 0 && (
     <section class="band flush" id="grands-chelems">
       <div class="wrap">
@@ -216,66 +229,94 @@ const hist = [...(sRank?.curve || []).filter((x) => !weekly.length || x.date < w
     </section>
   )}
 
-  {(surfRows.length > 0 || V.length > 0) && (
-    <section class="band flush" id="surfaces">
-      <div class="wrap cols wide">
-        {surfRows.length > 0 && (
-          <div>
-            <h2>Bilan par surface</h2>
-            <p class="sub">Selon la surface de chaque édition. Bilan en finale : victoires–défaites.</p>
-            <table class="stack surf-rec">
-              <thead><tr><th>Surface</th><th class="num">Titres</th><th class="num">Bilan en finale</th></tr></thead>
-              <tbody>
-                {surfRows.map((r) => (
-                  <tr>
-                    <td><span class="sdot" style={`--s:${surf(r.k).color}`}></span>{surf(r.k).label || "Non renseignée"}</td>
-                    <td class="num"><b>{r.V}</b><i class="mini" style={`width:${(r.V / smax) * 48}px;background:${surf(r.k).color}`}></i></td>
-                    <td class="num">{r.F ? <>{r.V}–{r.L} <small class="muted">({pct(r.V, r.F)})</small></> : "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-              {surfRows.length > 1 && <tfoot><tr><td>Total</td><td class="num"><b>{surfTot.V}</b></td><td class="num">{surfTot.F ? <>{surfTot.V}–{surfTot.L} <small class="muted">({pct(surfTot.V, surfTot.F)})</small></> : "—"}</td></tr></tfoot>}
-            </table>
-          </div>
-        )}
-        {V.length > 0 && (
-          <div>
-            <h2>Titres par saison</h2>
+  {V.length > 0 && (
+    <section class="band flush" id="saisons">
+      <div class="wrap">
+        <h2>Titres par saison</h2>
             <p class="sub">En or, les saisons avec au moins un Grand Chelem.</p>
             <div class="yrs">
               {seasons.map((y) => { const n = ty(y); const g = V.some((e) => e.year === y && isGC(e)); return <div title={`${y} : ${plural(n, "titre")}`}><span>{n || ""}</span><i class={g ? "g" : ""} style={`height:${(n / tmax) * 85}%`}></i></div>; })}
             </div>
             <div class="yl">{seasons.map((y) => <span>{y % 5 === 0 || y === seasons[0] || y === seasons.at(-1) ? String(y).slice(2) : ""}</span>)}</div>
-          </div>
-        )}
       </div>
     </section>
   )}
+  <section class="band flush" id="resultats">
+    <div class="wrap">
+      <h2>Tous ses résultats</h2>
+      <p class="sub">Chaque tournoi où il a atteint au moins les quarts de finale{res.some((x) => x.r === "R16") ? " (les huitièmes quand ils sont renseignés)" : ""}. Selon les tournois et les années, certains tours ne sont pas renseignés : <a href={url.coverage}>voir la couverture des données</a>.</p>
+      {res.length === 0 ? <p class="muted">Aucun résultat relié dans la base.</p> : (
+        <>
+          <div class="tools">
+            <div class="seg" id="seg">
+              <button data-r="all" aria-pressed="true">Tout</button>
+              <button data-r="V" aria-pressed="false">Titres</button>
+              <button data-r="F" aria-pressed="false">Finales</button>
+              <button data-r="SF" aria-pressed="false">Demies</button>
+              <button data-r="QF" aria-pressed="false">Quarts</button>
+              {res.some((x) => x.r === "R16") && <button data-r="R16" aria-pressed="false">Huitièmes</button>}
+            </div>
+            <select id="cat" aria-label="Catégorie"><option value="all">Toutes catégories</option>{cats.map((c) => <option value={c}>{catLabel(c)}</option>)}</select>
+            <span class="count" id="count">{plural(res.length, "résultat")}</span>
+          </div>
+          <table class="stack" id="res">
+            <thead><tr><th>Année</th><th>Tournoi</th><th>Catégorie</th><th>Surface</th><th>Résultat</th><th>Vainqueur</th></tr></thead>
+            <tbody>
+              {res.map(({ e, r }) => { const c = compById.get(e.compId); const S = surf(e.surface || c.surface); return (
+                <tr data-r={r} data-c={e.category || ""}>
+                  <td class="y"><a href={url.edition(e)}>{e.year}</a></td>
+                  <td><a href={url.comp(c)}>{c.name}</a>{e.name !== c.name && <><br /><small class="muted">{e.name}</small></>}</td>
+                  <td>{catLabel(e.category)}</td>
+                  <td><span class="chip"><i class="dot" style={`background:${S.color}`}></i>{S.label}</span></td>
+                  <td><span class={`pill ${r}`}>{r === "SF" && (e.b || []).includes(p.id) ? "Bronze" : r === "QF" && /finals/i.test(c.name) ? "Phase de groupe" : ROLES[r]}</span>{(r === "V" || r === "F") && fsInfo(e) && <small class="fs" title={fsInfo(e).text}>{fsInfo(e).short}</small>}</td>
+                  <td>{r === "V" ? <span class="muted">—</span> : e.v.map((id, i) => <>{i > 0 && ", "}<a href={url.player(playerById.get(id))}>{playerById.get(id).name}</a></>)}</td>
+                </tr>
+              ); })}
+            </tbody>
+          </table>
+          <p class="empty" id="none" hidden>Aucun résultat pour ce filtre.</p>
+          {res.length > 12 && <button class="more" id="res-more" type="button">Voir tous les résultats ({res.length})</button>}
+        </>
+      )}
+    </div>
+  </section>
 
-  {sackH2H?.length > 0 && (
+  {hasMatchs && <div class="band part-h part" id="matchs"><div class="wrap"><p class="part-t">Matchs</p><p class="part-l">Bilans par surface et par catégorie, face-à-face contre chaque adversaire.</p></div></div>}
+  {surfMerged.length > 0 && (
+    <section class="band flush" id="surfaces">
+      <div class="wrap">
+        <h2>Bilan par surface</h2>
+        <p class="sub">Titres et finales selon la surface de chaque édition{pm ? <>, matchs du circuit principal (hors Coupe Davis) de {pm.first} à {pm.last}. Les matchs en salle sont comptés avec leur revêtement (dur ou moquette)</> : ""}.{pm?.streak.n >= 5 && <> Plus longue série de victoires : <b>{pm.streak.n} matchs</b> ({pm.streak.from.year === pm.streak.to.year ? pm.streak.from.year : `${pm.streak.from.year}–${pm.streak.to.year}`}).</>}</p>
+        <table class="stack surf-rec">
+          <thead><tr><th>Surface</th><th class="num">Titres</th><th class="num">Finales (V–D)</th>{pm && <><th class="num">Matchs (V–D)</th><th class="num">% de victoires</th></>}</tr></thead>
+          <tbody>
+            {surfMerged.map((r) => (
+              <tr>
+                <td><span class="sdot" style={`--s:${r.color}`}></span>{r.label}</td>
+                <td class="num"><b>{r.V}</b><i class="mini" style={`width:${(r.V / smax) * 48}px;background:${r.color}`}></i></td>
+                <td class="num">{r.F ? <>{r.V}–{r.L} <small class="muted">({pct(r.V, r.F)})</small></> : "—"}</td>
+                {pm && <><td class="num">{r.mw + r.ml ? `${r.mw}–${r.ml}` : "—"}</td><td class="num"><b>{r.mw + r.ml ? pct(r.mw, r.mw + r.ml) : "—"}</b></td></>}
+              </tr>
+            ))}
+          </tbody>
+          {surfMerged.length > 1 && <tfoot><tr><td>Total</td><td class="num"><b>{surfTot.V}</b></td><td class="num">{surfTot.F ? <>{surfTot.V}–{surfTot.L} <small class="muted">({pct(surfTot.V, surfTot.F)})</small></> : "—"}</td>{pm && <><td class="num">{pm.w}–{pm.l}</td><td class="num"><b>{pct(pm.w, pm.w + pm.l)}</b></td></>}</tr></tfoot>}
+        </table>
+      </div>
+    </section>
+  )}
+  {pm && (
     <section class="band flush" id="bilan">
-      <div class="wrap cols">
-        <div>
-          <h2>Bilan en matchs par catégorie</h2>
+      <div class="wrap narrow">
+        <h2>Bilan par catégorie</h2>
           <p class="sub">Matchs du circuit principal (hors Coupe Davis), de {pm.first} à {pm.last}.</p>
           <table class="stack rec">
             <thead><tr><th>Catégorie</th><th class="num">Victoires</th><th class="num">Défaites</th><th class="num">%</th></tr></thead>
-            <tbody>{LV.filter((k) => pm.byLevel[k]).map((k) => <tr><td>{LEVEL_FR[k]}</td><td class="num">{pm.byLevel[k][0]}</td><td class="num">{pm.byLevel[k][1]}</td><td class="num"><b>{pct(pm.byLevel[k][0], pm.byLevel[k][0] + pm.byLevel[k][1])}</b></td></tr>)}
-              <tr><td><b>Total</b></td><td class="num"><b>{pm.w}</b></td><td class="num"><b>{pm.l}</b></td><td class="num"><b>{pct(pm.w, pm.w + pm.l)}</b></td></tr></tbody>
+            <tbody>{LV.filter((k) => pm.byLevel[k]).map((k) => <tr><td>{LEVEL_FR[k]}</td><td class="num">{pm.byLevel[k][0]}</td><td class="num">{pm.byLevel[k][1]}</td><td class="num"><span class="b">{pct(pm.byLevel[k][0], pm.byLevel[k][0] + pm.byLevel[k][1])}</span></td></tr>)}
+              <tr><td><span class="b">Total</span></td><td class="num"><span class="b">{pm.w}</span></td><td class="num"><span class="b">{pm.l}</span></td><td class="num"><span class="b">{pct(pm.w, pm.w + pm.l)}</span></td></tr></tbody>
           </table>
-        </div>
-        <div>
-          <h2>Bilan en matchs par surface</h2>
-          <p class="sub">{pm.streak.n >= 5 ? <>Plus longue série de victoires : <b>{pm.streak.n} matchs</b> ({pm.streak.from.year === pm.streak.to.year ? pm.streak.from.year : `${pm.streak.from.year}–${pm.streak.to.year}`}).</> : "Même périmètre."}</p>
-          <table class="stack rec">
-            <thead><tr><th>Surface</th><th class="num">Victoires</th><th class="num">Défaites</th><th class="num">%</th></tr></thead>
-            <tbody>{Object.entries(pm.bySurf).sort((a, b) => b[1][0] + b[1][1] - (a[1][0] + a[1][1])).map(([k, [w, l]]) => <tr><td>{k}</td><td class="num">{w}</td><td class="num">{l}</td><td class="num"><b>{pct(w, w + l)}</b></td></tr>)}</tbody>
-          </table>
-        </div>
       </div>
     </section>
   )}
-
   {sackH2H?.length > 0 ? (
     <section class="band flush" id="face-a-face">
       <div class="wrap">
@@ -320,44 +361,22 @@ const hist = [...(sRank?.curve || []).filter((x) => !weekly.length || x.date < w
     </section>
   )}
 
-  <section class="band flush" id="resultats">
-    <div class="wrap">
-      <h2>Tous ses résultats</h2>
-      <p class="sub">Chaque tournoi où il a atteint au moins les quarts de finale{res.some((x) => x.r === "R16") ? " (les huitièmes quand ils sont renseignés)" : ""}. Selon les tournois et les années, certains tours ne sont pas renseignés : <a href={url.coverage}>voir la couverture des données</a>.</p>
-      {res.length === 0 ? <p class="muted">Aucun résultat relié dans la base.</p> : (
-        <>
-          <div class="tools">
-            <div class="seg" id="seg">
-              <button data-r="all" aria-pressed="true">Tout</button>
-              <button data-r="V" aria-pressed="false">Titres</button>
-              <button data-r="F" aria-pressed="false">Finales</button>
-              <button data-r="SF" aria-pressed="false">Demies</button>
-              <button data-r="QF" aria-pressed="false">Quarts</button>
-              {res.some((x) => x.r === "R16") && <button data-r="R16" aria-pressed="false">Huitièmes</button>}
-            </div>
-            <select id="cat" aria-label="Catégorie"><option value="all">Toutes catégories</option>{cats.map((c) => <option value={c}>{catLabel(c)}</option>)}</select>
-            <span class="count" id="count">{plural(res.length, "résultat")}</span>
-          </div>
-          <table class="stack" id="res">
-            <thead><tr><th>Année</th><th>Tournoi</th><th>Catégorie</th><th>Surface</th><th>Résultat</th><th>Vainqueur</th></tr></thead>
-            <tbody>
-              {res.map(({ e, r }) => { const c = compById.get(e.compId); const S = surf(e.surface || c.surface); return (
-                <tr data-r={r} data-c={e.category || ""}>
-                  <td class="y"><a href={url.edition(e)}>{e.year}</a></td>
-                  <td><a href={url.comp(c)}>{c.name}</a>{e.name !== c.name && <><br /><small class="muted">{e.name}</small></>}</td>
-                  <td>{catLabel(e.category)}</td>
-                  <td><span class="chip"><i class="dot" style={`background:${S.color}`}></i>{S.label}</span></td>
-                  <td><span class={`pill ${r}`}>{r === "SF" && (e.b || []).includes(p.id) ? "Bronze" : r === "QF" && /finals/i.test(c.name) ? "Phase de groupe" : ROLES[r]}</span>{(r === "V" || r === "F") && fsInfo(e) && <small class="fs" title={fsInfo(e).text}>{fsInfo(e).short}</small>}</td>
-                  <td>{r === "V" ? <span class="muted">—</span> : e.v.map((id, i) => <>{i > 0 && ", "}<a href={url.player(playerById.get(id))}>{playerById.get(id).name}</a></>)}</td>
-                </tr>
-              ); })}
-            </tbody>
-          </table>
-          <p class="empty" id="none" hidden>Aucun résultat pour ce filtre.</p>
-        </>
-      )}
-    </div>
-  </section>
+  {hasExploits && <div class="band part-h part" id="exploits"><div class="wrap"><p class="part-t">Exploits</p><p class="part-l">Records, séries et classements de fin de saison.</p></div></div>}
+  {hasExploits && (
+    <section class="band flush" id="exploits-liste">
+      <div class="wrap">
+        <h2 class="sr">Exploits et séries</h2>
+        <p class="sub">Calculés à partir des éditions de la base. <a href={url.records}>Tous les records</a></p>
+        <ul class="feats">
+          {yeFeats.map((f) => <li class={`feat${f.gold ? " gold" : ""}`}><b><a href={url.yearEnd}>{f.label}</a></b><span>{f.detail}</span></li>)}
+          {feats.map((f) => <li class="feat gold"><b>{f.label}</b><span>{f.detail}</span></li>)}
+          {myStreaks.map((x) => <li class="feat"><b>{x.n} titres d'affilée à <a href={url.comp(compById.get(x.compId))}>{compById.get(x.compId).name}</a></b><span>de {x.from.year} à {x.to.year}</span></li>)}
+        </ul>
+      </div>
+    </section>
+  )}
+
+
   <script is:inline>
     {
       // « Voir plus » des face-à-face
@@ -372,13 +391,19 @@ const hist = [...(sRank?.curve || []).filter((x) => !weekly.length || x.date < w
       const seg = document.getElementById("seg");
       if (seg) {
         const cat = document.getElementById("cat"), rows = [...document.querySelectorAll("#res tbody tr")], ct = document.getElementById("count"), none = document.getElementById("none");
-        let fr = "all";
+        let fr = "all", all = false;
+        const more = document.getElementById("res-more"), MAX = 10;
+        // Sans filtre : les 10 résultats les plus récents, puis « Voir plus »
         const run = () => {
-          let n = 0;
-          for (const tr of rows) { const ok = (fr === "all" || tr.dataset.r === fr) && (cat.value === "all" || tr.dataset.c === cat.value); tr.hidden = !ok; if (ok) n++; }
-          ct.textContent = `${n} résultat${n > 1 ? "s" : ""}`; none.hidden = n > 0;
+          let n = 0, shown = 0;
+          const filtered = fr !== "all" || cat.value !== "all";
+          for (const tr of rows) { const ok = (fr === "all" || tr.dataset.r === fr) && (cat.value === "all" || tr.dataset.c === cat.value); if (ok) n++; const vis = ok && (filtered || all || !more || n <= MAX); tr.hidden = !vis; if (vis) shown++; }
+          ct.textContent = !filtered && shown < n ? `${shown} plus récents sur ${n} résultats` : `${n} résultat${n > 1 ? "s" : ""}`; none.hidden = n > 0;
+          if (more) { more.hidden = filtered; more.textContent = all ? "Voir moins" : `Voir tous les résultats (${rows.length})`; }
         };
+        if (more) more.addEventListener("click", () => { all = !all; run(); });
         seg.addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return; fr = b.dataset.r; seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); run(); });
+        run();
         cat.addEventListener("change", run);
       }
     }

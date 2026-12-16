@@ -16,7 +16,7 @@ const P = (id) => playerById.get(id);
   </header>
   <section class="band">
     <div class="wrap scroll-x">
-      <table class="stack">
+      <table data-limit="10" class="stack">
         <thead><tr><th>Saison</th><th>Grands Chelems</th><th>Le plus titré</th><th>N° 1 en fin d'année</th><th class="num">Tournois</th></tr></thead>
         <tbody>
           {seasons.map((y) => {

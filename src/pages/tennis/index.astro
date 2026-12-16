@@ -4,16 +4,16 @@ import SubNav from "../../components/SubNav.astro";
 import { compColor, competitions, editions, players, groupCompetitions, statsById, compById, playerById, surf, initials, url, plural, fsInfo, ranking, frShortDate, countries, yearEnd, yearEndByPlayer, seasons, eras, isGC, titleAges, ageLabel } from "../../lib/tennis.js";
 import { rivalryPairs, longestStreaks } from "../../lib/tennis-sack.js";
 const groups = groupCompetitions();
-const top = players.map((p) => ({ p, s: statsById.get(p.id) })).filter((x) => x.s.titles).sort((a, b) => b.s.gc - a.s.gc || b.s.titles - a.s.titles).slice(0, 10);
-const recent = editions.filter((e) => e.v.length).slice(0, 8);
+const top = players.map((p) => ({ p, s: statsById.get(p.id) })).filter((x) => x.s.titles).sort((a, b) => b.s.gc - a.s.gc || b.s.titles - a.s.titles).slice(0, 6);
+const recent = editions.filter((e) => e.v.length).slice(0, 6);
 const maxT = Math.max(1, ...top.map((x) => x.s.titles));
 // Pays : les 10 plus titrés (Grands Chelems puis titres)
-const topC = countries.filter((c) => c.tot.titles).slice(0, 10);
+const topC = countries.filter((c) => c.tot.titles).slice(0, 6);
 const maxC = Math.max(1, ...topC.map((c) => c.tot.titles));
 // Fin de saison : le plus de saisons terminées n° 1, et les derniers n° 1
-const no1 = [...yearEndByPlayer].map(([pid, l]) => ({ p: playerById.get(pid), n: l.filter((x) => x.rank === 1).length })).filter((x) => x.p && x.n).sort((a, b) => b.n - a.n).slice(0, 8);
+const no1 = [...yearEndByPlayer].map(([pid, l]) => ({ p: playerById.get(pid), n: l.filter((x) => x.rank === 1).length })).filter((x) => x.p && x.n).sort((a, b) => b.n - a.n).slice(0, 6);
 const maxN = Math.max(1, ...no1.map((x) => x.n));
-const lastNo1 = yearEnd.slice(0, 6).map((y) => ({ year: y.year, who: y.top[0] || [] }));
+const lastNo1 = yearEnd.slice(0, 4).map((y) => ({ year: y.year, who: y.top[0] || [] }));
 // « À explorer » : un aperçu de chaque page d'analyse
 const lastSeason = seasons.find((y) => y.gc.length) || seasons[0];
 const prevSeasons = seasons.filter((y) => y.year < (lastSeason?.year || 0) && y.winners.length).slice(0, 3);
@@ -27,8 +27,16 @@ const streak = longestStreaks(1)[0];
 const youngGC = titleAges.filter((x) => isGC(x.e)).sort((a, b) => a.a.total - b.a.total)[0];
 const wk1 = players.filter((p) => p.weeksNo1).sort((a, b) => b.weeksNo1 - a.weeksNo1)[0];
 const P = (id) => playerById.get(id);
+// « En ce moment » : n° 1 mondial, dernier Grand Chelem, dernier tournoi joué
+const no1Now = ranking?.rows?.[0] || null;
+const no1P = no1Now?.pid ? playerById.get(no1Now.pid) : null;
+const lastGC = editions.find((e) => isGC(e) && e.v.length);
+const lastEd = recent[0];
+const curYear = lastEd?.year;
+// Tournois : seulement les grandes catégories sur l'accueil, la liste complète est sur /tennis/tournois/
+const mainGroups = groups.filter((g) => /grand chelem|masters 1000|finals/i.test(g.title)).slice(0, 3);
 // Sous-menu
-const SUBNAV = [["palmares", "Palmarès"], ["explorer", "À explorer"], ...(ranking ? [["classement", "Classement ATP"]] : []), ["pays", "Pays"], ...(yearEnd.length ? [["fin-de-saison", "Fin de saison"]] : []), ["tournois", "Tournois"]];
+const SUBNAV = [["maintenant", "En ce moment"], ["saison", "Dernières éditions"], ["explorer", "À explorer"], ...(ranking ? [["classement", "Classement ATP"]] : []), ["pays", "Pays"], ...(yearEnd.length ? [["fin-de-saison", "Fin de saison"]] : []), ["tournois", "Tournois"]];
 ---
 <Base title="Tennis" nav="tennis">
   <header class="band hero noart" style="background:#24476b">
@@ -44,11 +52,40 @@ const SUBNAV = [["palmares", "Palmarès"], ["explorer", "À explorer"], ...(rank
 
   <SubNav items={SUBNAV} label="Sections de la page Tennis" />
 
-  <section class="band" id="palmares">
+  <section class="band" id="maintenant">
+    <div class="wrap">
+      <h2>En ce moment</h2>
+      <div class="now">
+        {no1Now && (
+          <a class="now-c" href={no1P ? url.player(no1P) : url.atp}>
+            <span class="xk">N° 1 mondial</span>
+            <b class="now-t">{no1P?.nat?.emoji && <span class="flag" aria-hidden="true">{no1P.nat.emoji}</span>}{no1Now.name}</b>
+            <small>{no1Now.points.toLocaleString("fr-FR")} points au {frShortDate(ranking.date)}</small>
+          </a>
+        )}
+        {lastGC && (
+          <a class="now-c" href={url.edition(lastGC)}>
+            <span class="xk">Dernier Grand Chelem</span>
+            <b class="now-t">{lastGC.v.map((id) => P(id)).filter(Boolean).map((p) => <>{p.nat?.emoji && <span class="flag" aria-hidden="true">{p.nat.emoji}</span>}{p.name}</>)}</b>
+            <small>{compById.get(lastGC.compId)?.name} {lastGC.year}{lastGC.f.length ? `, face à ${lastGC.f.map((id) => P(id)?.name).filter(Boolean).join(", ")}` : ""}</small>
+          </a>
+        )}
+        {lastEd && (
+          <a class="now-c" href={url.edition(lastEd)}>
+            <span class="xk">Dernier tournoi joué</span>
+            <b class="now-t">{compById.get(lastEd.compId)?.name} {lastEd.year}</b>
+            <small>Vainqueur : {lastEd.v.map((id) => P(id)?.name).filter(Boolean).join(", ")}</small>
+          </a>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <section class="band flush" id="saison">
     <div class="wrap cols">
       <div>
         <h2>Dernières éditions</h2>
-        <p class="sub">Les tournois les plus récents de la base.</p>
+        <p class="sub">Les tournois les plus récents de la base. <a href={url.season(curYear)}>Toute la saison {curYear} ›</a></p>
         <table class="stack">
           <thead><tr><th>Édition</th><th>Vainqueur</th><th>Finaliste</th></tr></thead>
           <tbody>
@@ -71,7 +108,7 @@ const SUBNAV = [["palmares", "Palmarès"], ["explorer", "À explorer"], ...(rank
           ))}
         </div>
         <div class="legend" style="margin-top:12px"><span><i style="background:var(--or)"></i>Grands Chelems</span><span><i style="background:light-dark(var(--nuit),#5b78c2)"></i>Autres titres</span></div>
-        <p><a href={url.players}>Tous les joueurs ›</a> · <a href={url.coverage}>Couverture des données ›</a></p>
+        <p><a href={url.rankings}>Classements de tous les temps ›</a> · <a href={url.players}>Tous les joueurs ›</a></p>
       </div>
     </div>
   </section>
@@ -108,7 +145,7 @@ const SUBNAV = [["palmares", "Palmarès"], ["explorer", "À explorer"], ...(rank
           </a>
         )}
         <a class="xcard" href={url.rankings}>
-          <span class="xk">Classements historiques</span>
+          <span class="xk">Classements de tous les temps</span>
           <b class="xt">Les plus titrés de l'histoire</b>
           <ul class="xbars">{topTitles.map((x, i) => <li><span class="yr">{i + 1}</span><span class="nm">{x.p.name}</span><span class="bar"><i style={`width:${(x.n / maxTitles) * 100}%`}></i></span><b>{x.n}</b></li>)}</ul>
           <small class="xs">Et aussi : finales, victoires, semaines n° 1, surfaces…</small>
@@ -133,9 +170,9 @@ const SUBNAV = [["palmares", "Palmarès"], ["explorer", "À explorer"], ...(rank
     <section class="band flush" id="classement">
       <div class="wrap">
         <h2>Classement ATP</h2>
-        <p class="sub">Le top 20 au {frShortDate(ranking.date)}, mis à jour chaque lundi.</p>
+        <p class="sub">Le top 10 au {frShortDate(ranking.date)}, mis à jour chaque lundi.</p>
         <ol class="atp-top">
-          {ranking.rows.slice(0, 20).map((r) => { const p = r.pid && playerById.get(r.pid); return (
+          {ranking.rows.slice(0, 10).map((r) => { const p = r.pid && playerById.get(r.pid); return (
             <li>
               <span class="rk">{r.rank}</span>
               <span class="nm">{p && p.hasPage !== false ? <a href={url.player(p)}>{r.name}</a> : r.name}{r.country && <small> {r.country}</small>}</span>
@@ -144,7 +181,7 @@ const SUBNAV = [["palmares", "Palmarès"], ["explorer", "À explorer"], ...(rank
             </li>
           ); })}
         </ol>
-        <p><a href={url.atp}>Tout le classement et le classement par pays ›</a></p>
+        <p><a href={url.atp}>Tout le classement (top 500) et par pays ›</a></p>
       </div>
     </section>
   )}
@@ -183,20 +220,13 @@ const SUBNAV = [["palmares", "Palmarès"], ["explorer", "À explorer"], ...(rank
   <section class="band flush" id="tournois">
     <div class="wrap">
       <h2>Tournois</h2>
-      <p class="sub">Classés par catégorie. <a href={url.coverage}>Années et tours couverts ›</a></p>
-      <div class="tools">
-        <input type="search" id="qt" placeholder="Chercher un tournoi ou une ville" aria-label="Chercher un tournoi ou une ville" />
-        <span class="count" id="ct">{competitions.length} tournois</span>
-      </div>
-      <p class="empty" id="nt" hidden>Aucun tournoi ne correspond.</p>
-      {groups.map((g) => (
+      <p class="sub">Les plus grands tournois. <a href="/tennis/tournois/">Tous les tournois ({competitions.length}) ›</a></p>
+      {mainGroups.map((g) => (
         <>
-          <div class="tgroup">
           <h3 style="font-size:24px;margin:22px 0 12px">{g.title}</h3>
-          {g.history && <p class="cat-hist">Anciens noms : {g.history.slice(0, -2).map(([y, n]) => <span>{n} <small>({y})</small></span>)}</p>}
           <div class="grid">
             {g.items.map((c) => (
-              <a class="card" href={url.comp(c)} data-s={`${c.name} ${c.city || ""} ${c.zone?.name || ""}`.toLowerCase()}>
+              <a class="card" href={url.comp(c)}>
                 <div class="pic" style={`background:${compColor(c)}`}>{c.logo ? <img src={c.logo} alt="" loading="lazy" /> : initials(c.name)}</div>
                 <div class="body">
                   <h3>{c.name}</h3>
@@ -205,25 +235,9 @@ const SUBNAV = [["palmares", "Palmarès"], ["explorer", "À explorer"], ...(rank
               </a>
             ))}
           </div>
-          </div>
         </>
       ))}
+      <p style="margin-top:18px"><a class="btn" href="/tennis/tournois/">Voir tous les tournois ›</a></p>
     </div>
   </section>
-  <script is:inline>
-    {
-      const q = document.getElementById("qt"), ct = document.getElementById("ct"), none = document.getElementById("nt");
-      const groups = [...document.querySelectorAll(".tgroup")];
-      const norm = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-      q.addEventListener("input", () => {
-        const t = norm(q.value.trim()); let n = 0;
-        for (const g of groups) {
-          let k = 0;
-          for (const a of g.querySelectorAll("a.card")) { const ok = !t || norm(a.dataset.s).includes(t); a.hidden = !ok; if (ok) k++; }
-          g.hidden = k === 0; n += k;
-        }
-        ct.textContent = `${n} tournoi${n > 1 ? "s" : ""}`; none.hidden = n > 0;
-      });
-    }
-  </script>
 </Base>

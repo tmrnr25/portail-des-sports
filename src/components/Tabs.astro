@@ -1,0 +1,11 @@
+---
+// Onglets entre pages sœurs (ex. les trois pages de classements) : l'onglet de la page affichée est surligné.
+// items : [[adresse, libellé], …]
+const { items, label = "Onglets" } = Astro.props;
+const path = Astro.url.pathname;
+---
+<nav class="tabs-pages band flush" aria-label={label}>
+  <div class="wrap">
+    {items.map(([href, l]) => <a href={href} aria-current={path === href ? "page" : undefined}>{l}</a>)}
+  </div>
+</nav>

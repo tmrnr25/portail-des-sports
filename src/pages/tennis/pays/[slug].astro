@@ -81,7 +81,7 @@ const rank = countries.indexOf(c) + 1;
         <div>
           <h2>Par tournoi</h2>
           <p class="sub">Titres et dernier vainqueur.</p>
-          <table class="stack">
+          <table data-limit="10" class="stack">
             <thead><tr><th>Tournoi</th><th class="num">Titres</th><th>Dernier titre</th></tr></thead>
             <tbody>{bySlam.map(({ s, n, last }) => <tr><td><a href={url.comp(s)}>{s.name}</a></td><td class="num"><b>{n}</b></td><td><a href={url.edition(last)}>{last.year}</a> · {last.v.map((id) => playerById.get(id)?.name).join(", ")}</td></tr>)}</tbody>
           </table>
@@ -135,7 +135,7 @@ const rank = countries.indexOf(c) + 1;
     <div class="wrap">
       <h2>Joueurs</h2>
       <p class="sub">Tous les joueurs de ce pays dans la base, classés par titres du Grand Chelem puis par titres au total.</p>
-      <table class="stack">
+      <table data-limit="10" class="stack">
         <thead><tr><th>Joueur</th><th class="num">Grands Chelems</th><th class="num">Titres</th><th class="num">Finales perdues</th><th class="num">Meilleur classement</th><th class="num">Classement actuel</th><th>Statut</th></tr></thead>
         <tbody>
           {rows.map(({ p, s, rk }) => (

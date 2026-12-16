@@ -115,3 +115,12 @@ Avant 1994 la pole est déduite de la grille ; pour les voitures partagées des 
 Compléments automatiques (quand la fiche Notion ne les a pas) : demi-finalistes, quart-de-finalistes (phase de groupe pour les Finals) et huitièmes des Grands Chelems des éditions reliées (joueurs sans fiche affichés sans lien, `e.extra`), médaille de bronze olympique, statut de la finale d'après le score (abandon, forfait, disqualification), naissance, taille, main et nationalité des joueurs, top 10 de fin d'année 1973–2025 (ordre : base Notion « Classement fin de saison », puis Sackmann, puis l'API).
 
 Pages éditions de tennis : quand l'édition est reliée à la base Sackmann, le tableau final est un tableau à élimination (`editionBracket` dans `src/lib/tennis-sack.js`, construit en remontant depuis la finale) avec les scores et les têtes de série : huitièmes pour les Grands Chelems, demi-finales pour les Finals (phase de groupe en dessous), quarts sinon ; match pour le bronze aux Jeux. Sinon, l'ancien tableau par colonnes (données Notion).
+
+## Présentation du tennis (décembre 2026)
+- Sous-menu tennis dans la barre du site (`src/layouts/Base.astro`, `TNAV`) : la rubrique active se déduit de l'adresse.
+- Onglets entre pages sœurs (`src/components/Tabs.astro`) : Classements (classement-atp, classements, fin-de-saison) et Histoire (epoques, rivalites).
+- `/tennis/tournois/` : liste complète des tournois ; l'accueil ne montre que les grandes catégories.
+- Fiche joueur en quatre parties (Résumé, Palmarès, Matchs, Exploits) ; bilan par surface fusionné (titres, finales, matchs).
+- Tableaux longs : attribut `data-limit="10"` → « Voir plus » (script dans Base) ; en-têtes collés sous les barres (`--stick`).
+- Lexique du tennis : `/tennis/records/#lexique`, lié dans le pied de page des pages tennis.
+- Piège du compilateur Astro : un `<b>` dans une cellule de tableau peut être « rouvert » après le tableau ; utiliser `<span class="b">`.

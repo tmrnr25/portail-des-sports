@@ -83,7 +83,7 @@ a.card:hover{text-decoration:none;border-color:var(--ink)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
 
 /* tableaux */
-table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:clip}
 th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
 th{font-size:13px;color:var(--mute);font-weight:600;background:var(--soft)}
 td.y{font:800 20px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
@@ -453,3 +453,67 @@ table.cmp .cmp-bar.empty{background:var(--line);opacity:.5}
 .nth-n{display:inline-block;font:700 11px/1 Barlow,sans-serif;color:#7a5a00;background:color-mix(in srgb,var(--or,#d4a017) 30%,transparent);border-radius:999px;padding:3px 6px;margin-left:6px;vertical-align:middle}
 /* pastille du nombre de victoires : contraste renforcé */
 .nth-n{font:800 12px/1 Barlow,sans-serif;color:light-dark(#fff,#14120a);background:light-dark(#1d3a57,#e8c35a);padding:4px 7px;min-width:1.4em;text-align:center}
+/* ---------- Fiche joueur : quatre parties ---------- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap.narrow{max-width:760px;margin-left:max(0px,calc((100% - 1240px)/2))}
+.part{border-top:1px solid var(--line)}
+.part-h{padding-bottom:0}
+.part-t{margin:0;font:800 clamp(30px,4.4vw,48px)/1 "Barlow Condensed",sans-serif;letter-spacing:.01em;display:flex;align-items:center;gap:14px}
+.part-t::after{content:"";flex:1;height:2px;background:var(--or)}
+.part-l{margin:6px 0 0;color:var(--mute)}
+.pitch{font-size:clamp(17px,1.8vw,20px);font-weight:500;margin-bottom:18px}
+details.info{margin-top:12px;font-size:13px;color:var(--mute)}
+details.info summary{cursor:pointer;display:inline-flex;align-items:center;gap:6px;list-style:none;min-height:32px}
+details.info summary::-webkit-details-marker{display:none}
+details.info summary span{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;font:700 11px/1 Barlow,sans-serif;font-style:italic}
+details.info p{margin:6px 0 0;max-width:72ch}
+.b{font-weight:700}
+/* ---------- Sous-menu du tennis (dans la barre du site) ---------- */
+nav.top .wrap.tnav{min-height:0;gap:0 4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-top:1px solid #23352b}
+nav.top .wrap.tnav::-webkit-scrollbar{display:none}
+nav.top .tnav a{flex:none;padding:9px 12px 10px;font-size:14.5px;color:#b8cbbf;border-radius:0}
+nav.top .tnav a:first-child{padding-left:0}
+nav.top .tnav a:hover{color:#fff;text-decoration:none}
+nav.top .tnav a[aria-current=page]{color:#fff;box-shadow:inset 0 -3px var(--or)}
+/* ---------- Accueil tennis : « En ce moment » ---------- */
+.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.now-c{display:flex;flex-direction:column;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;color:inherit;font-weight:400}
+.now-c:hover{text-decoration:none;border-color:var(--ink)}
+.now-t{font:800 clamp(22px,2.4vw,28px)/1.1 "Barlow Condensed",sans-serif;display:flex;align-items:center;flex-wrap:wrap}
+.now-c small{color:var(--mute);font-size:14px}
+/* ---------- Onglets entre pages sœurs ---------- */
+.tabs-pages{padding-top:18px;padding-bottom:0}
+.tabs-pages .wrap{display:flex;gap:8px;flex-wrap:wrap}
+.tabs-pages a{padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px}
+.tabs-pages a:hover{text-decoration:none;border-color:var(--ink)}
+.tabs-pages a[aria-current=page]{background:var(--nuit);border-color:var(--nuit);color:#fff}
+/* ---------- Fiche tournoi : carte d'identité ---------- */
+.idband{padding-top:20px;padding-bottom:0}
+.idcard{display:flex;flex-wrap:wrap;gap:1px;margin:0;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.idcard div{background:var(--card);padding:12px 16px;flex:1 1 190px}
+.idcard dt{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:2px}
+.idcard dd{margin:0;font-weight:600;font-size:15px}
+/* ---------- Fiche édition : années voisines, boutons de tour ---------- */
+.yearnav{display:inline-flex;gap:6px;margin:4px 0 10px}
+.yearnav a{background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:5px 12px;font-weight:600;font-size:14px}
+.yearnav a:hover{background:rgba(255,255,255,.26);text-decoration:none}
+.bk-tabs{display:none}
+@media(max-width:760px){
+  .bk-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 0 10px}
+  .bk-tabs button{flex:none;font:600 14px Barlow,sans-serif;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+  .bk-tabs button[aria-pressed=true]{background:var(--nuit);border-color:var(--nuit);color:#fff}
+  .bk{scroll-snap-type:x mandatory;scroll-behavior:smooth}
+  .bk-col{scroll-snap-align:start}
+}
+.hero.ink-dark .yearnav a{color:#1f1800;background:#ffffff59}
+/* ---------- En-têtes de tableau collés sous les barres de navigation (ordinateur) ---------- */
+@media(min-width:701px){table:not(.covt):not(.hist) > thead th{position:sticky;top:var(--stick,56px);z-index:2;background:var(--card);box-shadow:inset 0 -1px var(--line)}}
+.gs table > thead th{position:static}
+/* ---------- Lexique ---------- */
+.lexique{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:0}
+.lexique div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.lexique dt{font:800 20px/1.1 "Barlow Condensed",sans-serif;margin-bottom:4px}
+.lexique dd{margin:0;font-size:15px;color:var(--mute)}
+.part-h{padding-bottom:10px}
+.part-h + .band.flush{padding-top:22px}
+.idband + .band.flush{padding-top:14px}

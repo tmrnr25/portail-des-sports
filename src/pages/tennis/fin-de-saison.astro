@@ -1,6 +1,7 @@
 ---
 // Top 10 mondial de fin de saison, année par année (base Notion « Classement fin de saison »).
 import Base from "../../layouts/Base.astro";
+import Tabs from "../../components/Tabs.astro";
 import { yearEnd, yearEndByPlayer, playerById, url, plural } from "../../lib/tennis.js";
 const P = (id) => playerById.get(id);
 // Qui a fini le plus souvent n° 1, et dans le top 10
@@ -13,12 +14,13 @@ const years = yearEnd.length ? `${yearEnd.at(-1).year} à ${yearEnd[0].year}` : 
   <header class="band hero noart" style="background:var(--nuit)">
     <div class="wrap">
       <div>
-        <div class="crumb"><a href={url.tennis}>Tennis</a> › Fin de saison</div>
+        <div class="crumb"><a href={url.tennis}>Tennis</a> › <a href={url.atp}>Classements</a> › Fin de saison</div>
         <h1>Le top 10 de fin de saison</h1>
         <p>{yearEnd.length ? `${plural(yearEnd.length, "saison")}, de ${years}.` : "Aucune saison renseignée pour le moment."}</p>
       </div>
     </div>
   </header>
+  <Tabs items={[["/tennis/classement-atp/", "Cette semaine (ATP)"], ["/tennis/classements/", "De tous les temps"], ["/tennis/fin-de-saison/", "Fin de saison"]]} label="Classements" />
 
   {yearEnd.length > 0 && (
     <>
@@ -51,7 +53,7 @@ const years = yearEnd.length ? `${yearEnd.at(-1).year} à ${yearEnd[0].year}` : 
           <p class="sub">Les dix premiers du classement mondial à la fin de chaque année.</p>
           <p class="note">* Le classement ATP officiel n'existe que depuis le 23 août 1973 : pour les saisons précédentes, le top 10 vient d'un classement non officiel de l'époque.</p>
           <div class="scroll-x">
-            <table class="ye">
+            <table data-limit="10" class="ye">
               <thead><tr><th>Année</th>{Array.from({ length: 10 }, (_, i) => <th>{i + 1}</th>)}</tr></thead>
               <tbody>
                 {yearEnd.map((y) => (

@@ -6,6 +6,19 @@ interface Props { title: string; description?: string; nav?: string }
 const { title, description = "Tournois, éditions et joueurs, reliés entre eux.", nav, credit } = Astro.props; // credit : mention de source exigée par une licence
 const active = ["tennis", "tournois", "joueurs"].includes(nav) ? "tennis" : nav;
 const cur = (k) => (active === k ? "page" : undefined);
+// Sous-menu du tennis, présent sur toutes les pages /tennis/ : la rubrique se déduit de l'adresse
+const path = Astro.url.pathname;
+const TNAV = [
+  ["accueil", "/tennis/", "Accueil", (x) => x === "/tennis/"],
+  ["tournois", "/tennis/tournois/", "Tournois", (x) => /^\/tennis\/(tournois|editions)\//.test(x)],
+  ["joueurs", "/tennis/joueurs/", "Joueurs", (x) => x.startsWith("/tennis/joueurs/")],
+  ["classements", "/tennis/classement-atp/", "Classements", (x) => /^\/tennis\/(classement-atp|classements|fin-de-saison)\//.test(x)],
+  ["saisons", "/tennis/saisons/", "Saisons", (x) => x.startsWith("/tennis/saisons/")],
+  ["histoire", "/tennis/epoques/", "Histoire", (x) => /^\/tennis\/(epoques|rivalites)\//.test(x)],
+  ["records", "/tennis/records/", "Records", (x) => /^\/tennis\/(records|couverture)\//.test(x)],
+  ["pays", "/tennis/pays/", "Pays", (x) => x.startsWith("/tennis/pays/")],
+];
+const inTennis = path.startsWith("/tennis/");
 ---
 <!DOCTYPE html>
 <html lang="fr">
@@ -32,9 +45,14 @@ const cur = (k) => (active === k ? "page" : undefined);
         <ul id="gres" role="listbox" hidden></ul>
       </div>
     </div>
+    {inTennis && (
+      <div class="wrap tnav" aria-label="Rubriques du tennis">
+        {TNAV.map(([k, href, l, on]) => <a href={href} aria-current={on(path) ? "page" : undefined}>{l}</a>)}
+      </div>
+    )}
   </nav>
   <main><slot /></main>
-  <footer class="band site"><div class="wrap">Données mises à jour le {dataDate}.{meta.source !== "notion" && " (Données d'exemple.)"} · <a href="/etat/">État des données</a>{[credit].flat().filter(Boolean).map((c) => <> · <a href={c.url} rel="noopener">{c.text}</a></>)}</div></footer>
+  <footer class="band site"><div class="wrap">Données mises à jour le {dataDate}.{meta.source !== "notion" && " (Données d'exemple.)"} · <a href="/etat/">État des données</a>{inTennis && <> · <a href="/tennis/records/#lexique">Lexique du tennis</a></>}{[credit].flat().filter(Boolean).map((c) => <> · <a href={c.url} rel="noopener">{c.text}</a></>)}</div></footer>
   <script is:inline>
     // Recherche globale : l'index est chargé au premier usage
     {
@@ -72,6 +90,27 @@ const cur = (k) => (active === k ? "page" : undefined);
     for (const t of document.querySelectorAll("table.stack")) {
       const heads = [...t.querySelectorAll("thead th")].map((th) => th.textContent);
       for (const tr of t.querySelectorAll("tbody tr")) [...tr.children].forEach((td, i) => td.dataset.l = heads[i] || "");
+    }
+  </script>
+  <script is:inline>
+    {
+      // Tableaux longs (attribut data-limit) : les N premières lignes, puis « Voir plus »
+      for (const t of document.querySelectorAll("table[data-limit]")) {
+        const max = +t.dataset.limit || 10, rows = [...t.tBodies[0]?.rows || []];
+        if (rows.length <= max + 2) continue;
+        rows.slice(max).forEach((r) => (r.hidden = true));
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "more";
+        const label = () => (b.textContent = rows[max].hidden ? `Voir plus (${rows.length - max} autres lignes)` : "Voir moins");
+        b.addEventListener("click", () => { const open = rows[max].hidden; rows.slice(max).forEach((r) => (r.hidden = !open)); label(); if (!open) t.scrollIntoView({ block: "nearest" }); });
+        label(); t.after(b);
+      }
+      // Hauteur des barres collées en haut : les en-têtes de tableau se placent juste dessous
+      const setStick = () => {
+        const top = document.querySelector("nav.top"), sub = document.querySelector(".subnav");
+        document.documentElement.style.setProperty("--stick", (top?.offsetHeight || 0) + (sub?.offsetHeight || 0) + "px");
+      };
+      setStick(); addEventListener("resize", setStick);
     }
   </script>
 </body>

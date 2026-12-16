@@ -1,6 +1,7 @@
 ---
 // Classement ATP de la semaine (top 500) et classement par pays.
 import Base from "../../layouts/Base.astro";
+import Tabs from "../../components/Tabs.astro";
 import SubNav from "../../components/SubNav.astro";
 import { ranking, rankingByCountry, rowCountry, playerById, url, frShortDate, rankHistory } from "../../lib/tennis.js";
 const rows = ranking?.rows || [];
@@ -11,11 +12,12 @@ const MAX = 100;
 <Base title="Classement ATP — Tennis" nav="tennis" description="Le classement ATP de la semaine (top 500) et le classement des nations : joueurs dans le top 10, 50 et 100.">
   <header class="band hero noart" style="background:var(--nuit)">
     <div class="wrap"><div>
-      <div class="crumb"><a href={url.tennis}>Tennis</a> › Classement ATP</div>
+      <div class="crumb"><a href={url.tennis}>Tennis</a> › <a href={url.atp}>Classements</a> › Cette semaine</div>
       <h1>Classement ATP</h1>
       <p>{ranking ? `Classement du ${frShortDate(ranking.date)}, ${rows.length} joueurs.` : "Classement indisponible pour le moment."}{rankHistory.dates.length > 1 ? ` Historique enregistré chaque semaine depuis le ${frShortDate(rankHistory.dates[0])}.` : ""}</p>
     </div></div>
   </header>
+  <Tabs items={[["/tennis/classement-atp/", "Cette semaine (ATP)"], ["/tennis/classements/", "De tous les temps"], ["/tennis/fin-de-saison/", "Fin de saison"]]} label="Classements" />
   {ranking && (
     <>
       <SubNav items={[["joueurs", "Joueurs"], ["pays", "Par pays"]]} />
@@ -47,7 +49,7 @@ const MAX = 100;
           <h2>Par pays</h2>
           <p class="sub">Nombre de joueurs de chaque pays dans le top 10, le top 50 et le top 100, et le mieux classé.</p>
           <div class="scroll-x">
-            <table class="stack">
+            <table data-limit="10" class="stack">
               <thead><tr><th>Pays</th><th class="num">Top 10</th><th class="num">Top 50</th><th class="num">Top 100</th><th class="num">Top {rows.length}</th><th>Le mieux classé</th></tr></thead>
               <tbody>
                 {rankingByCountry.filter((c) => c.top100).map((c) => (

@@ -24,6 +24,7 @@ const seed = (id) => det?.seedOf(id);
 // tableau à élimination (scores et têtes de série) : huitièmes pour les Grands Chelems, demi-finales pour les Finals, sinon quarts
 const bk = det ? editionBracket(e, { from: e.category === "Grand Chelem" ? "R16" : isGroupStage(c) ? "SF" : "QF" }) : null;
 const BKT = { R16: "Huitièmes de finale", QF: "Quarts de finale", SF: "Demi-finales", F: "Finale" };
+const BKS = { R16: "8es", QF: "Quarts", SF: "Demies", F: "Finale" }; // boutons de tour (téléphone)
 const groupIds = isGroupStage(c) ? [...e.qf.map((id) => P(id)).filter(Boolean).map((p) => `${p.nat?.emoji ? p.nat.emoji + " " : ""}${p.name}`), ...X("qf").map((x) => `${x.flag ? x.flag + " " : ""}${x.name}`)] : [];
 const flag = (id) => P(id)?.nat?.emoji || "";
 const nth = (id) => titleNumber(e, id); // combientième victoire dans ce tournoi
@@ -37,6 +38,7 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
       <div>
         <div class="crumb"><a href="/tennis/">Tennis</a> › <a href={url.comp(c)}>{c.name}</a> › {e.year}</div>
         <h1>{c.name} {e.year}</h1>
+        {(prev || next) && <div class="yearnav" aria-label="Éditions voisines">{prev ? <a href={url.edition(prev)} title={`Édition ${prev.year}`}>‹ {prev.year}</a> : <span></span>}<a href={url.comp(c)}>Toutes</a>{next ? <a href={url.edition(next)} title={`Édition ${next.year}`}>{next.year} ›</a> : <span></span>}</div>}
         {dates && <p>{dates}.</p>}
         {det?.score && e.v.length === 1 && e.f.length === 1 && <p>Finale : <b>{P(e.v[0]).name}</b> bat {P(e.f[0]).name}, {det.score}.</p>}
         <div class="tags">
@@ -56,7 +58,8 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
       <p class="sub">{e.r16.length || X("r16").length ? "Des huitièmes au titre." : e.qf.length ? (isGroupStage(c) ? "De la phase de groupe au titre." : "Des quarts au titre.") : e.sf.length ? "Des demi-finales au titre." : "La finale."} Chaque nom ouvre la fiche du joueur.{olympic && bronze.size > 0 && " Le rond de bronze indique le vainqueur du match pour la 3e place."}</p>
       {bk ? (
         <>
-          <div class="bk" style={`--n:${bk.cols.length + 1}`}>
+          <div class="bk-tabs" role="group" aria-label="Aller au tour">{bk.rounds.map((r, ri) => <button type="button" data-col={ri}>{BKS[r]}</button>)}<button type="button" data-col={bk.cols.length}>Vainqueur</button></div>
+          <div class="bk" id="bk" style={`--n:${bk.cols.length + 1}`}>
             {bk.cols.map((col, ci) => (
               <div class="bk-col">
                 <h3>{BKT[bk.rounds[ci]]}</h3>
@@ -81,7 +84,7 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
               <div class="bk-list">
                 <div class="bk-m champ">
                   {e.v.map((id) => P(id)).filter(Boolean).map((p) => <div class="bk-p won"><span class="mini">{p.photo ? <img src={p.photo} alt="" loading="lazy" /> : initials(p.name)}</span>{flag(p.id) && <span class="flag" aria-hidden="true">{flag(p.id)}</span>}<a href={url.player(p)}>{p.name}</a>{seed(p.id) && <small class="seed">{seed(p.id)}</small>}{medal("v", p.id) && <i class={`medal ${medal("v", p.id)}`} style="margin-left:auto"></i>}</div>)}
-                  {e.v.map((id) => P(id)).filter(Boolean).map((p) => <p class="fs-note nth"><b>{ordinalFr(nth(p.id))} victoire</b> {e.v.length > 1 ? `de ${p.name} ` : ""}à {c.name}</p>)}
+                  {e.v.map((id) => P(id)).filter(Boolean).map((p) => <p class="fs-note nth"><b>{nth(p.id) === 1 ? "1er" : `${nth(p.id)}e`} titre</b> {e.v.length > 1 ? `de ${p.name} ` : ""}à {c.name}</p>)}
                   {FS && <p class="fs-note">{FS.text}.</p>}
                   {e.v.length === 1 && winnerAge(e, e.v[0]) && <p class="fs-note">Vainqueur à {ageLabel(winnerAge(e, e.v[0]), true)}.</p>}
                 </div>
@@ -111,7 +114,7 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
               </div>
             ))}
             {X(k).map((x) => <div class="slot"><span class="mini">{initials(x.name)}</span>{x.flag && <span class="flag" aria-hidden="true">{x.flag}</span>}<span>{x.name}</span></div>)}
-            {win && e.v.map((id) => P(id)).filter(Boolean).map((p) => <p class="fs-note nth"><b>{ordinalFr(nth(p.id))} victoire</b> {e.v.length > 1 ? `de ${p.name} ` : ""}à {c.name}</p>)}
+            {win && e.v.map((id) => P(id)).filter(Boolean).map((p) => <p class="fs-note nth"><b>{nth(p.id) === 1 ? "1er" : `${nth(p.id)}e`} titre</b> {e.v.length > 1 ? `de ${p.name} ` : ""}à {c.name}</p>)}
             {win && FS && <p class="fs-note">{FS.text}.</p>}
             {win && e.v.length === 1 && winnerAge(e, e.v[0]) && <p class="fs-note">Vainqueur à {ageLabel(winnerAge(e, e.v[0]), true)}.</p>}
           </div>
@@ -124,4 +127,17 @@ const dates = e.start ? (e.end ? `Du ${frDate(e.start)} au ${frDate(e.end, true)
       </nav>
     </div>
   </section>
+  <script is:inline>
+    {
+      // Téléphone : les boutons de tour font défiler le tableau jusqu'à la colonne choisie
+      const bk = document.getElementById("bk"), tabs = document.querySelector(".bk-tabs");
+      if (bk && tabs) {
+        const cols = [...bk.querySelectorAll(":scope > .bk-col")];
+        const mark = (i) => tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.col === i));
+        tabs.addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return; const i = +b.dataset.col; bk.scrollTo({ left: cols[i].offsetLeft - bk.offsetLeft, behavior: "smooth" }); mark(i); });
+        bk.addEventListener("scroll", () => { const x = bk.scrollLeft + 10; let i = 0; cols.forEach((c, k) => { if (c.offsetLeft - bk.offsetLeft <= x) i = k; }); mark(i); }, { passive: true });
+        mark(0);
+      }
+    }
+  </script>
 </Base>

@@ -64,25 +64,20 @@ const ident = courts.length > 1 || caps.length > 1
   : [courts[0] && ["Court central", [courts[0]]], caps[0] && ["Capacité", [caps[0]]]].filter(Boolean);
 const det = new Map(eds.map((e) => [e.id, editionDetails(e)]));
 const hasScores = [...det.values()].some((d) => d?.score);
+const ED_MAX = 10; // éditions affichées avant « Voir plus »
 ---
 <Base credit={[...det.values()].some((d) => d?.src === "sackmann" && d.score) ? SACKMANN_CREDIT : undefined} title={c.name} nav="tournois" description={`Palmarès et éditions de ${c.name}.`}>
   <header class="band hero" style={heroBg(c, S)}>
     <div class="wrap">
       <div class="art" style={c.logoBg ? `background:${c.logoBg}` : ""}>{c.logo ? <img src={c.logo} alt={`Logo ${c.name}`} /> : initials(c.name)}</div>
       <div>
-        <div class="crumb"><a href="/tennis/">Tennis</a> › <a href="/tennis/#tournois">Tournois</a> › {c.name}</div>
+        <div class="crumb"><a href="/tennis/">Tennis</a> › <a href="/tennis/tournois/">Tournois</a> › {c.name}</div>
         <h1>{c.name}</h1>
         <div class="tags">
           {c.category && <span>{c.category}</span>}
           {S.known && <span>{S.label}</span>}
-          {cityLines[0] && <span>{cityLines[0]}</span>}
           {c.zone && <span>{c.zone.emoji} {c.zone.name}</span>}
-          {c.created && <span>Créé en {c.created}</span>}
-          {c.disappeared && <span>Disparu en {c.disappeared}</span>}
         </div>
-        {cityLines.length > 1 && <p style="font-size:14px">Lieu : {cityLines.slice(1).join(" · ")}</p>}
-        {surfHistory.length > 0 && <p style="font-size:14px">Surface : {surfHistory.join(" · ")}</p>}
-        {ident.length > 0 && <dl class="profile">{ident.map(([k, v]) => <div><dt>{k}</dt><dd>{v.map((l, i) => <>{i > 0 && <br />}{l}</>)}</dd></div>)}</dl>}
       </div>
       {best && (
         <div class="record">
@@ -112,7 +107,21 @@ const hasScores = [...det.values()].some((d) => d?.score);
     </div>
   </header>
 
-  <section class="band">
+  <section class="band flush idband">
+    <div class="wrap">
+      <dl class="idcard">
+        {c.category && <div><dt>Catégorie</dt><dd>{c.category}</dd></div>}
+        {S.known && <div><dt>Surface</dt><dd>{surfHistory.length ? surfHistory.map((l, i) => <>{i > 0 && <br />}{l}</>) : S.label}</dd></div>}
+        {cityLines.length > 0 && <div><dt>Lieu</dt><dd>{cityLines.map((l, i) => <>{i > 0 && <br />}{l}</>)}</dd></div>}
+        {c.zone && <div><dt>Pays</dt><dd>{c.zone.emoji} {c.zone.name}</dd></div>}
+        {ident.map(([k, v]) => <div><dt>{k}</dt><dd>{v.map((l, i) => <>{i > 0 && <br />}{l}</>)}</dd></div>)}
+        {c.created && <div><dt>Création</dt><dd>{c.created}</dd></div>}
+        {c.disappeared && <div><dt>Disparition</dt><dd>{c.disappeared}</dd></div>}
+      </dl>
+    </div>
+  </section>
+
+  <section class="band flush">
     <div class="wrap kpis">
       <div class="kpi"><b>{eds.length}</b><span>{eds.length > 1 ? "éditions" : "édition"}{first && ` (${first.year}–${last.year})`}</span></div>
       <div class="kpi"><b>{Object.keys(W).length}</b><span>vainqueurs différents</span></div>
@@ -154,36 +163,51 @@ const hasScores = [...det.values()].some((d) => d?.score);
       {cov && <p class="cov-line">Tours renseignés : {cov.rounds.map((r, i) => <>{i > 0 && " · "}{r.label.toLowerCase()} <span class={`cov ${r.state}`}>{coverageText(r, cov)}</span></>)} · <a href={`${url.coverage}#tournois`}>Couverture des données</a></p>}
       <div class="tools">
         <input type="search" id="q" placeholder="Chercher un joueur ou une année" aria-label="Chercher un joueur ou une année" />
+        {decades.length > 1 && <select id="dec" aria-label="Décennie"><option value="all">Toutes les décennies</option>{decades.slice().reverse().map((x) => <option value={x.d}>Années {x.d}</option>)}</select>}
         <span class="count" id="count">{plural(eds.length, "édition")}</span>
       </div>
-      <p class="sub">Le chiffre après le vainqueur indique combien de fois il avait gagné le tournoi à cette date (1 : première victoire).</p>
+      <p class="sub">Le chiffre après le vainqueur indique son nombre de titres dans ce tournoi à cette date (1 : premier titre).</p>
       <table class="stack" id="eds">
         <thead><tr><th>Année</th>{surfChanged && <th>Surface</th>}{COLS.map(([, l]) => <th>{l}</th>)}{hasScores && <th>Score de la finale</th>}</tr></thead>
         <tbody>
           {eds.map((e) => (
-            <tr data-s={search(e)}>
+            <tr data-s={search(e)} data-d={Math.floor(e.year / 10) * 10}>
               <td class="y"><a href={url.edition(e)}>{e.year}</a></td>
               {surfChanged && <td><span class="chip"><i class="dot" style={`background:${surf(e.surface || c.surface).color}`}></i>{surf(e.surface || c.surface).label}</span></td>}
-              {COLS.map(([k]) => <td>{e[k].map((id, i) => <>{i > 0 && <br />}{olympic && k === "v" && <i class="medal or" title="Médaille d'or"></i>}{olympic && k === "f" && <i class="medal argent" title="Médaille d'argent"></i>}{olympic && k === "sf" && (e.b || []).includes(id) && <i class="medal bronze" title="Médaille de bronze"></i>}{P(id).nat?.emoji && <span class="flag" aria-hidden="true">{P(id).nat.emoji} </span>}<a href={url.player(P(id))}>{P(id).name}</a>{k === "v" && <small class="nth-n" title={`${titleNumber(e, id)}e victoire de ${P(id).name} dans ce tournoi`}>{titleNumber(e, id)}</small>}</>)}{(e.extra?.[k] || []).map((x, i) => <>{(i > 0 || e[k].length > 0) && <br />}{x.flag && <span class="flag" aria-hidden="true">{x.flag} </span>}{x.name}</>)}{k === "v" && fsInfo(e) && <small class="fs" title={fsInfo(e).text}>{fsInfo(e).short}</small>}</td>)}
+              {COLS.map(([k]) => <td>{e[k].map((id, i) => <>{i > 0 && <br />}{olympic && k === "v" && <i class="medal or" title="Médaille d'or"></i>}{olympic && k === "f" && <i class="medal argent" title="Médaille d'argent"></i>}{olympic && k === "sf" && (e.b || []).includes(id) && <i class="medal bronze" title="Médaille de bronze"></i>}{P(id).nat?.emoji && <span class="flag" aria-hidden="true">{P(id).nat.emoji} </span>}<a href={url.player(P(id))}>{P(id).name}</a>{k === "v" && <small class="nth-n" title={`${titleNumber(e, id)}e titre de ${P(id).name} dans ce tournoi`}>{titleNumber(e, id)}</small>}</>)}{(e.extra?.[k] || []).map((x, i) => <>{(i > 0 || e[k].length > 0) && <br />}{x.flag && <span class="flag" aria-hidden="true">{x.flag} </span>}{x.name}</>)}{k === "v" && fsInfo(e) && <small class="fs" title={fsInfo(e).text}>{fsInfo(e).short}</small>}</td>)}
               {hasScores && <td class="sc-cell">{det.get(e.id)?.score || ""}</td>}
             </tr>
           ))}
         </tbody>
       </table>
       <p class="empty" id="none" hidden>Aucune édition ne correspond.</p>
+      {eds.length > ED_MAX && <button class="more" id="eds-more" type="button">Voir toutes les éditions ({eds.length})</button>}
       {olympic && <p class="legend" style="margin-top:12px"><span><i class="medal or"></i>Or</span><span><i class="medal argent"></i>Argent</span><span><i class="medal bronze"></i>Bronze</span></p>}
     </div>
   </section>
   <script is:inline>
     {
-      const q = document.getElementById("q"), rows = [...document.querySelectorAll("#eds tbody tr")], ct = document.getElementById("count"), none = document.getElementById("none");
+      // Par défaut, les 10 dernières éditions ; la recherche, la décennie ou « Voir plus » montrent le reste
+      const q = document.getElementById("q"), dec = document.getElementById("dec"), more = document.getElementById("eds-more");
+      const rows = [...document.querySelectorAll("#eds tbody tr")], ct = document.getElementById("count"), none = document.getElementById("none");
+      const MAX = 10; let all = false;
       const run = () => {
-        const t = q.value.trim().toLowerCase(); let n = 0;
-        for (const r of rows) { const ok = !t || r.dataset.s.includes(t); r.hidden = !ok; if (ok) n++; }
-        ct.textContent = t ? `${n} édition${n > 1 ? "s" : ""} sur ${rows.length}` : `${rows.length} édition${rows.length > 1 ? "s" : ""}`;
+        const t = q.value.trim().toLowerCase(), d = dec ? dec.value : "all", filtered = !!t || d !== "all";
+        let n = 0, shown = 0;
+        for (const r of rows) {
+          const ok = (!t || r.dataset.s.includes(t)) && (d === "all" || r.dataset.d === d);
+          if (ok) n++;
+          const vis = ok && (filtered || all || n <= MAX);
+          r.hidden = !vis; if (vis) shown++;
+        }
+        ct.textContent = filtered ? `${n} édition${n > 1 ? "s" : ""} sur ${rows.length}` : shown < rows.length ? `${shown} dernières éditions sur ${rows.length}` : `${rows.length} édition${rows.length > 1 ? "s" : ""}`;
         none.hidden = n > 0;
+        if (more) { more.hidden = filtered; more.textContent = all ? "Voir moins" : `Voir toutes les éditions (${rows.length})`; }
       };
       q.addEventListener("input", run);
+      if (dec) dec.addEventListener("change", run);
+      if (more) more.addEventListener("click", () => { all = !all; run(); if (!all) document.getElementById("eds").scrollIntoView({ block: "start" }); });
+      run();
     }
   </script>
 </Base>

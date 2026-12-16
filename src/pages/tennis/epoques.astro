@@ -1,6 +1,7 @@
 ---
 // Les époques du tennis, décennie par décennie : qui a dominé les Grands Chelems et le circuit.
 import Base from "../../layouts/Base.astro";
+import Tabs from "../../components/Tabs.astro";
 import SubNav from "../../components/SubNav.astro";
 import { eras, playerById, url, plural } from "../../lib/tennis.js";
 const P = (id) => playerById.get(id);
@@ -8,11 +9,12 @@ const P = (id) => playerById.get(id);
 <Base title="Époques — Tennis" nav="tennis" description="Le tennis masculin décennie par décennie : les joueurs qui ont dominé les Grands Chelems et le circuit, et les n° 1 de fin d'année.">
   <header class="band hero noart" style="background:var(--nuit)">
     <div class="wrap"><div>
-      <div class="crumb"><a href={url.tennis}>Tennis</a> › Époques</div>
+      <div class="crumb"><a href={url.tennis}>Tennis</a> › <a href={url.eras}>Histoire</a> › Époques</div>
       <h1>Les époques</h1>
       <p>Décennie par décennie : les joueurs qui ont gagné le plus de Grands Chelems et de titres, et ceux qui ont fini l'année n° 1. Voir aussi <a href={url.rivalries}>les grandes rivalités</a>.</p>
     </div></div>
   </header>
+  <Tabs items={[["/tennis/epoques/", "Époques"], ["/tennis/rivalites/", "Rivalités"]]} label="Histoire" />
   <SubNav items={eras.map((e) => [`d${e.decade}`, `${e.decade}s`])} />
   {eras.map((e) => {
     const maxG = Math.max(1, ...e.byGc.map((x) => x.gc)), maxT = Math.max(1, ...e.byTitles.map((x) => x.titles));

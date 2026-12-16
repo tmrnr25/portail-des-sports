@@ -1,0 +1,64 @@
+---
+import Base from "../../../layouts/Base.astro";
+import { compColor, competitions, editions, groupCompetitions, surf, initials, url, plural } from "../../../lib/tennis.js";
+const groups = groupCompetitions();
+---
+<Base title="Tournois — Tennis" nav="tournois" description="Tous les tournois de tennis de la base, classés par catégorie.">
+  <header class="band hero noart" style="background:#24476b">
+    <div class="wrap">
+      <div>
+        <div class="crumb"><a href="/tennis/">Tennis</a> › Tournois</div>
+        <h1>Tournois</h1>
+        <p>Chaque tournoi ouvre son palmarès et toutes ses éditions.</p>
+        <div class="tags"><span>{plural(competitions.length, "tournoi")}</span><span>{plural(editions.length, "édition")}</span></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="band" id="tournois">
+    <div class="wrap">
+      <h2 class="sr">Tous les tournois</h2>
+      <p class="sub">Classés par catégorie. <a href={url.coverage}>Années et tours couverts ›</a></p>
+      <div class="tools">
+        <input type="search" id="qt" placeholder="Chercher un tournoi ou une ville" aria-label="Chercher un tournoi ou une ville" />
+        <span class="count" id="ct">{competitions.length} tournois</span>
+      </div>
+      <p class="empty" id="nt" hidden>Aucun tournoi ne correspond.</p>
+      {groups.map((g) => (
+        <>
+          <div class="tgroup">
+          <h3 style="font-size:24px;margin:22px 0 12px">{g.title}</h3>
+          {g.history && <p class="cat-hist">Anciens noms : {g.history.slice(0, -2).map(([y, n]) => <span>{n} <small>({y})</small></span>)}</p>}
+          <div class="grid">
+            {g.items.map((c) => (
+              <a class="card" href={url.comp(c)} data-s={`${c.name} ${c.city || ""} ${c.zone?.name || ""}`.toLowerCase()}>
+                <div class="pic" style={`background:${compColor(c)}`}>{c.logo ? <img src={c.logo} alt="" loading="lazy" /> : initials(c.name)}</div>
+                <div class="body">
+                  <h3>{c.name}</h3>
+                  {c.surface && <span class="chip"><i class="dot" style={`background:${surf(c.surface).color}`}></i>{surf(c.surface).label}</span>}
+                </div>
+              </a>
+            ))}
+          </div>
+          </div>
+        </>
+      ))}
+    </div>
+  </section>
+  <script is:inline>
+    {
+      const q = document.getElementById("qt"), ct = document.getElementById("ct"), none = document.getElementById("nt");
+      const groups = [...document.querySelectorAll(".tgroup")];
+      const norm = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      q.addEventListener("input", () => {
+        const t = norm(q.value.trim()); let n = 0;
+        for (const g of groups) {
+          let k = 0;
+          for (const a of g.querySelectorAll("a.card")) { const ok = !t || norm(a.dataset.s).includes(t); a.hidden = !ok; if (ok) k++; }
+          g.hidden = k === 0; n += k;
+        }
+        ct.textContent = `${n} tournoi${n > 1 ? "s" : ""}`; none.hidden = n > 0;
+      });
+    }
+  </script>
+</Base>

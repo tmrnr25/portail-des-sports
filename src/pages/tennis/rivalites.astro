@@ -1,6 +1,7 @@
 ---
 // Les grandes rivalités du tennis : les duos qui se sont le plus affrontés sur le circuit principal.
 import Base from "../../layouts/Base.astro";
+import Tabs from "../../components/Tabs.astro";
 import { rivalries, playerById, compById, editions, url, plural, isGC, surfaceOf, surf } from "../../lib/tennis.js";
 import { rivalryPairs, tourneyOf, editionIdOfTid, scoreFr, ROUND_FR, SURF_FR, SACKMANN_CREDIT, sackIdOf } from "../../lib/tennis-sack.js";
 const P = (id) => playerById.get(id);
@@ -31,11 +32,12 @@ const all = list[0]?.all;
 <Base credit={all ? SACKMANN_CREDIT : undefined} title="Rivalités — Tennis" nav="tennis" description="Les grandes rivalités du tennis masculin : les joueurs qui se sont le plus affrontés, avec le bilan, les finales, les Grands Chelems et les surfaces.">
   <header class="band hero noart" style="background:var(--nuit)">
     <div class="wrap"><div>
-      <div class="crumb"><a href={url.tennis}>Tennis</a> › Rivalités</div>
+      <div class="crumb"><a href={url.tennis}>Tennis</a> › <a href={url.eras}>Histoire</a> › Rivalités</div>
       <h1>Les grandes rivalités</h1>
       <p>{all ? "Les duos qui se sont le plus affrontés sur le circuit principal (au moins 15 matchs, hors Coupe Davis), avec le bilan, les finales, les matchs en Grand Chelem et le bilan par surface." : "Les duos qui se sont le plus affrontés en finale (au moins trois finales)."} Voir aussi <a href={url.eras}>les époques</a>.</p>
     </div></div>
   </header>
+  <Tabs items={[["/tennis/epoques/", "Époques"], ["/tennis/rivalites/", "Rivalités"]]} label="Histoire" />
   <section class="band">
     <div class="wrap">
       {list.map((r, i) => (
